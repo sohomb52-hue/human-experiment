@@ -1,0 +1,8 @@
+{
+  "name": "The Human Experiment",
+  "description": "An experimental decision-making simulation platform conducted by E.V.E., an observant AI evaluator exploring ethical, survival, trust, power, and identity dilemmas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

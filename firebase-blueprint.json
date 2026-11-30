@@ -1,0 +1,267 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Anonymous subject profile, experiment preferences, progression EXP, and classification.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the subject."
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Anonymous handle chosen during onboarding."
+        },
+        "intensity": {
+          "type": "string",
+          "enum": ["standard", "elevated", "extreme"],
+          "description": "Preferred dilemma intensity."
+        },
+        "preferredCategories": {
+          "type": "array",
+          "description": "Selected experiment category identifiers (max 6)."
+        },
+        "timedDecisions": {
+          "type": "boolean",
+          "description": "Whether countdown timers are active during decisions."
+        },
+        "followUpEnabled": {
+          "type": "boolean",
+          "description": "Whether E.V.E. follow-up interrogation is enabled."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Audio synthesis preference (off by default)."
+        },
+        "exp": {
+          "type": "integer",
+          "description": "Accumulated experience points."
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "OBSERVER",
+            "ANALYST",
+            "STRATEGIST",
+            "CONTRARIAN",
+            "ETHICIST",
+            "UNKNOWN VARIABLE"
+          ],
+          "description": "Current playful subject classification."
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Total completed experiments."
+        },
+        "achievements": {
+          "type": "array",
+          "description": "Earned achievement badge IDs (max 24)."
+        },
+        "unlockedSecrets": {
+          "type": "array",
+          "description": "Unlocked secret experiment IDs (max 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "subjectId",
+        "intensity",
+        "preferredCategories",
+        "timedDecisions",
+        "followUpEnabled",
+        "soundEnabled",
+        "exp",
+        "classification",
+        "completedCount",
+        "achievements",
+        "unlockedSecrets",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExperimentTemplate": {
+      "title": "ExperimentTemplate",
+      "description": "Generated or archived experiment definition.",
+      "type": "object",
+      "properties": {
+        "experimentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": ["MORALITY", "SURVIVAL", "TRUST", "POWER", "IDENTITY", "THE UNKNOWN", "SECRET"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["STANDARD", "ELEVATED", "CRITICAL"]
+        },
+        "scenario": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "objective": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "choices": {
+          "type": "array",
+          "description": "Array of 2-4 choice objects."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "experimentId",
+        "title",
+        "category",
+        "difficulty",
+        "scenario",
+        "objective",
+        "choices",
+        "createdBy",
+        "createdAt"
+      ]
+    },
+    "ExperimentSession": {
+      "title": "ExperimentSession",
+      "description": "Recorded user experiment run with decisions, reasoning, consequences, interrogation, and analysis.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "experimentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "experimentTitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": ["MORALITY", "SURVIVAL", "TRUST", "POWER", "IDENTITY", "THE UNKNOWN", "SECRET"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["STANDARD", "ELEVATED", "CRITICAL"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed"]
+        },
+        "decisions": {
+          "type": "array",
+          "description": "Ordered decision records (max 10)."
+        },
+        "reasoning": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "confidence": {
+          "type": "integer"
+        },
+        "revised": {
+          "type": "boolean"
+        },
+        "consequences": {
+          "type": "object"
+        },
+        "interrogation": {
+          "type": "array"
+        },
+        "analysis": {
+          "type": "object"
+        },
+        "personalNotes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "expEarned": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sessionId",
+        "userId",
+        "experimentId",
+        "experimentTitle",
+        "category",
+        "difficulty",
+        "status",
+        "decisions",
+        "reasoning",
+        "confidence",
+        "revised",
+        "consequences",
+        "interrogation",
+        "analysis",
+        "personalNotes",
+        "expEarned",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Subject profile, progression, achievements, and preferences isolated per authenticated user."
+    },
+    "/experiments/{experimentId}": {
+      "schema": { "$ref": "#/entities/ExperimentTemplate" },
+      "description": "Archived dynamically generated experiment definitions."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ExperimentSession" },
+      "description": "Completed and active experiment sessions owned by the subject."
+    }
+  }
+}

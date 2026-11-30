@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-lab-bg: #080A0D;
+  --color-lab-surface: #10151A;
+  --color-lab-panel: #151B22;
+  --color-lab-border: #1E2731;
+  --color-lab-accent: #B5FF55;
+  --color-lab-cyan: #54C8FF;
+  --color-lab-warning: #FFB547;
+  --color-lab-critical: #FF5555;
+  --color-lab-text: #F2F4F5;
+  --color-lab-muted: #89939D;
+}
+
+@layer base {
+  html {
+    background-color: #080A0D;
+    color: #F2F4F5;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #080A0D;
+    color: #F2F4F5;
+    letter-spacing: 0.01em;
+    overflow-x: hidden;
+  }
+}
+
+/* Subtle laboratory atmospheric grain & scanlines (reduced-motion safe) */
+.lab-grain {
+  background-image: radial-gradient(rgba(242, 244, 245, 0.03) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+@keyframes scanlineSweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.35;
+  }
+  85% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateY(100vh);
+    opacity: 0;
+  }
+}
+
+.lab-scanline {
+  animation: scanlineSweep 7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-scanline {
+    animation: none;
+    display: none;
+  }
+}
+
+/* Custom hairline scrollbar for terminal / archive logs */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080A0D;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1E2731;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2C3947;
+}
