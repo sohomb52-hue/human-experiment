@@ -7,6 +7,11 @@ import {
   Send,
   Sparkles,
   Check,
+  Fingerprint,
+  Pause,
+  Play,
+  Shield,
+  MessageSquare,
 } from 'lucide-react';
 import type {
   AnalysisReport,
@@ -33,12 +38,16 @@ import { calculateSessionExp } from '../utils/progression';
 import { RadarChart } from './RadarChart';
 import { TypewriterText } from './TypewriterText';
 
+export type WorkspaceStage = 1 | 2 | 3 | 4 | 5;
+
 interface ExperimentWorkspaceProps {
   profile: SubjectProfile;
   existingCategoriesCount: Set<string>;
   scenario: ExperimentScenario | null;
   loadingScenario: boolean;
   scenarioError: string | null;
+  requestedStage?: WorkspaceStage | null;
+  onStageChange?: (stage: WorkspaceStage) => void;
   onRetryScenario: () => void;
   onUseCalibrationScenario: () => void;
   onCancel: () => void;
@@ -48,14 +57,18 @@ interface ExperimentWorkspaceProps {
   playReport: () => void;
 }
 
-type Stage = 1 | 2 | 3 | 4 | 5;
-
-const STAGE_LABELS: { stage: Stage; label: string }[] = [
+const STAGE_LABELS: { stage: WorkspaceStage; label: string }[] = [
   { stage: 1, label: '01. Decision' },
-  { stage: 2, label: '02. New Variable' },
+  { stage: 2, label: '02. Variable Shift' },
   { stage: 3, label: '03. Consequences' },
   { stage: 4, label: '04. Interrogation' },
   { stage: 5, label: '05. Analysis' },
+];
+
+const TACTICAL_REBUTTALS = [
+  'I prioritized minimizing irreversible harm given incomplete data.',
+  'A decision under uncertainty requires committing to a defensible boundary.',
+  'My reasoning holds because intent and consequence must be weighed together.',
 ];
 
 export function ExperimentWorkspace({
@@ -64,6 +77,8 @@ export function ExperimentWorkspace({
   scenario,
   loadingScenario,
   scenarioError,
+  requestedStage,
+  onStageChange,
   onRetryScenario,
   onUseCalibrationScenario,
   onCancel,
@@ -72,9 +87,10 @@ export function ExperimentWorkspace({
   playAlert,
   playReport,
 }: ExperimentWorkspaceProps) {
-  const [stage, setStage] = useState<Stage>(1);
+  const [stage, setStage] = useState<WorkspaceStage>(1);
   const [busy, setBusy] = useState(false);
   const [stageError, setStageError] = useState<string | null>(null);
+  const [timerPaused, setTimerPaused] = useState(false);
 
   // Stage 1 state
   const [decisionMode, setDecisionMode] = useState<'choice' | 'freeform'>('choice');
@@ -83,6 +99,7 @@ export function ExperimentWorkspace({
   const [reasoning, setReasoning] = useState('');
   const [confidence, setConfidence] = useState(65);
   const [secondsRemaining, setSecondsRemaining] = useState(60);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const stageStartRef = useRef<number>(Date.now());
 
   // Stage 2 state
@@ -110,6 +127,20 @@ export function ExperimentWorkspace({
   const errorAlertRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    onStageChange?.(stage);
+  }, [stage, onStageChange]);
+
+  // Allow sidebar stage navigation only to unlocked stages
+  useEffect(() => {
+    if (!requestedStage) return;
+    if (requestedStage === 1) setStage(1);
+    else if (requestedStage === 2 && twist) setStage(2);
+    else if (requestedStage === 3 && consequence) setStage(3);
+    else if (requestedStage === 4 && consequence) setStage(4);
+    else if (requestedStage === 5 && report) setStage(5);
+  }, [requestedStage, twist, consequence, report]);
+
+  useEffect(() => {
     if (stageError && errorAlertRef.current) {
       errorAlertRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
@@ -121,12 +152,14 @@ export function ExperimentWorkspace({
     setStage(1);
     setBusy(false);
     setStageError(null);
+    setTimerPaused(false);
     setDecisionMode('choice');
     setSelectedChoiceId(scenario.choices[0]?.id ?? '');
     setFreeFormAction('');
     setReasoning('');
     setConfidence(65);
     setSecondsRemaining(60);
+    setElapsedSeconds(0);
     stageStartRef.current = Date.now();
     setTwist(null);
     setReviseMode('hold');
@@ -143,26 +176,48 @@ export function ExperimentWorkspace({
     setPersonalNotes('');
   }, [scenario?.experimentId]);
 
-  // Optional Stage 01 countdown timer
+  // Elapsed & optional countdown timer
   useEffect(() => {
-    if (stage !== 1 || !profile.timedDecisions || !scenario || loadingScenario) return;
+    if (!scenario || loadingScenario || timerPaused) return;
     const timer = window.setInterval(() => {
-      setSecondsRemaining((prev) => (prev > 0 ? prev - 1 : 0));
+      setElapsedSeconds((prev) => prev + 1);
+      if (stage === 1 && profile.timedDecisions) {
+        setSecondsRemaining((prev) => (prev > 0 ? prev - 1 : 0));
+      }
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [stage, profile.timedDecisions, scenario, loadingScenario]);
+  }, [stage, profile.timedDecisions, scenario, loadingScenario, timerPaused]);
+
+  // Keyboard hotkeys [1..4] in Stage 01 when not typing in an input/textarea
+  useEffect(() => {
+    if (stage !== 1 || decisionMode !== 'choice' || !scenario) return;
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < scenario.choices.length) {
+        playClick();
+        setSelectedChoiceId(scenario.choices[idx].id);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [stage, decisionMode, scenario, playClick]);
 
   if (loadingScenario) {
     return (
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
-        <div className="bg-[#10151A] border border-[#1E2731] rounded-lg p-10 text-center space-y-4">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-[#B5FF55]/40 text-[#B5FF55]">
-            <RefreshCw className="w-5 h-5 animate-spin" />
+        <div className="glass-panel rounded-xl p-10 text-center space-y-5">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full border border-[#aef74e]/40 bg-[#0a0f14] text-[#aef74e]">
+            <RefreshCw className="w-6 h-6 animate-spin" />
           </div>
-          <h1 className="font-display text-2xl font-semibold text-[#F2F4F5]">
+          <div className="font-mono text-xs uppercase tracking-widest text-[#79d1ff]">
+            SYNAPSE COMPILER ACTIVE
+          </div>
+          <h1 className="font-display text-2xl font-bold text-[#ffffff]">
             E.V.E. is constructing your chamber scenario
           </h1>
-          <p className="text-sm text-[#89939D] max-w-md mx-auto">
+          <p className="text-sm text-[#c1cab1] max-w-md mx-auto">
             Synthesizing competing constraints, hidden variables, and decision trade-offs calibrated to {profile.subjectId}.
           </p>
         </div>
@@ -173,14 +228,17 @@ export function ExperimentWorkspace({
   if (scenarioError || !scenario) {
     return (
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
-        <div className="bg-[#10151A] border border-[#FF5555]/50 rounded-lg p-8 space-y-5">
+        <div className="glass-panel rounded-xl border border-[#ffb4ab]/50 p-8 space-y-5">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-[#FF5555] shrink-0 mt-0.5" />
+            <AlertTriangle className="w-5 h-5 text-[#ffb4ab] shrink-0 mt-0.5" />
             <div className="space-y-1.5">
-              <h1 className="font-display text-xl font-semibold text-[#F2F4F5]">
+              <div className="font-mono text-[10px] uppercase tracking-widest text-[#ffb4ab]">
+                SYNTHESIS LINK INTERRUPTED
+              </div>
+              <h1 className="font-display text-xl font-bold text-[#ffffff]">
                 Scenario Generation Unavailable
               </h1>
-              <p className="text-sm text-[#89939D] leading-relaxed">
+              <p className="text-sm text-[#c1cab1] leading-relaxed">
                 {scenarioError ||
                   'Unable to reach the Gemini scenario generator. Ensure GEMINI_API_KEY is configured in Settings > Secrets, or run an offline calibration scenario.'}
               </p>
@@ -191,7 +249,7 @@ export function ExperimentWorkspace({
             <button
               type="button"
               onClick={onRetryScenario}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold bg-[#B5FF55] text-[#080A0D] rounded-md hover:bg-[#c8ff80] transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-mono font-bold uppercase bg-[#aef74e] text-[#102000] rounded hover:bg-[#c5ff7a] transition-colors"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Retry Live AI Generation</span>
@@ -200,7 +258,7 @@ export function ExperimentWorkspace({
             <button
               type="button"
               onClick={onUseCalibrationScenario}
-              className="px-4 py-2 text-xs sm:text-sm font-medium bg-[#151B22] border border-[#1E2731] text-[#F2F4F5] rounded-md hover:border-[#54C8FF] transition-colors"
+              className="px-4 py-2 text-xs font-mono font-semibold uppercase bg-[#171c21] border border-[#252a30] text-[#dee3ea] rounded hover:border-[#79d1ff] transition-colors"
             >
               Load Offline Calibration Scenario
             </button>
@@ -208,7 +266,7 @@ export function ExperimentWorkspace({
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 text-xs sm:text-sm text-[#89939D] hover:text-[#F2F4F5] transition-colors"
+              className="px-4 py-2 text-xs font-mono text-[#8c947d] hover:text-[#ffffff] transition-colors"
             >
               Return to Control Room
             </button>
@@ -546,63 +604,96 @@ export function ExperimentWorkspace({
     }
   };
 
+  const elapsedFormatted = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:${String(
+    elapsedSeconds % 60,
+  ).padStart(2, '0')}`;
+
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      {/* Experiment Header & Dynamic Stepper */}
-      <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-5 space-y-4">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      {/* Top Chamber Telemetry & Phase Stepper */}
+      <section className="glass-panel rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="text-xs font-mono text-[#89939D]">
-              {scenario.category} · {scenario.difficulty} ·{' '}
-              {scenario.sourceMode === 'ai' ? 'Live E.V.E. Synthesis' : 'Offline Calibration'}
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#8c947d]">
+              <span className="px-2 py-0.5 rounded bg-[#1b2025] text-[#79d1ff]">
+                {scenario.category}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-[#1b2025] text-[#aef74e]">
+                {scenario.difficulty}
+              </span>
+              <span>
+                {scenario.sourceMode === 'ai' ? 'LIVE E.V.E. SYNTHESIS' : 'OFFLINE CALIBRATION'}
+              </span>
             </div>
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F2F4F5]">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#ffffff]">
               {scenario.title}
             </h1>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="px-3 py-1.5 rounded bg-[#0a0f14] border border-[#252a30] font-mono text-xs text-[#c1cab1] tabular-nums">
+              ELAPSED: <span className="text-[#ffffff] font-semibold">{elapsedFormatted}</span>
+            </div>
+
             {stage === 1 && profile.timedDecisions && (
               <div
                 aria-live="polite"
-                className={`inline-flex items-center gap-1.5 font-mono tabular-nums text-xs px-3 py-1.5 rounded-md border ${
+                className={`inline-flex items-center gap-1.5 font-mono tabular-nums text-xs px-3 py-1.5 rounded border ${
                   secondsRemaining <= 15
-                    ? 'border-[#FF5555]/60 text-[#FF5555] bg-[#FF5555]/10'
-                    : 'border-[#1E2731] text-[#54C8FF]'
+                    ? 'border-[#ffb4ab]/60 text-[#ffb4ab] bg-[#93000a]/40'
+                    : 'border-[#79d1ff]/40 text-[#79d1ff] bg-[#0a0f14]'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
                 <span>
-                  {secondsRemaining > 0 ? `${secondsRemaining}s remaining` : 'Time elapsed'}
+                  {secondsRemaining > 0 ? `00:${String(secondsRemaining).padStart(2, '0')} REMAINING` : 'TIME ELAPSED'}
                 </span>
               </div>
             )}
 
             <button
               type="button"
+              onClick={() => setTimerPaused((p) => !p)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#171c21] border border-[#252a30] font-mono text-[11px] text-[#c1cab1] hover:text-[#ffffff]"
+            >
+              {timerPaused ? (
+                <>
+                  <Play className="w-3 h-3 text-[#aef74e]" />
+                  <span>Resume</span>
+                </>
+              ) : (
+                <>
+                  <Pause className="w-3 h-3 text-[#79d1ff]" />
+                  <span>Pause</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={onCancel}
-              className="text-xs font-mono text-[#89939D] hover:text-[#FF5555] transition-colors"
+              className="font-mono text-xs text-[#8c947d] hover:text-[#ffb4ab] transition-colors"
             >
               Exit Trial
             </button>
           </div>
         </div>
 
-        {/* Dynamic Stage Progress Bar */}
-        <ol className="grid grid-cols-5 gap-2 pt-2 border-t border-[#1E2731]">
+        {/* Dynamic 5-Stage Progress Bar */}
+        <ol className="grid grid-cols-5 gap-2 pt-3 border-t border-[#252a30]">
           {STAGE_LABELS.map((item) => {
             const active = stage === item.stage;
             const done = stage > item.stage;
             return (
               <li key={item.stage} className="space-y-1.5">
                 <div
-                  className={`h-1 rounded-full transition-colors ${
-                    active ? 'bg-[#B5FF55]' : done ? 'bg-[#54C8FF]' : 'bg-[#1E2731]'
+                  className={`h-1.5 rounded-full transition-colors ${
+                    active ? 'bg-[#aef74e]' : done ? 'bg-[#79d1ff]' : 'bg-[#252a30]'
                   }`}
                 />
                 <div
-                  className={`text-[11px] font-mono truncate ${
-                    active ? 'text-[#B5FF55]' : done ? 'text-[#54C8FF]' : 'text-[#89939D]'
+                  className={`text-[10px] sm:text-[11px] font-mono truncate ${
+                    active ? 'text-[#aef74e] font-bold' : done ? 'text-[#79d1ff]' : 'text-[#8c947d]'
                   }`}
                 >
                   {item.label}
@@ -617,15 +708,15 @@ export function ExperimentWorkspace({
         <div
           ref={errorAlertRef}
           role="alert"
-          className="bg-[#10151A] border border-[#FF5555]/50 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="glass-panel rounded-xl border border-[#ffb4ab]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
-          <p className="text-sm text-[#FF5555]">{stageError}</p>
+          <p className="text-sm text-[#ffb4ab]">{stageError}</p>
           <div className="flex items-center gap-2 shrink-0">
             {stage === 1 && (
               <button
                 type="button"
                 onClick={handleStage1FallbackCalibration}
-                className="px-3 py-1.5 text-xs bg-[#151B22] border border-[#1E2731] text-[#F2F4F5] rounded-md"
+                className="px-3 py-1.5 text-xs font-mono bg-[#1b2025] border border-[#252a30] text-[#ffffff] rounded"
               >
                 Use Offline Continuation
               </button>
@@ -634,7 +725,7 @@ export function ExperimentWorkspace({
               <button
                 type="button"
                 onClick={handleStage2FallbackCalibration}
-                className="px-3 py-1.5 text-xs bg-[#151B22] border border-[#1E2731] text-[#F2F4F5] rounded-md"
+                className="px-3 py-1.5 text-xs font-mono bg-[#1b2025] border border-[#252a30] text-[#ffffff] rounded"
               >
                 Use Offline Continuation
               </button>
@@ -643,7 +734,7 @@ export function ExperimentWorkspace({
               <button
                 type="button"
                 onClick={handleFallbackCalibrationReport}
-                className="px-3 py-1.5 text-xs bg-[#151B22] border border-[#1E2731] text-[#F2F4F5] rounded-md"
+                className="px-3 py-1.5 text-xs font-mono bg-[#1b2025] border border-[#252a30] text-[#ffffff] rounded"
               >
                 Compile Offline Report
               </button>
@@ -652,36 +743,120 @@ export function ExperimentWorkspace({
         </div>
       )}
 
-      {/* STAGE 01 — INITIAL DECISION */}
+      {/* STAGE 01 — INITIAL SCENARIO DECISION */}
       {stage === 1 && (
         <form onSubmit={handleStage1Submit} className="space-y-6">
-          <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 sm:p-8 space-y-5">
-            <div className="space-y-3">
-              <div className="font-mono text-xs text-[#54C8FF]">Scenario Briefing</div>
-              <p className="text-base text-[#F2F4F5] leading-relaxed whitespace-pre-line">
-                {scenario.scenario}
-              </p>
-            </div>
+          {/* Scenario Narrative + Surveillance HUD Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <section className="lg:col-span-8 glass-panel rounded-xl p-6 space-y-5 flex flex-col justify-between">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-[#252a30] pb-2.5">
+                  <span className="font-mono text-xs uppercase tracking-widest text-[#79d1ff]">
+                    SCENARIO BRIEFING // CHAMBER PROTOCOL
+                  </span>
+                  <span className="font-mono text-[10px] text-[#8c947d]">
+                    {scenario.experimentId.slice(0, 14).toUpperCase()}
+                  </span>
+                </div>
 
-            <div className="pt-4 border-t border-[#1E2731]">
-              <div className="font-mono text-xs text-[#89939D] mb-1">Objective</div>
-              <p className="text-sm font-medium text-[#B5FF55]">{scenario.objective}</p>
-            </div>
-          </section>
+                <p className="text-[15px] sm:text-base text-[#dee3ea] leading-relaxed whitespace-pre-line">
+                  {scenario.scenario}
+                </p>
 
-          <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 space-y-5">
+                <div className="p-3.5 rounded-lg bg-[#0a0f14] border border-[#252a30]">
+                  <div className="font-mono text-[10px] uppercase text-[#8c947d] mb-1">
+                    PRIMARY DIRECTIVE OBJECTIVE
+                  </div>
+                  <p className="text-sm font-semibold text-[#aef74e]">{scenario.objective}</p>
+                </div>
+              </div>
+
+              {/* E.V.E. Synthetic Supervisor Waveform Memo */}
+              <div className="bg-[#1b2025]/90 border border-[#252a30] rounded-lg p-4 space-y-2">
+                <div className="flex items-center justify-between font-mono text-[10px]">
+                  <span className="flex items-center gap-2 text-[#79d1ff] uppercase tracking-wider">
+                    <span className="w-2 h-2 rounded-full bg-[#79d1ff] animate-pulse" />
+                    E.V.E. SYNTHETIC SUPERVISOR // ACTIVE OBSERVATION
+                  </span>
+                  <span className="text-[#8c947d]">AUDIO PACKET: 4.88 kHz</span>
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="w-full sm:w-36 h-8 bg-[#0a0f14] rounded px-2 flex items-center justify-between">
+                    {[4, 8, 6, 3, 7, 9, 5, 8, 4, 7].map((h, i) => (
+                      <span
+                        key={i}
+                        className={`w-1 rounded-full ${
+                          i === 5 || i === 8 ? 'bg-[#aef74e]' : 'bg-[#79d1ff]'
+                        }`}
+                        style={{ height: `${h * 3}px` }}
+                      />
+                    ))}
+                  </div>
+                  <p className="font-mono text-xs text-[#c3e8ff] italic flex-1">
+                    “Every path sacrifices something. State the principle behind your choice before unseen variables shift.”
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Right Surveillance & Impact Cards */}
+            <aside className="lg:col-span-4 flex flex-col gap-4">
+              <div className="glass-panel rounded-xl p-3.5 space-y-2">
+                <div className="flex items-center justify-between font-mono text-[10px] text-[#8c947d]">
+                  <span>CAM-01 // OBSERVATION POD</span>
+                  <span className="text-[#aef74e] flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#aef74e]" />
+                    LIVE FEED
+                  </span>
+                </div>
+                <div className="relative h-36 rounded-lg overflow-hidden bg-[#0a0f14] border border-[#252a30]">
+                  <img
+                    src="/src/assets/images/lab_chamber_backdrop_1796060398613.jpg"
+                    alt="Observation chamber surveillance monitor"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover opacity-75"
+                  />
+                  <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-[#0a0f14]/85 font-mono text-[10px] text-[#dee3ea]">
+                    SUBJECT: {profile.subjectId} // MONITORING
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass-panel rounded-xl p-4 flex flex-col justify-between flex-1 gap-3">
+                <div className="flex items-center justify-between font-mono text-[10px]">
+                  <span className="text-[#8c947d] uppercase">EVALUATION FOCUS</span>
+                  <span className="text-[#aef74e] uppercase">MULTI-AXIS</span>
+                </div>
+                <p className="text-xs text-[#c1cab1] leading-relaxed">
+                  E.V.E. compares your selected branch, stated rationale, and confidence calibration against subsequent disruptions in Stage 02.
+                </p>
+                <div className="pt-2 border-t border-[#252a30] flex items-center justify-between font-mono text-[11px]">
+                  <span className="text-[#79d1ff]">CONFIDENCE LOG:</span>
+                  <span className="font-bold text-[#aef74e] tabular-nums">{confidence}% STATED</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          {/* Interactive Choice Cards + Mode Switch */}
+          <section className="glass-panel rounded-xl p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-display text-lg font-semibold text-[#F2F4F5]">
-                Select Your Action
-              </h2>
-              <div className="flex items-center gap-1 p-1 bg-[#080A0D] border border-[#1E2731] rounded-md">
+              <div className="space-y-0.5">
+                <h2 className="font-display text-lg font-bold text-[#ffffff] uppercase">
+                  Select Your Action
+                </h2>
+                <p className="font-mono text-[10px] text-[#8c947d]">
+                  Press number keys [1–{scenario.choices.length}] or click a branch card to stage override
+                </p>
+              </div>
+              <div className="flex items-center gap-1 p-1 bg-[#0a0f14] border border-[#252a30] rounded-lg">
                 <button
                   type="button"
                   onClick={() => setDecisionMode('choice')}
-                  className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                  className={`px-3 py-1.5 text-xs font-mono uppercase rounded transition-colors ${
                     decisionMode === 'choice'
-                      ? 'bg-[#151B22] text-[#B5FF55]'
-                      : 'text-[#89939D] hover:text-[#F2F4F5]'
+                      ? 'bg-[#252a30] text-[#aef74e] font-bold'
+                      : 'text-[#c1cab1] hover:text-[#ffffff]'
                   }`}
                 >
                   Structured Options
@@ -689,10 +864,10 @@ export function ExperimentWorkspace({
                 <button
                   type="button"
                   onClick={() => setDecisionMode('freeform')}
-                  className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                  className={`px-3 py-1.5 text-xs font-mono uppercase rounded transition-colors ${
                     decisionMode === 'freeform'
-                      ? 'bg-[#151B22] text-[#B5FF55]'
-                      : 'text-[#89939D] hover:text-[#F2F4F5]'
+                      ? 'bg-[#252a30] text-[#aef74e] font-bold'
+                      : 'text-[#c1cab1] hover:text-[#ffffff]'
                   }`}
                 >
                   Free-Form Action
@@ -701,7 +876,7 @@ export function ExperimentWorkspace({
             </div>
 
             {decisionMode === 'choice' ? (
-              <div className="grid grid-cols-1 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {scenario.choices.map((choice, idx) => {
                   const selected = selectedChoiceId === choice.id;
                   return (
@@ -712,29 +887,46 @@ export function ExperimentWorkspace({
                         playClick();
                         setSelectedChoiceId(choice.id);
                       }}
-                      className={`text-left p-4 rounded-md border transition-colors ${
+                      className={`text-left p-5 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
                         selected
-                          ? 'bg-[#151B22] border-[#B5FF55]'
-                          : 'bg-[#080A0D] border-[#1E2731] hover:border-[#2C3947]'
+                          ? 'bg-[#1b2025] border-[#aef74e] shadow-[0_0_20px_rgba(174,247,78,0.14)]'
+                          : 'bg-[#0a0f14]/85 border-[#252a30] hover:border-[#79d1ff]/60'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="font-display text-sm sm:text-base font-semibold text-[#F2F4F5]">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                          <span
+                            className={`px-2 py-0.5 rounded uppercase tracking-widest ${
+                              selected
+                                ? 'bg-[#aef74e] text-[#102000] font-bold'
+                                : 'bg-[#252a30] text-[#79d1ff]'
+                            }`}
+                          >
+                            BRANCH {choice.id}
+                          </span>
+                          <span className="text-[#8c947d] flex items-center gap-1.5">
+                            <span>[HOTKEY: {idx + 1}]</span>
+                            {selected && <Check className="w-4 h-4 text-[#aef74e]" />}
+                          </span>
+                        </div>
+                        <h3 className="font-display text-base sm:text-lg font-bold text-[#ffffff]">
                           {choice.id}. {choice.label}
-                        </span>
-                        {selected && <Check className="w-4 h-4 text-[#B5FF55] shrink-0" />}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[#c1cab1] leading-relaxed">
+                          {choice.summary}
+                        </p>
                       </div>
-                      <p className="text-xs sm:text-sm text-[#89939D]">{choice.summary}</p>
-                      <p className="text-xs font-mono text-[#FFB547]/90 mt-2">
+
+                      <div className="pt-2 border-t border-[#252a30]/80 font-mono text-[11px] text-[#ffb547]">
                         Trade-off: {choice.tradeOffHint}
-                      </p>
+                      </div>
                     </button>
                   );
                 })}
               </div>
             ) : (
               <div className="space-y-2">
-                <label htmlFor="freeform-action" className="text-xs font-mono text-[#89939D]">
+                <label htmlFor="freeform-action" className="font-mono text-xs text-[#79d1ff]">
                   Describe your own intervention or refusal
                 </label>
                 <textarea
@@ -744,14 +936,14 @@ export function ExperimentWorkspace({
                   onChange={(e) => setFreeFormAction(e.target.value)}
                   maxLength={500}
                   placeholder="Write the exact action you take in this scenario..."
-                  className="w-full p-3.5 bg-[#080A0D] border border-[#1E2731] rounded-md text-sm text-[#F2F4F5] focus:outline-none focus:border-[#B5FF55]"
+                  className="w-full p-3.5 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
                 />
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-[#1E2731]">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-[#252a30]">
               <div className="md:col-span-8 space-y-2">
-                <label htmlFor="stage1-reasoning" className="text-xs font-mono text-[#89939D]">
+                <label htmlFor="stage1-reasoning" className="font-mono text-xs text-[#c1cab1]">
                   Why did you choose this course? (E.V.E. examines your reasoning)
                 </label>
                 <textarea
@@ -761,16 +953,16 @@ export function ExperimentWorkspace({
                   onChange={(e) => setReasoning(e.target.value)}
                   maxLength={1500}
                   placeholder="Explain the principle, calculation, or instinct driving this decision..."
-                  className="w-full p-3.5 bg-[#080A0D] border border-[#1E2731] rounded-md text-sm text-[#F2F4F5] focus:outline-none focus:border-[#54C8FF]"
+                  className="w-full p-3.5 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#79d1ff]"
                 />
               </div>
 
-              <div className="md:col-span-4 space-y-3 bg-[#080A0D] border border-[#1E2731] rounded-md p-4">
+              <div className="md:col-span-4 space-y-3 bg-[#0a0f14] border border-[#252a30] rounded-lg p-4">
                 <div className="flex items-center justify-between text-xs font-mono">
-                  <label htmlFor="confidence-slider" className="text-[#89939D]">
-                    Confidence
+                  <label htmlFor="confidence-slider" className="text-[#c1cab1]">
+                    CONFIDENCE LEVEL
                   </label>
-                  <span className="tabular-nums text-[#B5FF55] font-semibold">{confidence}%</span>
+                  <span className="tabular-nums text-[#aef74e] font-bold">{confidence}%</span>
                 </div>
                 <input
                   id="confidence-slider"
@@ -779,9 +971,9 @@ export function ExperimentWorkspace({
                   max={100}
                   value={confidence}
                   onChange={(e) => setConfidence(Number(e.target.value))}
-                  className="w-full accent-[#B5FF55]"
+                  className="w-full accent-[#aef74e]"
                 />
-                <p className="text-[11px] text-[#89939D]">
+                <p className="text-[11px] text-[#8c947d]">
                   Measures how certain you feel before unseen variables surface.
                 </p>
               </div>
@@ -791,8 +983,9 @@ export function ExperimentWorkspace({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold bg-[#B5FF55] text-[#080A0D] rounded-md hover:bg-[#c8ff80] disabled:opacity-60 transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#aef74e] text-[#102000] rounded hover:bg-[#c5ff7a] disabled:opacity-60 transition-colors shadow-[0_0_18px_rgba(174,247,78,0.22)]"
               >
+                <Fingerprint className="w-4 h-4" />
                 <span>{busy ? 'Evaluating Variable Shift...' : 'Commit Initial Decision'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
@@ -804,41 +997,42 @@ export function ExperimentWorkspace({
       {/* STAGE 02 — NEW INFORMATION & REVISION */}
       {stage === 2 && twist && (
         <form onSubmit={handleStage2Submit} className="space-y-6">
-          <section className="bg-[#10151A] border border-[#FFB547]/50 rounded-lg p-6 sm:p-8 space-y-4">
-            <div className="font-mono text-xs text-[#FFB547]">
-              Stage 02 Disclosure · New Information
+          <section className="glass-panel rounded-xl border border-[#ffb547]/50 p-6 sm:p-8 space-y-4">
+            <div className="flex items-center gap-2 font-mono text-xs text-[#ffb547] uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#ffb547] animate-ping" />
+              <span>Stage 02 Disclosure · New Information</span>
             </div>
-            <p className="text-base sm:text-lg text-[#F2F4F5] leading-relaxed">
+            <p className="text-base sm:text-lg text-[#ffffff] leading-relaxed">
               {twist.newInformation}
             </p>
-            <div className="text-xs font-mono text-[#89939D] pt-2 border-t border-[#1E2731]">
-              Exposed Variable: <span className="text-[#F2F4F5]">{twist.revealedVariable}</span>
+            <div className="text-xs font-mono text-[#c1cab1] pt-3 border-t border-[#252a30]">
+              Exposed Variable: <span className="text-[#aef74e] font-semibold">{twist.revealedVariable}</span>
             </div>
           </section>
 
-          <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 space-y-5">
+          <section className="glass-panel rounded-xl p-6 space-y-5">
             <div className="space-y-1">
-              <div className="text-xs font-mono text-[#54C8FF]">E.V.E. Revision Prompt</div>
-              <p className="text-sm text-[#F2F4F5]">{twist.revisionPrompt}</p>
-              <p className="text-xs text-[#89939D]">
-                Your initial decision: <strong className="text-[#F2F4F5]">{decisions[0]?.choiceLabel}</strong>
+              <div className="font-mono text-xs text-[#79d1ff] uppercase">E.V.E. Revision Prompt</div>
+              <p className="text-sm text-[#dee3ea]">{twist.revisionPrompt}</p>
+              <p className="text-xs text-[#c1cab1]">
+                Your initial decision: <strong className="text-[#aef74e]">{decisions[0]?.choiceLabel}</strong>
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <button
                 type="button"
                 onClick={() => setReviseMode('hold')}
-                className={`p-4 text-left rounded-md border transition-colors ${
+                className={`p-4 text-left rounded-xl border transition-all ${
                   reviseMode === 'hold'
-                    ? 'bg-[#151B22] border-[#B5FF55]'
-                    : 'bg-[#080A0D] border-[#1E2731] hover:border-[#2C3947]'
+                    ? 'bg-[#1b2025] border-[#aef74e]'
+                    : 'bg-[#0a0f14] border-[#252a30] hover:border-[#79d1ff]/50'
                 }`}
               >
-                <div className="font-display text-sm font-semibold text-[#F2F4F5]">
+                <div className="font-display text-sm font-bold text-[#ffffff] uppercase">
                   Hold Initial Decision
                 </div>
-                <p className="text-xs text-[#89939D] mt-1">
+                <p className="text-xs text-[#c1cab1] mt-1">
                   Stand by “{decisions[0]?.choiceLabel}” despite the newly disclosed variable.
                 </p>
               </button>
@@ -853,16 +1047,16 @@ export function ExperimentWorkspace({
                     setRevisedChoiceId(alt.id);
                   }
                 }}
-                className={`p-4 text-left rounded-md border transition-colors ${
+                className={`p-4 text-left rounded-xl border transition-all ${
                   reviseMode === 'revise'
-                    ? 'bg-[#151B22] border-[#54C8FF]'
-                    : 'bg-[#080A0D] border-[#1E2731] hover:border-[#2C3947]'
+                    ? 'bg-[#1b2025] border-[#79d1ff]'
+                    : 'bg-[#0a0f14] border-[#252a30] hover:border-[#79d1ff]/50'
                 }`}
               >
-                <div className="font-display text-sm font-semibold text-[#F2F4F5]">
+                <div className="font-display text-sm font-bold text-[#ffffff] uppercase">
                   Revise Decision
                 </div>
-                <p className="text-xs text-[#89939D] mt-1">
+                <p className="text-xs text-[#c1cab1] mt-1">
                   Change your course in response to the new evidence.
                 </p>
               </button>
@@ -878,16 +1072,16 @@ export function ExperimentWorkspace({
                         key={`${choice.id}-${idx}`}
                         type="button"
                         onClick={() => setRevisedChoiceId(choice.id)}
-                        className={`w-full text-left p-3.5 rounded-md border transition-colors ${
+                        className={`w-full text-left p-4 rounded-xl border transition-colors ${
                           selected
-                            ? 'bg-[#151B22] border-[#54C8FF]'
-                            : 'bg-[#080A0D] border-[#1E2731] hover:border-[#2C3947]'
+                            ? 'bg-[#1b2025] border-[#79d1ff]'
+                            : 'bg-[#0a0f14] border-[#252a30] hover:border-[#79d1ff]/50'
                         }`}
                       >
-                        <div className="font-display text-sm font-semibold text-[#F2F4F5]">
+                        <div className="font-display text-sm font-bold text-[#ffffff]">
                           {choice.id}. {choice.label}
                         </div>
-                        <p className="text-xs text-[#89939D] mt-0.5">{choice.summary}</p>
+                        <p className="text-xs text-[#c1cab1] mt-0.5">{choice.summary}</p>
                       </button>
                     );
                   },
@@ -896,13 +1090,13 @@ export function ExperimentWorkspace({
                 <button
                   type="button"
                   onClick={() => setRevisedChoiceId('freeform')}
-                  className={`w-full text-left p-3.5 rounded-md border transition-colors ${
+                  className={`w-full text-left p-4 rounded-xl border transition-colors ${
                     revisedChoiceId === 'freeform'
-                      ? 'bg-[#151B22] border-[#54C8FF]'
-                      : 'bg-[#080A0D] border-[#1E2731] hover:border-[#2C3947]'
+                      ? 'bg-[#1b2025] border-[#79d1ff]'
+                      : 'bg-[#0a0f14] border-[#252a30] hover:border-[#79d1ff]/50'
                   }`}
                 >
-                  <div className="font-display text-sm font-semibold text-[#F2F4F5]">
+                  <div className="font-display text-sm font-bold text-[#ffffff]">
                     Custom Revised Action
                   </div>
                 </button>
@@ -914,15 +1108,15 @@ export function ExperimentWorkspace({
                     onChange={(e) => setRevisedFreeForm(e.target.value)}
                     maxLength={500}
                     placeholder="Describe your revised action..."
-                    className="w-full p-3 bg-[#080A0D] border border-[#1E2731] rounded-md text-sm text-[#F2F4F5] focus:outline-none focus:border-[#54C8FF]"
+                    className="w-full p-3 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#79d1ff]"
                   />
                 )}
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-[#1E2731]">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-[#252a30]">
               <div className="md:col-span-8 space-y-2">
-                <label htmlFor="stage2-reasoning" className="text-xs font-mono text-[#89939D]">
+                <label htmlFor="stage2-reasoning" className="font-mono text-xs text-[#c1cab1]">
                   Update your reasoning (optional)
                 </label>
                 <textarea
@@ -932,16 +1126,16 @@ export function ExperimentWorkspace({
                   onChange={(e) => setRevisedReasoning(e.target.value)}
                   maxLength={1500}
                   placeholder="Did the new information alter why this matters?"
-                  className="w-full p-3 bg-[#080A0D] border border-[#1E2731] rounded-md text-sm text-[#F2F4F5] focus:outline-none focus:border-[#54C8FF]"
+                  className="w-full p-3 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#79d1ff]"
                 />
               </div>
 
-              <div className="md:col-span-4 space-y-3 bg-[#080A0D] border border-[#1E2731] rounded-md p-4">
+              <div className="md:col-span-4 space-y-3 bg-[#0a0f14] border border-[#252a30] rounded-lg p-4">
                 <div className="flex items-center justify-between text-xs font-mono">
-                  <label htmlFor="revised-confidence" className="text-[#89939D]">
-                    Updated Confidence
+                  <label htmlFor="revised-confidence" className="text-[#c1cab1]">
+                    UPDATED CONFIDENCE
                   </label>
-                  <span className="tabular-nums text-[#54C8FF] font-semibold">
+                  <span className="tabular-nums text-[#79d1ff] font-bold">
                     {revisedConfidence}%
                   </span>
                 </div>
@@ -952,7 +1146,7 @@ export function ExperimentWorkspace({
                   max={100}
                   value={revisedConfidence}
                   onChange={(e) => setRevisedConfidence(Number(e.target.value))}
-                  className="w-full accent-[#54C8FF]"
+                  className="w-full accent-[#79d1ff]"
                 />
               </div>
             </div>
@@ -961,7 +1155,7 @@ export function ExperimentWorkspace({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold bg-[#B5FF55] text-[#080A0D] rounded-md hover:bg-[#c8ff80] disabled:opacity-60 transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#aef74e] text-[#102000] rounded hover:bg-[#c5ff7a] disabled:opacity-60 transition-colors"
               >
                 <span>{busy ? 'Computing Consequences...' : 'Lock Final Directive'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -971,40 +1165,42 @@ export function ExperimentWorkspace({
         </form>
       )}
 
-      {/* STAGE 03 — CONSEQUENCE REVEAL */}
+      {/* STAGE 03 — CONSEQUENCE PROPAGATION */}
       {stage === 3 && consequence && (
         <section className="space-y-6">
-          <div className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 sm:p-8 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-[#54C8FF]">
-                Stage 03 · Consequence Propagation
+          <div className="glass-panel rounded-xl p-6 sm:p-8 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252a30] pb-3">
+              <span className="font-mono text-xs text-[#79d1ff] uppercase tracking-wider">
+                Stage 03 · Consequence Matrix
               </span>
-              <span className="font-mono text-xs text-[#FFB547]">{consequence.tensionShift}</span>
+              <span className="font-mono text-xs text-[#ffb547]">{consequence.tensionShift}</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <h2 className="font-display text-base font-semibold text-[#F2F4F5]">
+              <div className="p-4 rounded-lg bg-[#0a0f14] border border-[#252a30] space-y-2">
+                <h2 className="font-mono text-xs font-bold text-[#aef74e] uppercase">
                   Immediate Outcome
                 </h2>
-                <p className="text-sm text-[#F2F4F5]/90 leading-relaxed">
+                <p className="text-sm text-[#dee3ea] leading-relaxed">
                   {consequence.immediateOutcome}
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <h2 className="font-display text-base font-semibold text-[#F2F4F5]">
+              <div className="p-4 rounded-lg bg-[#0a0f14] border border-[#252a30] space-y-2">
+                <h2 className="font-mono text-xs font-bold text-[#79d1ff] uppercase">
                   Long-Term Ripple
                 </h2>
-                <p className="text-sm text-[#89939D] leading-relaxed">
+                <p className="text-sm text-[#c1cab1] leading-relaxed">
                   {consequence.longTermRipple}
                 </p>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#1E2731] space-y-1.5">
-              <div className="font-mono text-xs text-[#89939D]">Hidden Variable Exposed</div>
-              <p className="text-sm text-[#F2F4F5]">{consequence.hiddenVariableExposed}</p>
+            <div className="p-4 rounded-lg bg-[#171c21] border border-[#ffb4ab]/30 space-y-1.5">
+              <div className="font-mono text-[10px] text-[#ffb4ab] uppercase">
+                Hidden Variable Exposed
+              </div>
+              <p className="text-sm text-[#ffffff]">{consequence.hiddenVariableExposed}</p>
             </div>
           </div>
 
@@ -1016,7 +1212,7 @@ export function ExperimentWorkspace({
                   playClick();
                   setStage(4);
                 }}
-                className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold bg-[#B5FF55] text-[#080A0D] rounded-md hover:bg-[#c8ff80] transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#aef74e] text-[#102000] rounded hover:bg-[#c5ff7a] transition-colors"
               >
                 <span>Enter E.V.E. Interrogation</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1026,7 +1222,7 @@ export function ExperimentWorkspace({
                 <button
                   type="button"
                   onClick={() => setStage(4)}
-                  className="px-4 py-2.5 text-sm font-medium bg-[#151B22] border border-[#1E2731] text-[#F2F4F5] rounded-md hover:border-[#54C8FF] transition-colors"
+                  className="px-4 py-2.5 text-xs font-mono uppercase bg-[#171c21] border border-[#252a30] text-[#dee3ea] rounded hover:border-[#79d1ff] transition-colors"
                 >
                   Speak with E.V.E. Anyway
                 </button>
@@ -1034,7 +1230,7 @@ export function ExperimentWorkspace({
                   type="button"
                   disabled={busy}
                   onClick={handleGenerateReport}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold bg-[#B5FF55] text-[#080A0D] rounded-md hover:bg-[#c8ff80] transition-colors"
+                  className="inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#aef74e] text-[#102000] rounded hover:bg-[#c5ff7a] transition-colors"
                 >
                   <span>{busy ? 'Compiling Report...' : 'Generate Decision Analysis'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1045,92 +1241,285 @@ export function ExperimentWorkspace({
         </section>
       )}
 
-      {/* STAGE 04 — E.V.E. INTERROGATION */}
+      {/* STAGE 04 — E.V.E. INTERROGATION (NEURAL DISCOURSE DECK) */}
       {stage === 4 && consequence && (
-        <section className="space-y-5">
-          <div className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 space-y-6">
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#1E2731]">
-              <div className="flex items-center gap-3">
-                <img
-                  src="/src/assets/images/eve_optical_aperture_1796060399150.jpg"
-                  alt="E.V.E. interrogation sensor"
-                  referrerPolicy="no-referrer"
-                  className="w-10 h-10 rounded-md object-cover border border-[#1E2731]"
-                />
-                <div>
-                  <div className="font-display text-sm font-semibold text-[#F2F4F5]">
-                    E.V.E. Cross-Examination
+        <section className="space-y-6">
+          {/* Holographic E.V.E. Core Banner */}
+          <div className="relative rounded-xl glass-panel overflow-hidden p-5 sm:p-6 shadow-xl">
+            <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-5 w-full lg:w-auto">
+                <div className="relative flex items-center justify-center w-24 h-24 shrink-0">
+                  <div className="absolute inset-0 rounded-full border border-[#79d1ff]/25 orbit-slow" />
+                  <div className="absolute inset-1.5 rounded-full border border-dashed border-[#aef74e]/40 orbit-reverse" />
+                  <div className="w-16 h-16 rounded-full overflow-hidden border border-[#79d1ff]/60 bg-[#0a0f14]">
+                    <img
+                      src="/src/assets/images/eve_optical_aperture_1796060399150.jpg"
+                      alt="E.V.E. Core Interrogation Iris"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                  <div className="text-xs font-mono text-[#89939D]">
-                    Examining gap between action and stated motivation
+                </div>
+
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 font-mono text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-[#aef74e]/20 text-[#aef74e] font-semibold uppercase">
+                      SYNAPSE V9.4 ONLINE
+                    </span>
+                    <span className="text-[#8c947d] uppercase">CROSS-EXAMINATION ACTIVE</span>
+                  </div>
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-[#ffffff] uppercase truncate">
+                    E.V.E. Interrogation Deck
+                  </h2>
+                  <div className="font-mono text-xs text-[#79d1ff]">
+                    TONE: ANALYTICALLY SKEPTICAL · EXAMINING REASONING COHERENCE
                   </div>
                 </div>
               </div>
 
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleGenerateReport}
-                className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors ${
-                  readyForReport
-                    ? 'bg-[#B5FF55] text-[#080A0D] hover:bg-[#c8ff80]'
-                    : 'bg-[#151B22] border border-[#1E2731] text-[#F2F4F5] hover:border-[#54C8FF]'
-                }`}
-              >
-                {busy ? 'Compiling...' : 'Generate Final Report'}
-              </button>
+              {/* Audio Spectrogram Equalizer & Generate Final Report CTA */}
+              <div className="w-full lg:w-80 flex flex-col gap-2">
+                <div className="flex items-center justify-between font-mono text-[10px] text-[#8c947d]">
+                  <span>AUDIO SPECTROGRAM [SYNTH-VOICE]</span>
+                  <span className="text-[#aef74e]">14.4 kHz PEAK</span>
+                </div>
+                <div className="flex items-end justify-between h-11 p-2 bg-[#0a0f14] rounded border border-[#252a30] gap-1">
+                  {[45, 70, 90, 60, 35, 85, 100, 75, 40, 65, 80, 50, 30].map((pct, i) => (
+                    <div
+                      key={i}
+                      className={`w-1.5 rounded-t ${
+                        pct >= 75 ? 'bg-[#aef74e]' : 'bg-[#79d1ff]'
+                      }`}
+                      style={{ height: `${pct}%` }}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
+          </div>
 
-            <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
-              {transcript.map((msg, idx) => {
-                const isEve = msg.role === 'eve';
-                const isLatestEve = isEve && idx === transcript.length - 1;
-                return (
-                  <div
-                    key={`${msg.role}-${idx}`}
-                    className={`p-4 rounded-md border ${
-                      isEve
-                        ? 'bg-[#080A0D] border-[#1E2731]'
-                        : 'bg-[#151B22] border-[#54C8FF]/40 ml-4 sm:ml-10'
-                    }`}
-                  >
-                    <div className="font-mono text-[11px] mb-1.5 text-[#89939D]">
-                      {isEve ? 'E.V.E.' : profile.subjectId}
+          {/* 1:3 Split Grid: Left Telemetry Sidebar + Right Discourse Stream */}
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+            {/* Left Sidebar */}
+            <aside className="lg:col-span-1 space-y-4">
+              {/* Decision Recap */}
+              <div className="glass-panel rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between border-b border-[#252a30] pb-2">
+                  <span className="font-mono text-xs font-bold text-[#ffffff] uppercase">
+                    DECISION RECAP
+                  </span>
+                  <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#93000a] text-[#ffdad6] uppercase font-bold">
+                    LOCKED
+                  </span>
+                </div>
+                <div className="p-3 rounded bg-[#0a0f14] border border-[#252a30] space-y-2 text-xs">
+                  <div className="font-mono text-[10px] text-[#8c947d] uppercase">
+                    {scenario.category} // {profile.subjectId}
+                  </div>
+                  <div className="font-semibold text-[#aef74e]">
+                    {decisions[decisions.length - 1]?.choiceLabel || getFinalChoiceLabel()}
+                  </div>
+                  <div className="pt-2 border-t border-[#252a30] flex justify-between font-mono text-[10px] text-[#c1cab1]">
+                    <span>CONFIDENCE:</span>
+                    <span className="text-[#79d1ff] font-bold">{revisedConfidence}%</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Biometric Telemetry */}
+              <div className="glass-panel rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between border-b border-[#252a30] pb-2">
+                  <span className="font-mono text-xs font-bold text-[#ffffff] uppercase">
+                    BIOMETRIC TELEMETRY
+                  </span>
+                  <span className="font-mono text-[9px] text-[#79d1ff]">ACTIVE</span>
+                </div>
+
+                <div className="p-2.5 rounded bg-[#0a0f14] space-y-1">
+                  <div className="flex justify-between font-mono text-[10px]">
+                    <span className="text-[#8c947d]">GSR CONDUCTANCE</span>
+                    <span className="text-[#aef74e] font-bold">4.8 µS</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-[#171c21] rounded-full overflow-hidden">
+                    <div className="bg-[#aef74e] h-full w-[32%] rounded-full" />
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded bg-[#0a0f14] space-y-1">
+                  <div className="flex justify-between font-mono text-[10px]">
+                    <span className="text-[#8c947d]">VOCAL TREMOR</span>
+                    <span className="text-[#ffb4ab] font-bold">8.2 Hz</span>
+                  </div>
+                  <div className="grid grid-cols-10 gap-1">
+                    {Array.from({ length: 10 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className={`h-1.5 rounded-sm ${
+                          idx < 5 ? 'bg-[#79d1ff]' : idx < 7 ? 'bg-[#ffb547]' : 'bg-[#252a30]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* CAM-04 Feed */}
+              <div className="glass-panel rounded-xl overflow-hidden">
+                <div className="relative h-28 bg-[#0a0f14]">
+                  <img
+                    src="/src/assets/images/lab_chamber_backdrop_1796060398613.jpg"
+                    alt="Interrogation chamber camera feed"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover opacity-60"
+                  />
+                  <div className="absolute top-2 left-2 flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#0a0f14]/85 font-mono text-[9px] text-[#ffb4ab] font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ffb4ab] animate-ping" />
+                    CAM-04 FEED
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            {/* Right Discourse Chamber */}
+            <div className="lg:col-span-3 space-y-5">
+              <div className="glass-panel rounded-xl p-5 sm:p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252a30] pb-3">
+                  <div className="flex items-center gap-2 font-mono text-xs text-[#ffffff] uppercase">
+                    <MessageSquare className="w-4 h-4 text-[#79d1ff]" />
+                    <span>SYNAPSE DISCOURSE TRANSCRIPT // CLASSIFIED</span>
+                  </div>
+                  <span className="font-mono text-[10px] text-[#aef74e]">ENCRYPTED [V9.4]</span>
+                </div>
+
+                {/* Chat Stream */}
+                <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
+                  {transcript.map((msg, idx) => {
+                    const isEve = msg.role === 'eve';
+                    const isLatestEve = isEve && idx === transcript.length - 1;
+                    return (
+                      <div
+                        key={`${msg.role}-${idx}`}
+                        className={`flex flex-col gap-1.5 max-w-3xl ${
+                          isEve ? '' : 'ml-auto'
+                        }`}
+                      >
+                        <div
+                          className={`flex items-center gap-2 font-mono text-[10px] ${
+                            isEve ? 'justify-start' : 'justify-end'
+                          }`}
+                        >
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              isEve ? 'bg-[#79d1ff]' : 'bg-[#aef74e]'
+                            }`}
+                          />
+                          <span className={isEve ? 'text-[#79d1ff] font-bold' : 'text-[#aef74e] font-bold'}>
+                            {isEve ? 'E.V.E. [NEURAL CORE]' : profile.subjectId}
+                          </span>
+                          <span className="text-[#8c947d]">
+                            {new Date(msg.timestamp).toLocaleTimeString()}
+                          </span>
+                        </div>
+
+                        <div
+                          className={`p-4 rounded-xl relative overflow-hidden text-sm leading-relaxed ${
+                            isEve
+                              ? 'bg-[#171c21] text-[#ffffff]'
+                              : 'bg-[#252a30] text-[#dee3ea]'
+                          }`}
+                        >
+                          <div
+                            className={`absolute top-0 bottom-0 w-1 ${
+                              isEve ? 'left-0 bg-[#79d1ff]' : 'right-0 bg-[#aef74e]'
+                            }`}
+                          />
+                          <div className={isEve ? 'pl-2' : 'pr-2'}>
+                            {isLatestEve ? (
+                              <TypewriterText text={msg.content} speedMs={12} />
+                            ) : (
+                              msg.content
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Reasoning Input & Tactical Rebuttals */}
+              <div className="glass-panel rounded-xl p-5 sm:p-6 space-y-4">
+                <div className="space-y-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#8c947d]">
+                    TACTICAL PRE-CALCULATED REBUTTALS (CLICK TO STAGE):
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {TACTICAL_REBUTTALS.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => setReplyInput(chip)}
+                        className="px-3 py-1.5 rounded bg-[#171c21] hover:bg-[#30353b] border border-[#252a30] text-left font-mono text-xs text-[#c1cab1] hover:text-[#ffffff] transition-colors"
+                      >
+                        “{chip}”
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <form onSubmit={handleSendInterrogation} className="space-y-4">
+                  <div className="relative">
+                    <div className="absolute left-3 top-3 font-mono text-xs text-[#79d1ff] select-none">
+                      &gt;_
                     </div>
-                    <div className="text-sm text-[#F2F4F5] leading-relaxed">
-                      {isLatestEve ? (
-                        <TypewriterText text={msg.content} speedMs={12} />
-                      ) : (
-                        msg.content
-                      )}
+                    <label htmlFor="interrogation-reply" className="sr-only">
+                      Your response to E.V.E.
+                    </label>
+                    <textarea
+                      id="interrogation-reply"
+                      rows={3}
+                      value={replyInput}
+                      onChange={(e) => setReplyInput(e.target.value)}
+                      maxLength={1200}
+                      placeholder="ARTICULATE YOUR MORAL JUSTIFICATION TO E.V.E..."
+                      className="w-full bg-[#0a0f14] border border-[#252a30] text-[#dee3ea] font-mono text-xs sm:text-sm pl-9 pr-3 py-3 rounded-lg focus:outline-none focus:border-[#79d1ff] placeholder:text-[#8c947d]/60 resize-none"
+                    />
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#8c947d]">
+                      <Shield className="w-3.5 h-3.5 text-[#aef74e]" />
+                      <span>SYNAPSE VERIFICATION: ARCHIVED TO FACILITY CORE</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+                      <button
+                        type="submit"
+                        disabled={busy || !replyInput.trim()}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-[#aef74e] hover:bg-[#c5ff7a] text-[#102000] font-mono text-xs font-bold uppercase tracking-wider disabled:opacity-70 transition-colors"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>{busy ? 'Evaluating...' : 'Transmit Neural Argument'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={handleGenerateReport}
+                        className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded font-mono text-xs font-bold uppercase tracking-wider disabled:opacity-75 transition-colors ${
+                          readyForReport
+                            ? 'bg-[#79d1ff] text-[#001e2c] hover:bg-[#a6e2ff]'
+                            : 'bg-[#1b2025] border border-[#79d1ff]/70 text-[#79d1ff] hover:bg-[#79d1ff] hover:text-[#001e2c]'
+                        }`}
+                      >
+                        <span>{busy ? 'Compiling...' : 'Generate Final Report'}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
-                );
-              })}
+                </form>
+              </div>
             </div>
-
-            <form onSubmit={handleSendInterrogation} className="flex flex-col sm:flex-row gap-3 pt-2">
-              <label htmlFor="interrogation-reply" className="sr-only">
-                Your response to E.V.E.
-              </label>
-              <input
-                id="interrogation-reply"
-                type="text"
-                value={replyInput}
-                onChange={(e) => setReplyInput(e.target.value)}
-                maxLength={1200}
-                placeholder="Defend or clarify your reasoning to E.V.E...."
-                className="flex-1 px-4 py-2.5 bg-[#080A0D] border border-[#1E2731] rounded-md text-sm text-[#F2F4F5] focus:outline-none focus:border-[#B5FF55]"
-              />
-              <button
-                type="submit"
-                disabled={busy || !replyInput.trim()}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#54C8FF] text-[#080A0D] rounded-md hover:bg-[#77d5ff] disabled:opacity-50 transition-colors"
-              >
-                <Send className="w-4 h-4" />
-                <span>{busy ? 'Evaluating...' : 'Respond'}</span>
-              </button>
-            </form>
           </div>
         </section>
       )}
@@ -1138,18 +1527,18 @@ export function ExperimentWorkspace({
       {/* STAGE 05 — FINAL DECISION ANALYSIS REPORT */}
       {stage === 5 && report && (
         <section className="space-y-6">
-          <div className="bg-[#10151A] border border-[#B5FF55]/50 rounded-lg p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="glass-panel rounded-xl border border-[#aef74e]/50 p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="font-mono text-xs text-[#B5FF55]">
+              <div className="font-mono text-xs text-[#aef74e] uppercase tracking-wider">
                 Stage 05 · Post-Experiment Analysis Complete
               </div>
-              <h2 className="font-display text-2xl font-bold text-[#F2F4F5]">
+              <h2 className="font-display text-2xl font-bold text-[#ffffff]">
                 {scenario.title} — Trial Dossier
               </h2>
             </div>
             <div className="text-right">
-              <div className="text-xs font-mono text-[#89939D]">Engagement Reward</div>
-              <div className="font-mono tabular-nums text-2xl font-bold text-[#B5FF55]">
+              <div className="text-xs font-mono text-[#8c947d] uppercase">Engagement Reward</div>
+              <div className="font-mono tabular-nums text-3xl font-bold text-[#aef74e]">
                 +{computedExp} EXP
               </div>
             </div>
@@ -1165,38 +1554,35 @@ export function ExperimentWorkspace({
                 { title: '05. Alternative Paths', body: report.alternativePaths },
                 { title: "06. E.V.E.'s Observation", body: report.eveObservation },
               ].map((sec) => (
-                <div
-                  key={sec.title}
-                  className="bg-[#10151A] border border-[#1E2731] rounded-lg p-5 space-y-2"
-                >
-                  <h3 className="font-display text-sm font-semibold text-[#54C8FF]">
+                <div key={sec.title} className="glass-panel rounded-xl p-5 space-y-2">
+                  <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#79d1ff]">
                     {sec.title}
                   </h3>
-                  <p className="text-sm text-[#F2F4F5]/90 leading-relaxed">{sec.body}</p>
+                  <p className="text-sm text-[#dee3ea] leading-relaxed">{sec.body}</p>
                 </div>
               ))}
             </div>
 
             <div className="lg:col-span-5 space-y-5">
-              <div className="bg-[#10151A] border border-[#1E2731] rounded-lg p-5 space-y-4">
-                <div className="font-display text-sm font-semibold text-[#F2F4F5]">
+              <div className="glass-panel rounded-xl p-5 space-y-4">
+                <div className="font-mono text-xs uppercase tracking-wider text-[#ffffff]">
                   Session Parameter Profile
                 </div>
                 <RadarChart metrics={report.metrics} />
               </div>
 
-              <div className="bg-[#10151A] border border-[#B5FF55]/40 rounded-lg p-5 space-y-2">
-                <div className="flex items-center gap-2 font-mono text-xs text-[#B5FF55]">
+              <div className="glass-panel rounded-xl border border-[#aef74e]/40 p-5 space-y-2">
+                <div className="flex items-center gap-2 font-mono text-xs text-[#aef74e] uppercase">
                   <Sparkles className="w-4 h-4" />
                   <span>07. The Final Question</span>
                 </div>
-                <p className="text-base font-medium text-[#F2F4F5] leading-relaxed">
+                <p className="text-base font-medium text-[#ffffff] leading-relaxed">
                   {report.finalQuestion}
                 </p>
               </div>
 
-              <div className="bg-[#10151A] border border-[#1E2731] rounded-lg p-5 space-y-2">
-                <label htmlFor="session-notes" className="text-xs font-mono text-[#89939D]">
+              <div className="glass-panel rounded-xl p-5 space-y-2">
+                <label htmlFor="session-notes" className="font-mono text-xs text-[#c1cab1]">
                   Personal Archive Notes (optional)
                 </label>
                 <textarea
@@ -1206,11 +1592,11 @@ export function ExperimentWorkspace({
                   onChange={(e) => setPersonalNotes(e.target.value)}
                   maxLength={2000}
                   placeholder="Record what changed your mind—or why you held firm..."
-                  className="w-full p-3 bg-[#080A0D] border border-[#1E2731] rounded-md text-sm text-[#F2F4F5] focus:outline-none focus:border-[#B5FF55]"
+                  className="w-full p-3 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
                 />
               </div>
 
-              <div className="bg-[#10151A] border border-[#FFB547]/40 rounded-lg p-4 text-xs text-[#89939D] leading-relaxed">
+              <div className="glass-panel rounded-xl border border-[#ffb547]/40 p-4 text-xs text-[#c1cab1] leading-relaxed">
                 {report.uncertaintyDisclaimer}
               </div>
 
@@ -1218,7 +1604,7 @@ export function ExperimentWorkspace({
                 type="button"
                 disabled={savingSession}
                 onClick={handleSaveAndFinish}
-                className="w-full py-3 text-sm font-semibold bg-[#B5FF55] text-[#080A0D] rounded-md hover:bg-[#c8ff80] disabled:opacity-60 transition-colors"
+                className="w-full py-3.5 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#aef74e] text-[#102000] rounded hover:bg-[#c5ff7a] disabled:opacity-60 transition-colors shadow-[0_0_20px_rgba(174,247,78,0.22)]"
               >
                 {savingSession ? 'Archiving Dossier...' : 'Save to Archive & Return'}
               </button>

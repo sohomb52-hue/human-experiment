@@ -19,45 +19,49 @@ export function ClassificationsScreen({
   const tierInfo = getNextClassificationTier(profile.exp);
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
-      <div className="space-y-2">
-        <p className="font-mono text-xs text-[#B5FF55]">Subject Progression</p>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#F2F4F5]">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+      <div className="space-y-1.5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#aef74e]">
+          SUBJECT PROGRESSION // TIER MATRIX
+        </p>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#ffffff] uppercase">
           Classifications &amp; Milestones
         </h1>
-        <p className="text-sm text-[#89939D] max-w-2xl">
+        <p className="text-sm text-[#c1cab1] max-w-2xl">
           EXP rewards thoughtful reasoning, exploring unfamiliar divisions, revisiting choices under new information, and engaging with E.V.E. These classifications are playful achievement titles, never psychological diagnoses.
         </p>
       </div>
 
       {/* Current Tier Banner */}
-      <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 space-y-4">
+      <section className="glass-panel rounded-xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="text-xs font-mono text-[#89939D]">Current Title</div>
-            <div className="font-display text-2xl font-bold text-[#B5FF55]">
+            <div className="text-xs font-mono text-[#8c947d] uppercase">Current Title</div>
+            <div className="font-display text-2xl font-bold text-[#aef74e]">
               {tierInfo.current.title}
             </div>
-            <p className="text-sm text-[#89939D] mt-1">{tierInfo.current.description}</p>
+            <p className="text-sm text-[#c1cab1] mt-1">{tierInfo.current.description}</p>
           </div>
           <div className="text-right">
-            <div className="text-xs font-mono text-[#89939D]">Accumulated EXP</div>
-            <div className="font-mono tabular-nums text-3xl font-bold text-[#F2F4F5]">
+            <div className="text-xs font-mono text-[#8c947d] uppercase">Accumulated EXP</div>
+            <div className="font-mono tabular-nums text-3xl font-bold text-[#ffffff]">
               {profile.exp}
             </div>
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex justify-between text-xs font-mono text-[#89939D]">
+          <div className="flex justify-between text-xs font-mono text-[#8c947d]">
             <span>
-              {tierInfo.next ? `Next: ${tierInfo.next.title} (${tierInfo.next.minExp} EXP)` : 'Apex Classification'}
+              {tierInfo.next
+                ? `Next: ${tierInfo.next.title} (${tierInfo.next.minExp} EXP)`
+                : 'Apex Classification'}
             </span>
-            <span className="tabular-nums">{tierInfo.progressPercent}%</span>
+            <span className="tabular-nums text-[#aef74e]">{tierInfo.progressPercent}%</span>
           </div>
-          <div className="w-full h-2.5 bg-[#080A0D] border border-[#1E2731] rounded-sm overflow-hidden">
+          <div className="w-full h-2.5 bg-[#0a0f14] border border-[#252a30] rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#B5FF55] transition-all duration-300"
+              className="h-full bg-[#aef74e] transition-all duration-300"
               style={{ width: `${tierInfo.progressPercent}%` }}
             />
           </div>
@@ -66,7 +70,7 @@ export function ClassificationsScreen({
 
       {/* Classification Ladder */}
       <section className="space-y-4">
-        <h2 className="font-display text-xl font-semibold text-[#F2F4F5]">
+        <h2 className="font-display text-xl font-bold text-[#ffffff] uppercase">
           01. Facility Classifications
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -76,26 +80,26 @@ export function ClassificationsScreen({
             return (
               <div
                 key={tier.title}
-                className={`p-5 rounded-lg border ${
+                className={`glass-panel p-5 rounded-xl ${
                   current
-                    ? 'bg-[#151B22] border-[#B5FF55]'
+                    ? 'border-[#aef74e] bg-[#1b2025]/90'
                     : reached
-                    ? 'bg-[#10151A] border-[#54C8FF]/50'
-                    : 'bg-[#10151A] border-[#1E2731] opacity-70'
+                    ? 'border-[#79d1ff]/45'
+                    : 'opacity-70'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-mono mb-2">
-                  <span className={reached ? 'text-[#B5FF55]' : 'text-[#89939D]'}>
+                  <span className={reached ? 'text-[#aef74e]' : 'text-[#8c947d]'}>
                     {tier.minExp} EXP
                   </span>
-                  <span className="text-[#89939D]">
+                  <span className="text-[#8c947d] uppercase">
                     {current ? 'Active' : reached ? 'Achieved' : 'Locked'}
                   </span>
                 </div>
-                <div className="font-display text-lg font-semibold text-[#F2F4F5]">
+                <div className="font-display text-lg font-bold text-[#ffffff]">
                   {tier.title}
                 </div>
-                <p className="text-xs text-[#89939D] mt-1.5 leading-relaxed">
+                <p className="text-xs text-[#c1cab1] mt-1.5 leading-relaxed">
                   {tier.description}
                 </p>
               </div>
@@ -107,10 +111,10 @@ export function ClassificationsScreen({
       {/* Achievements */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-semibold text-[#F2F4F5]">
+          <h2 className="font-display text-xl font-bold text-[#ffffff] uppercase">
             02. Recorded Achievements
           </h2>
-          <span className="font-mono tabular-nums text-xs text-[#89939D]">
+          <span className="font-mono tabular-nums text-xs text-[#79d1ff]">
             {profile.achievements.length} / {ACHIEVEMENTS.length} Earned
           </span>
         </div>
@@ -121,26 +125,24 @@ export function ClassificationsScreen({
             return (
               <div
                 key={ach.id}
-                className={`p-4 rounded-lg border flex items-start justify-between gap-4 ${
-                  earned
-                    ? 'bg-[#151B22] border-[#B5FF55]/50'
-                    : 'bg-[#10151A] border-[#1E2731] opacity-75'
+                className={`glass-panel p-4 rounded-xl flex items-start justify-between gap-4 ${
+                  earned ? 'border-[#aef74e]/45' : 'opacity-75'
                 }`}
               >
                 <div className="flex items-start gap-3">
                   {earned ? (
-                    <CheckCircle2 className="w-5 h-5 text-[#B5FF55] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-5 h-5 text-[#aef74e] shrink-0 mt-0.5" />
                   ) : (
-                    <Award className="w-5 h-5 text-[#89939D] shrink-0 mt-0.5" />
+                    <Award className="w-5 h-5 text-[#8c947d] shrink-0 mt-0.5" />
                   )}
                   <div>
-                    <div className="text-sm font-semibold text-[#F2F4F5]">{ach.title}</div>
-                    <p className="text-xs text-[#89939D] mt-0.5 leading-relaxed">
+                    <div className="text-sm font-semibold text-[#ffffff]">{ach.title}</div>
+                    <p className="text-xs text-[#c1cab1] mt-0.5 leading-relaxed">
                       {ach.description}
                     </p>
                   </div>
                 </div>
-                <span className="font-mono tabular-nums text-xs text-[#54C8FF] shrink-0">
+                <span className="font-mono tabular-nums text-xs text-[#79d1ff] shrink-0">
                   +{ach.expBonus} EXP
                 </span>
               </div>
@@ -151,7 +153,7 @@ export function ClassificationsScreen({
 
       {/* Secret Experiments Vault */}
       <section className="space-y-4">
-        <h2 className="font-display text-xl font-semibold text-[#F2F4F5]">
+        <h2 className="font-display text-xl font-bold text-[#ffffff] uppercase">
           03. Secret Protocol Vault
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -160,27 +162,27 @@ export function ClassificationsScreen({
             return (
               <div
                 key={sec.secretId}
-                className="bg-[#10151A] border border-[#1E2731] rounded-lg p-5 flex items-center justify-between gap-4"
+                className="glass-panel rounded-xl p-5 flex items-center justify-between gap-4"
               >
                 <div className="space-y-1">
-                  <div className="text-xs font-mono text-[#89939D]">
+                  <div className="text-xs font-mono text-[#8c947d]">
                     {sec.code} · {sec.subtitle}
                   </div>
-                  <div className="font-display text-base font-semibold text-[#F2F4F5]">
+                  <div className="font-display text-base font-bold text-[#ffffff]">
                     {sec.title}
                   </div>
-                  <p className="text-xs text-[#89939D]">{sec.description}</p>
+                  <p className="text-xs text-[#c1cab1]">{sec.description}</p>
                 </div>
                 {unlocked ? (
                   <button
                     type="button"
                     onClick={() => onStartSecret(sec)}
-                    className="px-3.5 py-2 text-xs font-semibold bg-[#B5FF55] text-[#080A0D] rounded-md hover:bg-[#c8ff80] transition-colors shrink-0"
+                    className="px-3.5 py-2 text-xs font-mono font-bold uppercase bg-[#aef74e] text-[#102000] rounded hover:bg-[#c5ff7a] transition-colors shrink-0"
                   >
                     Launch
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-xs font-mono text-[#89939D] shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-mono text-[#8c947d] shrink-0">
                     <Lock className="w-3.5 h-3.5" />
                     {sec.unlockRequirementCount} trials
                   </span>

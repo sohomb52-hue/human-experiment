@@ -1,42 +1,72 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-lab-bg: #080A0D;
-  --color-lab-surface: #10151A;
-  --color-lab-panel: #151B22;
-  --color-lab-border: #1E2731;
-  --color-lab-accent: #B5FF55;
-  --color-lab-cyan: #54C8FF;
-  --color-lab-warning: #FFB547;
-  --color-lab-critical: #FF5555;
-  --color-lab-text: #F2F4F5;
-  --color-lab-muted: #89939D;
+  --color-lab-bg: #0f1419;
+  --color-lab-lowest: #0a0f14;
+  --color-lab-surface: #171c21;
+  --color-lab-panel: #1b2025;
+  --color-lab-high: #252a30;
+  --color-lab-highest: #30353b;
+  --color-lab-border: #252a30;
+  --color-lab-accent: #aef74e;
+  --color-lab-accent-dim: #93da32;
+  --color-lab-cyan: #79d1ff;
+  --color-lab-cyan-dim: #009bd0;
+  --color-lab-warning: #ffb547;
+  --color-lab-critical: #ffb4ab;
+  --color-lab-critical-bg: #93000a;
+  --color-lab-text: #dee3ea;
+  --color-lab-muted: #c1cab1;
+  --color-lab-outline: #8c947d;
 }
 
 @layer base {
   html {
-    background-color: #080A0D;
-    color: #F2F4F5;
+    background-color: #0f1419;
+    color: #dee3ea;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #080A0D;
-    color: #F2F4F5;
-    letter-spacing: 0.01em;
+    background-color: #0f1419;
+    color: #dee3ea;
+    letter-spacing: 0.005em;
     overflow-x: hidden;
   }
 }
 
-/* Subtle laboratory atmospheric grain & scanlines (reduced-motion safe) */
+/* Facility V-9 translucent glass card */
+.glass-panel {
+  background-color: rgba(16, 21, 26, 0.86);
+  border: 1px solid rgba(140, 148, 125, 0.18);
+}
+
+.glass-panel-elevated {
+  background-color: rgba(23, 28, 33, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(140, 148, 125, 0.24);
+}
+
+/* Subtle architectural grid & chamber backdrop */
 .lab-grain {
-  background-image: radial-gradient(rgba(242, 244, 245, 0.03) 1px, transparent 0);
-  background-size: 24px 24px;
+  background-image:
+    linear-gradient(to right, rgba(121, 209, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(121, 209, 255, 0.028) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.chamber-backdrop {
+  background-image:
+    linear-gradient(rgba(8, 10, 13, 0.82), rgba(8, 10, 13, 0.9)),
+    url("/src/assets/images/lab_chamber_backdrop_1796060398613.jpg");
+  background-size: cover;
+  background-position: center top;
 }
 
 @keyframes scanlineSweep {
@@ -60,9 +90,39 @@
   animation: scanlineSweep 7s linear infinite;
 }
 
+@keyframes orbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.orbit-slow {
+  animation: orbitSlow 16s linear infinite;
+}
+
+.orbit-reverse {
+  animation: orbitReverse 10s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lab-scanline {
+  .lab-scanline,
+  .orbit-slow,
+  .orbit-reverse {
     animation: none;
+  }
+  .lab-scanline {
     display: none;
   }
 }
@@ -74,14 +134,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #080A0D;
+  background: #0a0f14;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1E2731;
+  background: #252a30;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #2C3947;
+  background: #30353b;
 }

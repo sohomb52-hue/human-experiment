@@ -76,12 +76,12 @@ export function ArchiveScreen({
 
   if (selectedSession) {
     return (
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <div className="flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => setSelectedId(null)}
-            className="inline-flex items-center gap-2 text-xs font-mono text-[#89939D] hover:text-[#F2F4F5]"
+            className="inline-flex items-center gap-2 text-xs font-mono text-[#c1cab1] hover:text-[#aef74e]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Archive</span>
@@ -93,76 +93,76 @@ export function ArchiveScreen({
               await onDeleteSession(selectedSession.sessionId);
               setSelectedId(null);
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-mono text-[#89939D] hover:text-[#FF5555] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-[#8c947d] hover:text-[#ffb4ab] transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Remove Entry</span>
           </button>
         </div>
 
-        <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 space-y-2">
-          <div className="text-xs font-mono text-[#89939D]">
+        <section className="glass-panel rounded-xl p-6 space-y-2">
+          <div className="text-xs font-mono text-[#8c947d]">
             {selectedSession.category} · {selectedSession.difficulty} ·{' '}
             {new Date(selectedSession.createdAt).toLocaleString()} ·{' '}
-            <span className="text-[#B5FF55]">+{selectedSession.expEarned} EXP</span>
+            <span className="text-[#aef74e]">+{selectedSession.expEarned} EXP</span>
           </div>
-          <h1 className="font-display text-2xl font-bold text-[#F2F4F5]">
+          <h1 className="font-display text-2xl font-bold text-[#ffffff]">
             {selectedSession.experimentTitle}
           </h1>
         </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 space-y-4">
-            <div className="bg-[#10151A] border border-[#1E2731] rounded-lg p-5 space-y-3">
-              <h2 className="font-display text-sm font-semibold text-[#54C8FF]">
+            <div className="glass-panel rounded-xl p-5 space-y-3">
+              <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#79d1ff]">
                 Decision Sequence
               </h2>
               <div className="space-y-2 text-sm">
                 {selectedSession.decisions.map((d) => (
-                  <div key={d.stage} className="p-3 bg-[#080A0D] border border-[#1E2731] rounded-md">
-                    <div className="text-xs font-mono text-[#89939D]">
+                  <div key={d.stage} className="p-3 bg-[#0a0f14] border border-[#252a30] rounded-lg">
+                    <div className="text-xs font-mono text-[#8c947d]">
                       Stage 0{d.stage} · Confidence {d.confidence}% · {d.timeSpentSeconds}s
                     </div>
-                    <div className="font-medium text-[#F2F4F5] mt-1">{d.choiceLabel}</div>
+                    <div className="font-medium text-[#ffffff] mt-1">{d.choiceLabel}</div>
                     {d.reasoning && (
-                      <p className="text-xs text-[#89939D] mt-1">“{d.reasoning}”</p>
+                      <p className="text-xs text-[#c1cab1] mt-1">“{d.reasoning}”</p>
                     )}
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="bg-[#10151A] border border-[#1E2731] rounded-lg p-5 space-y-3">
-              <h2 className="font-display text-sm font-semibold text-[#54C8FF]">
+            <div className="glass-panel rounded-xl p-5 space-y-3">
+              <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#79d1ff]">
                 Analysis Summary
               </h2>
-              <p className="text-sm text-[#F2F4F5]/90 leading-relaxed">
+              <p className="text-sm text-[#dee3ea] leading-relaxed">
                 {selectedSession.analysis.decisionSummary}
               </p>
-              <p className="text-sm text-[#89939D] leading-relaxed">
+              <p className="text-sm text-[#c1cab1] leading-relaxed">
                 {selectedSession.analysis.moralFramework}
               </p>
-              <p className="text-sm text-[#89939D] leading-relaxed">
+              <p className="text-sm text-[#c1cab1] leading-relaxed">
                 {selectedSession.analysis.consistencyCheck}
               </p>
-              <div className="pt-2 border-t border-[#1E2731]">
-                <div className="text-xs font-mono text-[#B5FF55] mb-1">E.V.E. Observation</div>
-                <p className="text-sm text-[#F2F4F5]">{selectedSession.analysis.eveObservation}</p>
+              <div className="pt-2 border-t border-[#252a30]">
+                <div className="text-xs font-mono text-[#aef74e] mb-1">E.V.E. Observation</div>
+                <p className="text-sm text-[#ffffff]">{selectedSession.analysis.eveObservation}</p>
               </div>
             </div>
 
             {selectedSession.interrogation.length > 0 && (
-              <div className="bg-[#10151A] border border-[#1E2731] rounded-lg p-5 space-y-3">
-                <h2 className="font-display text-sm font-semibold text-[#54C8FF]">
+              <div className="glass-panel rounded-xl p-5 space-y-3">
+                <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[#79d1ff]">
                   Interrogation Transcript
                 </h2>
                 <div className="space-y-2.5">
                   {selectedSession.interrogation.map((m, idx) => (
                     <div key={idx} className="text-xs leading-relaxed">
-                      <span className="font-mono text-[#89939D]">
+                      <span className="font-mono text-[#8c947d]">
                         {m.role === 'eve' ? 'E.V.E.: ' : 'SUBJECT: '}
                       </span>
-                      <span className="text-[#F2F4F5]">{m.content}</span>
+                      <span className="text-[#dee3ea]">{m.content}</span>
                     </div>
                   ))}
                 </div>
@@ -171,15 +171,15 @@ export function ArchiveScreen({
           </div>
 
           <div className="lg:col-span-5 space-y-5">
-            <div className="bg-[#10151A] border border-[#1E2731] rounded-lg p-5 space-y-3">
-              <h2 className="font-display text-sm font-semibold text-[#F2F4F5]">
+            <div className="glass-panel rounded-xl p-5 space-y-3">
+              <h2 className="font-mono text-xs uppercase tracking-wider text-[#ffffff]">
                 Session Profile
               </h2>
               <RadarChart metrics={selectedSession.analysis.metrics} />
             </div>
 
-            <div className="bg-[#10151A] border border-[#1E2731] rounded-lg p-5 space-y-3">
-              <label htmlFor="archive-notes-edit" className="text-xs font-mono text-[#89939D]">
+            <div className="glass-panel rounded-xl p-5 space-y-3">
+              <label htmlFor="archive-notes-edit" className="text-xs font-mono text-[#c1cab1]">
                 Personal Notes
               </label>
               <textarea
@@ -189,17 +189,17 @@ export function ArchiveScreen({
                 onChange={(e) => setNoteDraft(e.target.value)}
                 maxLength={4000}
                 placeholder="Add reflection notes..."
-                className="w-full p-3 bg-[#080A0D] border border-[#1E2731] rounded-md text-sm text-[#F2F4F5] focus:outline-none focus:border-[#B5FF55]"
+                className="w-full p-3 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
               />
               <div className="flex items-center justify-between gap-2">
-                <span className={`text-xs ${noteError ? 'text-[#FF5555]' : 'text-[#B5FF55]'}`}>
+                <span className={`text-xs ${noteError ? 'text-[#ffb4ab]' : 'text-[#aef74e]'}`}>
                   {noteError || (noteSavedMsg ? 'Notes updated' : '')}
                 </span>
                 <button
                   type="button"
                   disabled={savingNote}
                   onClick={handleSaveNotes}
-                  className="px-4 py-2 text-xs font-semibold bg-[#B5FF55] text-[#080A0D] rounded-md hover:bg-[#c8ff80] transition-colors"
+                  className="px-4 py-2 text-xs font-mono font-bold uppercase bg-[#aef74e] text-[#102000] rounded hover:bg-[#c5ff7a] transition-colors"
                 >
                   {savingNote ? 'Saving...' : 'Save Notes'}
                 </button>
@@ -212,25 +212,27 @@ export function ArchiveScreen({
   }
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <div className="space-y-2">
-        <p className="font-mono text-xs text-[#54C8FF]">Subject Records</p>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#F2F4F5]">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+      <div className="space-y-1.5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#79d1ff]">
+          SUBJECT RECORDS // ENCRYPTED ARCHIVE
+        </p>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#ffffff] uppercase">
           Experiment Archive
         </h1>
-        <p className="text-sm text-[#89939D] max-w-2xl">
+        <p className="text-sm text-[#c1cab1] max-w-2xl">
           Inspect your completed scenarios, decision revisions, E.V.E. transcripts, and confidence trajectory over time.
         </p>
       </div>
 
       {/* SVG Decision & Confidence Evolution Timeline */}
       {sessions.length > 0 && (
-        <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 space-y-4">
+        <section className="glass-panel rounded-xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-base font-semibold text-[#F2F4F5]">
+            <h2 className="font-display text-base font-bold text-[#ffffff] uppercase">
               Decision &amp; Confidence Timeline
             </h2>
-            <span className="text-xs font-mono text-[#89939D]">
+            <span className="text-xs font-mono text-[#8c947d]">
               Chronological trail ({sessions.length} recorded)
             </span>
           </div>
@@ -253,14 +255,14 @@ export function ArchiveScreen({
                     y1={tick.y}
                     x2={Math.max(536, sessions.length * 110 - 20)}
                     y2={tick.y}
-                    stroke="#1E2731"
+                    stroke="#252a30"
                     strokeWidth="1"
                     strokeDasharray={tick.label === '50%' ? '3 3' : undefined}
                   />
                   <text
                     x="4"
                     y={tick.y + 3}
-                    className="fill-[#89939D] text-[9px] font-mono"
+                    className="fill-[#8c947d] text-[9px] font-mono"
                   >
                     {tick.label}
                   </text>
@@ -285,7 +287,7 @@ export function ArchiveScreen({
                           y1={y}
                           x2={nextX}
                           y2={nextY}
-                          stroke="#54C8FF"
+                          stroke="#79d1ff"
                           strokeWidth="1.5"
                           strokeDasharray={s.revised ? '4 3' : undefined}
                         />
@@ -294,15 +296,15 @@ export function ArchiveScreen({
                         cx={x}
                         cy={y}
                         r="5"
-                        fill={s.revised ? '#FFB547' : '#B5FF55'}
-                        stroke="#080A0D"
+                        fill={s.revised ? '#ffb547' : '#aef74e'}
+                        stroke="#0a0f14"
                         strokeWidth="1.5"
                       />
                       <text
                         x={x}
                         y="128"
                         textAnchor="middle"
-                        className="fill-[#89939D] text-[9px] font-mono"
+                        className="fill-[#8c947d] text-[9px] font-mono"
                       >
                         #{idx + 1} · {s.confidence}%
                       </text>
@@ -311,25 +313,29 @@ export function ArchiveScreen({
                 })}
             </svg>
           </div>
-          <div className="flex flex-wrap items-center gap-6 text-xs font-mono text-[#89939D]">
-            <span>Green node: Held decision</span>
-            <span>Amber node: Revised under Stage 02 pressure</span>
+          <div className="flex flex-wrap items-center gap-6 text-xs font-mono text-[#c1cab1]">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#aef74e]" /> Held decision
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#ffb547]" /> Revised under Stage 02 pressure
+            </span>
           </div>
         </section>
       )}
 
       {/* Filter Bar */}
       <section className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#10151A] border border-[#1E2731] rounded-lg">
+        <div className="flex flex-wrap items-center gap-1 p-1 glass-panel rounded-xl">
           {FILTER_TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 text-xs font-mono rounded-lg transition-colors whitespace-nowrap ${
                 filter === tab.id
-                  ? 'bg-[#151B22] text-[#B5FF55]'
-                  : 'text-[#89939D] hover:text-[#F2F4F5]'
+                  ? 'bg-[#252a30] text-[#aef74e] font-bold'
+                  : 'text-[#c1cab1] hover:text-[#ffffff]'
               }`}
             >
               {tab.label}
@@ -338,27 +344,27 @@ export function ArchiveScreen({
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-[#89939D] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#8c947d] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
             placeholder="Search archive..."
             aria-label="Search archived experiments"
-            className="w-full pl-9 pr-3 py-2 bg-[#10151A] border border-[#1E2731] rounded-md text-xs text-[#F2F4F5] focus:outline-none focus:border-[#54C8FF]"
+            className="w-full pl-9 pr-3 py-2 glass-panel rounded-lg text-xs font-mono text-[#dee3ea] placeholder:text-[#8c947d] focus:outline-none focus:border-[#79d1ff]"
           />
         </div>
       </section>
 
       {/* Session List */}
       {filtered.length === 0 ? (
-        <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-12 text-center space-y-4">
-          <FileText className="w-8 h-8 text-[#89939D] mx-auto" />
+        <section className="glass-panel rounded-xl p-12 text-center space-y-4">
+          <FileText className="w-8 h-8 text-[#8c947d] mx-auto" />
           <div className="space-y-1">
-            <h2 className="font-display text-lg font-semibold text-[#F2F4F5]">
+            <h2 className="font-display text-lg font-bold text-[#ffffff]">
               {sessions.length === 0 ? 'Archive Empty' : 'No Matching Trials'}
             </h2>
-            <p className="text-sm text-[#89939D]">
+            <p className="text-sm text-[#c1cab1]">
               {sessions.length === 0
                 ? 'Complete your first experiment to record your decisions and E.V.E. analysis.'
                 : 'Adjust your division filter or search term.'}
@@ -368,7 +374,7 @@ export function ArchiveScreen({
             <button
               type="button"
               onClick={onStartFirst}
-              className="px-5 py-2.5 text-xs sm:text-sm font-semibold bg-[#B5FF55] text-[#080A0D] rounded-md hover:bg-[#c8ff80] transition-colors"
+              className="px-5 py-2.5 text-xs font-mono font-bold uppercase bg-[#aef74e] text-[#102000] rounded hover:bg-[#c5ff7a] transition-colors"
             >
               Start First Experiment
             </button>
@@ -381,21 +387,21 @@ export function ArchiveScreen({
               key={sess.sessionId}
               type="button"
               onClick={() => openSession(sess)}
-              className="text-left bg-[#10151A] border border-[#1E2731] rounded-lg p-5 space-y-3 hover:border-[#54C8FF]/70 hover:bg-[#151B22] transition-colors"
+              className="text-left glass-panel rounded-xl p-5 space-y-3 hover:border-[#79d1ff]/70 hover:bg-[#1b2025]/80 transition-all"
             >
-              <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#89939D]">
+              <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#8c947d]">
                 <span>
                   {sess.category} · {new Date(sess.createdAt).toLocaleDateString()}
                 </span>
-                <span className="tabular-nums text-[#B5FF55]">+{sess.expEarned} EXP</span>
+                <span className="tabular-nums text-[#aef74e]">+{sess.expEarned} EXP</span>
               </div>
-              <h3 className="font-display text-lg font-semibold text-[#F2F4F5]">
+              <h3 className="font-display text-lg font-bold text-[#ffffff]">
                 {sess.experimentTitle}
               </h3>
-              <p className="text-xs text-[#89939D] line-clamp-2 leading-relaxed">
+              <p className="text-xs text-[#c1cab1] line-clamp-2 leading-relaxed">
                 {sess.analysis.decisionSummary}
               </p>
-              <div className="text-xs font-mono text-[#54C8FF] pt-1">
+              <div className="text-xs font-mono text-[#79d1ff] pt-1">
                 Final Choice: {sess.decisions[sess.decisions.length - 1]?.choiceLabel}
               </div>
             </button>

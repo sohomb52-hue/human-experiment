@@ -33,12 +33,12 @@ import {
   evaluateNewAchievements,
 } from './utils/progression';
 import { labAudio } from './utils/sound';
-import { TopNav } from './components/TopNav';
+import { FacilityShell } from './components/TopNav';
 import { LandingScreen } from './components/LandingScreen';
 import { OnboardingScreen } from './components/OnboardingScreen';
 import { ControlRoomScreen } from './components/ControlRoomScreen';
 import { CategoriesScreen } from './components/CategoriesScreen';
-import { ExperimentWorkspace } from './components/ExperimentWorkspace';
+import { ExperimentWorkspace, type WorkspaceStage } from './components/ExperimentWorkspace';
 import { ArchiveScreen } from './components/ArchiveScreen';
 import { ClassificationsScreen } from './components/ClassificationsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
@@ -70,6 +70,9 @@ export default function App() {
     | { type: 'secret'; secret: SecretExperimentDef }
     | null
   >(null);
+
+  const [activeStage, setActiveStage] = useState<WorkspaceStage>(1);
+  const [requestedStage, setRequestedStage] = useState<WorkspaceStage | null>(null);
 
   const [completionBanner, setCompletionBanner] = useState<string | null>(null);
 
@@ -401,30 +404,18 @@ export default function App() {
     void launchCategory(cat);
   };
 
-  const showTopNav = screen !== 'landing' && screen !== 'onboarding';
+  const showShell = screen !== 'landing' && screen !== 'onboarding';
 
-  return (
-    <div className="min-h-screen bg-[#080A0D] text-[#F2F4F5] lab-grain">
-      {showTopNav && (
-        <TopNav
-          activeScreen={screen}
-          onNavigate={(next) => {
-            setCompletionBanner(null);
-            setScreen(next);
-          }}
-          onQuickStart={handleQuickStart}
-          hasActiveExperiment={Boolean(activeScenario)}
-        />
-      )}
-
-      {completionBanner && showTopNav && (
+  const screenContent = (
+    <>
+      {completionBanner && showShell && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
-          <div className="bg-[#151B22] border border-[#B5FF55]/50 rounded-md px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono text-[#B5FF55]">
+          <div className="glass-panel border border-[#aef74e]/50 rounded-lg px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono text-[#aef74e]">
             <span>{completionBanner}</span>
             <button
               type="button"
               onClick={() => setCompletionBanner(null)}
-              className="text-[#89939D] hover:text-[#F2F4F5]"
+              className="text-[#c1cab1] hover:text-[#ffffff]"
             >
               Dismiss
             </button>
@@ -438,124 +429,157 @@ export default function App() {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.14 }}
       >
-          {screen === 'landing' && (
-            <LandingScreen
-              soundEnabled={profile.soundEnabled}
-              onToggleSound={handleToggleSound}
-              onBeginExperiment={handleBeginFromLanding}
-              onExploreArchive={() => {
-                labAudio.playClick();
-                setScreen('archive');
-              }}
-              completedCount={sessions.length}
-            />
-          )}
+        {screen === 'landing' && (
+          <LandingScreen
+            soundEnabled={profile.soundEnabled}
+            onToggleSound={handleToggleSound}
+            onBeginExperiment={handleBeginFromLanding}
+            onExploreArchive={() => {
+              labAudio.playClick();
+              setScreen('archive');
+            }}
+            completedCount={sessions.length}
+          />
+        )}
 
-          {screen === 'onboarding' && (
-            <OnboardingScreen
-              profile={profile}
-              userEmail={authUser?.email ?? null}
-              onSignInGoogle={async () => {
-                await signInWithGoogle();
-              }}
-              onComplete={async (updated) => {
-                labAudio.playBootActivation();
-                await updateProfileState(updated, 'preferences');
-                setScreen('control-room');
-              }}
-              onBack={() => setScreen('landing')}
-            />
-          )}
+        {screen === 'onboarding' && (
+          <OnboardingScreen
+            profile={profile}
+            userEmail={authUser?.email ?? null}
+            onSignInGoogle={async () => {
+              await signInWithGoogle();
+            }}
+            onComplete={async (updated) => {
+              labAudio.playBootActivation();
+              await updateProfileState(updated, 'preferences');
+              setScreen('control-room');
+            }}
+            onBack={() => setScreen('landing')}
+          />
+        )}
 
-          {screen === 'control-room' && (
-            <ControlRoomScreen
-              profile={profile}
-              sessions={sessions}
-              aiConfigured={aiConfigured}
-              onToggleSound={handleToggleSound}
-              onStartCategory={launchCategory}
-              onStartSecret={launchSecret}
-              onNavigate={setScreen}
-            />
-          )}
+        {screen === 'control-room' && (
+          <ControlRoomScreen
+            profile={profile}
+            sessions={sessions}
+            aiConfigured={aiConfigured}
+            onToggleSound={handleToggleSound}
+            onStartCategory={launchCategory}
+            onStartSecret={launchSecret}
+            onNavigate={setScreen}
+          />
+        )}
 
-          {screen === 'categories' && (
-            <CategoriesScreen
-              profile={profile}
-              onStartCategory={launchCategory}
-              onStartSecret={launchSecret}
-            />
-          )}
+        {screen === 'categories' && (
+          <CategoriesScreen
+            profile={profile}
+            onStartCategory={launchCategory}
+            onStartSecret={launchSecret}
+          />
+        )}
 
-          {screen === 'experiment' && (
-            <ExperimentWorkspace
-              profile={profile}
-              existingCategoriesCount={existingCategoriesSet}
-              scenario={activeScenario}
-              loadingScenario={loadingScenario}
-              scenarioError={scenarioError}
-              onRetryScenario={() => {
-                if (pendingLaunch?.type === 'secret') {
-                  void launchSecret(pendingLaunch.secret);
-                } else {
-                  const cat =
-                    pendingLaunch?.type === 'category' ? pendingLaunch.category : 'MORALITY';
-                  void launchCategory(cat);
-                }
-              }}
-              onUseCalibrationScenario={handleUseCalibrationScenario}
-              onCancel={() => {
-                setActiveScenario(null);
-                setPendingLaunch(null);
-                setScreen('control-room');
-              }}
-              onFinishSession={handleFinishSession}
-              playClick={() => labAudio.playClick()}
-              playAlert={() => labAudio.playAlertShift()}
-              playReport={() => labAudio.playReportComplete()}
-            />
-          )}
+        {screen === 'experiment' && (
+          <ExperimentWorkspace
+            profile={profile}
+            existingCategoriesCount={existingCategoriesSet}
+            scenario={activeScenario}
+            loadingScenario={loadingScenario}
+            scenarioError={scenarioError}
+            requestedStage={requestedStage}
+            onStageChange={(st) => {
+              setActiveStage(st);
+              setRequestedStage(null);
+            }}
+            onRetryScenario={() => {
+              if (pendingLaunch?.type === 'secret') {
+                void launchSecret(pendingLaunch.secret);
+              } else {
+                const cat =
+                  pendingLaunch?.type === 'category' ? pendingLaunch.category : 'MORALITY';
+                void launchCategory(cat);
+              }
+            }}
+            onUseCalibrationScenario={handleUseCalibrationScenario}
+            onCancel={() => {
+              setActiveScenario(null);
+              setPendingLaunch(null);
+              setScreen('control-room');
+            }}
+            onFinishSession={handleFinishSession}
+            playClick={() => labAudio.playClick()}
+            playAlert={() => labAudio.playAlertShift()}
+            playReport={() => labAudio.playReportComplete()}
+          />
+        )}
 
-          {screen === 'archive' && (
-            <ArchiveScreen
-              sessions={sessions}
-              onUpdateNotes={handleUpdateNotes}
-              onDeleteSession={handleDeleteSession}
-              onStartFirst={handleQuickStart}
-            />
-          )}
+        {screen === 'archive' && (
+          <ArchiveScreen
+            sessions={sessions}
+            onUpdateNotes={handleUpdateNotes}
+            onDeleteSession={handleDeleteSession}
+            onStartFirst={handleQuickStart}
+          />
+        )}
 
-          {screen === 'classifications' && (
-            <ClassificationsScreen profile={profile} onStartSecret={launchSecret} />
-          )}
+        {screen === 'classifications' && (
+          <ClassificationsScreen profile={profile} onStartSecret={launchSecret} />
+        )}
 
-          {screen === 'settings' && (
-            <SettingsScreen
-              profile={profile}
-              userEmail={authUser?.email ?? null}
-              aiConfigured={aiConfigured}
-              onSaveProfile={async (updated) => {
-                await updateProfileState(updated, 'preferences');
-              }}
-              onSignInGoogle={async () => {
-                await signInWithGoogle();
-              }}
-              onSignOut={async () => {
-                await signOutUser();
-                const fresh = loadLocalProfile();
-                setProfile(fresh);
-                setSessions(loadLocalSessions());
-              }}
-              onResetLocal={() => {
-                clearLocalData();
-                const fresh = createDefaultProfile(authUser?.uid || 'local-subject');
-                setProfile({ ...fresh, onboarded: true });
-                setSessions([]);
-                saveLocalProfile({ ...fresh, onboarded: true });
-              }}
-            />
-          )}
+        {screen === 'settings' && (
+          <SettingsScreen
+            profile={profile}
+            userEmail={authUser?.email ?? null}
+            aiConfigured={aiConfigured}
+            onSaveProfile={async (updated) => {
+              await updateProfileState(updated, 'preferences');
+            }}
+            onSignInGoogle={async () => {
+              await signInWithGoogle();
+            }}
+            onSignOut={async () => {
+              await signOutUser();
+              const fresh = loadLocalProfile();
+              setProfile(fresh);
+              setSessions(loadLocalSessions());
+            }}
+            onResetLocal={() => {
+              clearLocalData();
+              const fresh = createDefaultProfile(authUser?.uid || 'local-subject');
+              setProfile({ ...fresh, onboarded: true });
+              setSessions([]);
+              saveLocalProfile({ ...fresh, onboarded: true });
+            }}
+          />
+        )}
       </motion.div>
-    </div>
+    </>
   );
+
+  if (showShell) {
+    return (
+      <FacilityShell
+        activeScreen={screen}
+        activeStage={activeStage}
+        profile={profile}
+        aiConfigured={aiConfigured}
+        hasActiveExperiment={Boolean(activeScenario)}
+        onNavigate={(next) => {
+          setCompletionBanner(null);
+          setScreen(next);
+        }}
+        onJumpToStage={(st) => setRequestedStage(st)}
+        onQuickStart={handleQuickStart}
+        onToggleSound={handleToggleSound}
+        onAbortExperiment={() => {
+          setActiveScenario(null);
+          setPendingLaunch(null);
+          setScreen('control-room');
+        }}
+      >
+        {screenContent}
+      </FacilityShell>
+    );
+  }
+
+  return <div className="min-h-screen bg-[#0f1419] text-[#dee3ea]">{screenContent}</div>;
 }
