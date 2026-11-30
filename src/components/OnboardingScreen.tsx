@@ -109,7 +109,7 @@ export function OnboardingScreen({
 
   return (
     <div className="min-h-screen bg-[#0f1419] text-[#dee3ea] chamber-backdrop py-10 px-4 sm:px-6">
-      <div className="max-w-3xl mx-auto space-y-8">
+      <div className="relative z-10 max-w-3xl mx-auto space-y-8">
         <div className="flex items-center justify-between gap-4">
           <button
             type="button"
@@ -158,7 +158,7 @@ export function OnboardingScreen({
               }}
               maxLength={32}
               placeholder="e.g. SUBJ-409"
-              className="w-full px-4 py-2.5 bg-[#0a0f14] border border-[#252a30] rounded-lg font-mono text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
+              className="w-full px-4 py-2.5 glass-textbox rounded-lg font-mono text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
             />
             <p className="text-xs text-[#8c947d]">
               2–32 characters using letters, numbers, hyphens, or underscores.
@@ -180,8 +180,8 @@ export function OnboardingScreen({
                     onClick={() => setIntensity(opt.id)}
                     className={`text-left p-4 rounded-xl border transition-all ${
                       selected
-                        ? 'bg-[#1b2025] border-[#aef74e] text-[#ffffff]'
-                        : 'bg-[#0a0f14] border-[#252a30] text-[#c1cab1] hover:border-[#79d1ff]/50'
+                        ? 'bg-[#1b2025]/45 border-[#aef74e] text-[#ffffff]'
+                        : 'bg-[#0a0f14]/30 border-[#79d1ff]/20 text-[#c1cab1] hover:border-[#79d1ff]/50'
                     }`}
                   >
                     <div className="font-display text-sm font-bold mb-1 uppercase">{opt.title}</div>
@@ -213,8 +213,8 @@ export function OnboardingScreen({
                     aria-pressed={active}
                     className={`text-left p-4 rounded-xl border transition-all ${
                       active
-                        ? 'bg-[#1b2025] border-[#79d1ff]'
-                        : 'bg-[#0a0f14] border-[#252a30] opacity-75 hover:opacity-100'
+                        ? 'bg-[#1b2025]/45 border-[#79d1ff]'
+                        : 'bg-[#0a0f14]/30 border-[#79d1ff]/20 opacity-80 hover:opacity-100'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
@@ -295,7 +295,7 @@ export function OnboardingScreen({
                   type="button"
                   disabled={signingIn}
                   onClick={handleGoogleSignIn}
-                  className="px-4 py-2 text-xs font-mono font-semibold uppercase bg-[#1b2025] border border-[#79d1ff]/40 text-[#79d1ff] rounded hover:bg-[#79d1ff] hover:text-[#001e2c] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                  className="px-4 py-2 text-xs font-mono font-semibold uppercase bg-[#0a0f14]/35 border border-[#79d1ff]/40 text-[#79d1ff] rounded hover:bg-[#79d1ff] hover:text-[#001e2c] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
                 >
                   {signingIn ? 'Connecting...' : 'Sign in with Google'}
                 </button>

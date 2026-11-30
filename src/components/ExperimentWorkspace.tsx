@@ -763,7 +763,7 @@ export function ExperimentWorkspace({
                   {scenario.scenario}
                 </p>
 
-                <div className="p-3.5 rounded-lg bg-[#0a0f14] border border-[#252a30]">
+                <div className="p-3.5 rounded-lg bg-[#0a0f14]/30 border border-[#79d1ff]/20">
                   <div className="font-mono text-[10px] uppercase text-[#8c947d] mb-1">
                     PRIMARY DIRECTIVE OBJECTIVE
                   </div>
@@ -772,7 +772,7 @@ export function ExperimentWorkspace({
               </div>
 
               {/* E.V.E. Synthetic Supervisor Waveform Memo */}
-              <div className="bg-[#1b2025]/90 border border-[#252a30] rounded-lg p-4 space-y-2">
+              <div className="bg-[#0a0f14]/30 border border-[#79d1ff]/20 rounded-lg p-4 space-y-2">
                 <div className="flex items-center justify-between font-mono text-[10px]">
                   <span className="flex items-center gap-2 text-[#79d1ff] uppercase tracking-wider">
                     <span className="w-2 h-2 rounded-full bg-[#79d1ff] animate-pulse" />
@@ -781,7 +781,7 @@ export function ExperimentWorkspace({
                   <span className="text-[#8c947d]">AUDIO PACKET: 4.88 kHz</span>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                  <div className="w-full sm:w-36 h-8 bg-[#0a0f14] rounded px-2 flex items-center justify-between">
+                  <div className="w-full sm:w-36 h-8 bg-[#0a0f14]/35 border border-[#79d1ff]/15 rounded px-2 flex items-center justify-between">
                     {[4, 8, 6, 3, 7, 9, 5, 8, 4, 7].map((h, i) => (
                       <span
                         key={i}
@@ -849,13 +849,13 @@ export function ExperimentWorkspace({
                   Press number keys [1–{scenario.choices.length}] or click a branch card to stage override
                 </p>
               </div>
-              <div className="flex items-center gap-1 p-1 bg-[#0a0f14] border border-[#252a30] rounded-lg">
+              <div className="flex items-center gap-1 p-1 bg-[#0a0f14]/30 border border-[#79d1ff]/20 rounded-lg">
                 <button
                   type="button"
                   onClick={() => setDecisionMode('choice')}
                   className={`px-3 py-1.5 text-xs font-mono uppercase rounded transition-colors ${
                     decisionMode === 'choice'
-                      ? 'bg-[#252a30] text-[#aef74e] font-bold'
+                      ? 'bg-[#252a30]/75 text-[#aef74e] font-bold'
                       : 'text-[#c1cab1] hover:text-[#ffffff]'
                   }`}
                 >
@@ -866,7 +866,7 @@ export function ExperimentWorkspace({
                   onClick={() => setDecisionMode('freeform')}
                   className={`px-3 py-1.5 text-xs font-mono uppercase rounded transition-colors ${
                     decisionMode === 'freeform'
-                      ? 'bg-[#252a30] text-[#aef74e] font-bold'
+                      ? 'bg-[#252a30]/75 text-[#aef74e] font-bold'
                       : 'text-[#c1cab1] hover:text-[#ffffff]'
                   }`}
                 >
@@ -889,8 +889,8 @@ export function ExperimentWorkspace({
                       }}
                       className={`text-left p-5 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
                         selected
-                          ? 'bg-[#1b2025] border-[#aef74e] shadow-[0_0_20px_rgba(174,247,78,0.14)]'
-                          : 'bg-[#0a0f14]/85 border-[#252a30] hover:border-[#79d1ff]/60'
+                          ? 'bg-[#1b2025]/45 border-[#aef74e] shadow-[0_0_20px_rgba(174,247,78,0.14)]'
+                          : 'bg-[#0a0f14]/30 border-[#79d1ff]/20 hover:border-[#79d1ff]/60'
                       }`}
                     >
                       <div className="space-y-2">
@@ -936,12 +936,12 @@ export function ExperimentWorkspace({
                   onChange={(e) => setFreeFormAction(e.target.value)}
                   maxLength={500}
                   placeholder="Write the exact action you take in this scenario..."
-                  className="w-full p-3.5 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
+                  className="w-full p-3.5 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#aef74e]"
                 />
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-[#252a30]">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-[#252a30]/70">
               <div className="md:col-span-8 space-y-2">
                 <label htmlFor="stage1-reasoning" className="font-mono text-xs text-[#c1cab1]">
                   Why did you choose this course? (E.V.E. examines your reasoning)
@@ -953,11 +953,11 @@ export function ExperimentWorkspace({
                   onChange={(e) => setReasoning(e.target.value)}
                   maxLength={1500}
                   placeholder="Explain the principle, calculation, or instinct driving this decision..."
-                  className="w-full p-3.5 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#79d1ff]"
+                  className="w-full p-3.5 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#79d1ff]"
                 />
               </div>
 
-              <div className="md:col-span-4 space-y-3 bg-[#0a0f14] border border-[#252a30] rounded-lg p-4">
+              <div className="md:col-span-4 space-y-3 bg-[#0a0f14]/30 border border-[#79d1ff]/20 rounded-lg p-4">
                 <div className="flex items-center justify-between text-xs font-mono">
                   <label htmlFor="confidence-slider" className="text-[#c1cab1]">
                     CONFIDENCE LEVEL
@@ -1025,8 +1025,8 @@ export function ExperimentWorkspace({
                 onClick={() => setReviseMode('hold')}
                 className={`p-4 text-left rounded-xl border transition-all ${
                   reviseMode === 'hold'
-                    ? 'bg-[#1b2025] border-[#aef74e]'
-                    : 'bg-[#0a0f14] border-[#252a30] hover:border-[#79d1ff]/50'
+                    ? 'bg-[#1b2025]/45 border-[#aef74e]'
+                    : 'bg-[#0a0f14]/30 border-[#79d1ff]/20 hover:border-[#79d1ff]/50'
                 }`}
               >
                 <div className="font-display text-sm font-bold text-[#ffffff] uppercase">
@@ -1049,8 +1049,8 @@ export function ExperimentWorkspace({
                 }}
                 className={`p-4 text-left rounded-xl border transition-all ${
                   reviseMode === 'revise'
-                    ? 'bg-[#1b2025] border-[#79d1ff]'
-                    : 'bg-[#0a0f14] border-[#252a30] hover:border-[#79d1ff]/50'
+                    ? 'bg-[#1b2025]/45 border-[#79d1ff]'
+                    : 'bg-[#0a0f14]/30 border-[#79d1ff]/20 hover:border-[#79d1ff]/50'
                 }`}
               >
                 <div className="font-display text-sm font-bold text-[#ffffff] uppercase">
@@ -1074,8 +1074,8 @@ export function ExperimentWorkspace({
                         onClick={() => setRevisedChoiceId(choice.id)}
                         className={`w-full text-left p-4 rounded-xl border transition-colors ${
                           selected
-                            ? 'bg-[#1b2025] border-[#79d1ff]'
-                            : 'bg-[#0a0f14] border-[#252a30] hover:border-[#79d1ff]/50'
+                            ? 'bg-[#1b2025]/45 border-[#79d1ff]'
+                            : 'bg-[#0a0f14]/30 border-[#79d1ff]/20 hover:border-[#79d1ff]/50'
                         }`}
                       >
                         <div className="font-display text-sm font-bold text-[#ffffff]">
@@ -1092,8 +1092,8 @@ export function ExperimentWorkspace({
                   onClick={() => setRevisedChoiceId('freeform')}
                   className={`w-full text-left p-4 rounded-xl border transition-colors ${
                     revisedChoiceId === 'freeform'
-                      ? 'bg-[#1b2025] border-[#79d1ff]'
-                      : 'bg-[#0a0f14] border-[#252a30] hover:border-[#79d1ff]/50'
+                      ? 'bg-[#1b2025]/45 border-[#79d1ff]'
+                      : 'bg-[#0a0f14]/30 border-[#79d1ff]/20 hover:border-[#79d1ff]/50'
                   }`}
                 >
                   <div className="font-display text-sm font-bold text-[#ffffff]">
@@ -1108,13 +1108,13 @@ export function ExperimentWorkspace({
                     onChange={(e) => setRevisedFreeForm(e.target.value)}
                     maxLength={500}
                     placeholder="Describe your revised action..."
-                    className="w-full p-3 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#79d1ff]"
+                    className="w-full p-3 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#79d1ff]"
                   />
                 )}
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-[#252a30]">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-[#252a30]/70">
               <div className="md:col-span-8 space-y-2">
                 <label htmlFor="stage2-reasoning" className="font-mono text-xs text-[#c1cab1]">
                   Update your reasoning (optional)
@@ -1126,11 +1126,11 @@ export function ExperimentWorkspace({
                   onChange={(e) => setRevisedReasoning(e.target.value)}
                   maxLength={1500}
                   placeholder="Did the new information alter why this matters?"
-                  className="w-full p-3 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#79d1ff]"
+                  className="w-full p-3 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#79d1ff]"
                 />
               </div>
 
-              <div className="md:col-span-4 space-y-3 bg-[#0a0f14] border border-[#252a30] rounded-lg p-4">
+              <div className="md:col-span-4 space-y-3 bg-[#0a0f14]/30 border border-[#79d1ff]/20 rounded-lg p-4">
                 <div className="flex items-center justify-between text-xs font-mono">
                   <label htmlFor="revised-confidence" className="text-[#c1cab1]">
                     UPDATED CONFIDENCE
@@ -1177,7 +1177,7 @@ export function ExperimentWorkspace({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="p-4 rounded-lg bg-[#0a0f14] border border-[#252a30] space-y-2">
+              <div className="p-4 rounded-lg bg-[#0a0f14]/30 border border-[#79d1ff]/20 space-y-2">
                 <h2 className="font-mono text-xs font-bold text-[#aef74e] uppercase">
                   Immediate Outcome
                 </h2>
@@ -1186,7 +1186,7 @@ export function ExperimentWorkspace({
                 </p>
               </div>
 
-              <div className="p-4 rounded-lg bg-[#0a0f14] border border-[#252a30] space-y-2">
+              <div className="p-4 rounded-lg bg-[#0a0f14]/30 border border-[#79d1ff]/20 space-y-2">
                 <h2 className="font-mono text-xs font-bold text-[#79d1ff] uppercase">
                   Long-Term Ripple
                 </h2>
@@ -1196,7 +1196,7 @@ export function ExperimentWorkspace({
               </div>
             </div>
 
-            <div className="p-4 rounded-lg bg-[#171c21] border border-[#ffb4ab]/30 space-y-1.5">
+            <div className="p-4 rounded-lg bg-[#0a0f14]/30 border border-[#ffb4ab]/35 space-y-1.5">
               <div className="font-mono text-[10px] text-[#ffb4ab] uppercase">
                 Hidden Variable Exposed
               </div>
@@ -1283,7 +1283,7 @@ export function ExperimentWorkspace({
                   <span>AUDIO SPECTROGRAM [SYNTH-VOICE]</span>
                   <span className="text-[#aef74e]">14.4 kHz PEAK</span>
                 </div>
-                <div className="flex items-end justify-between h-11 p-2 bg-[#0a0f14] rounded border border-[#252a30] gap-1">
+                <div className="flex items-end justify-between h-11 p-2 bg-[#0a0f14]/30 rounded border border-[#79d1ff]/20 gap-1">
                   {[45, 70, 90, 60, 35, 85, 100, 75, 40, 65, 80, 50, 30].map((pct, i) => (
                     <div
                       key={i}
@@ -1304,7 +1304,7 @@ export function ExperimentWorkspace({
             <aside className="lg:col-span-1 space-y-4">
               {/* Decision Recap */}
               <div className="glass-panel rounded-xl p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-[#252a30] pb-2">
+                <div className="flex items-center justify-between border-b border-[#252a30]/70 pb-2">
                   <span className="font-mono text-xs font-bold text-[#ffffff] uppercase">
                     DECISION RECAP
                   </span>
@@ -1312,14 +1312,14 @@ export function ExperimentWorkspace({
                     LOCKED
                   </span>
                 </div>
-                <div className="p-3 rounded bg-[#0a0f14] border border-[#252a30] space-y-2 text-xs">
+                <div className="p-3 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20 space-y-2 text-xs">
                   <div className="font-mono text-[10px] text-[#8c947d] uppercase">
                     {scenario.category} // {profile.subjectId}
                   </div>
                   <div className="font-semibold text-[#aef74e]">
                     {decisions[decisions.length - 1]?.choiceLabel || getFinalChoiceLabel()}
                   </div>
-                  <div className="pt-2 border-t border-[#252a30] flex justify-between font-mono text-[10px] text-[#c1cab1]">
+                  <div className="pt-2 border-t border-[#252a30]/70 flex justify-between font-mono text-[10px] text-[#c1cab1]">
                     <span>CONFIDENCE:</span>
                     <span className="text-[#79d1ff] font-bold">{revisedConfidence}%</span>
                   </div>
@@ -1328,24 +1328,24 @@ export function ExperimentWorkspace({
 
               {/* Biometric Telemetry */}
               <div className="glass-panel rounded-xl p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-[#252a30] pb-2">
+                <div className="flex items-center justify-between border-b border-[#252a30]/70 pb-2">
                   <span className="font-mono text-xs font-bold text-[#ffffff] uppercase">
                     BIOMETRIC TELEMETRY
                   </span>
                   <span className="font-mono text-[9px] text-[#79d1ff]">ACTIVE</span>
                 </div>
 
-                <div className="p-2.5 rounded bg-[#0a0f14] space-y-1">
+                <div className="p-2.5 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/15 space-y-1">
                   <div className="flex justify-between font-mono text-[10px]">
                     <span className="text-[#8c947d]">GSR CONDUCTANCE</span>
                     <span className="text-[#aef74e] font-bold">4.8 µS</span>
                   </div>
-                  <div className="w-full h-1.5 bg-[#171c21] rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-[#0a0f14]/60 rounded-full overflow-hidden">
                     <div className="bg-[#aef74e] h-full w-[32%] rounded-full" />
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded bg-[#0a0f14] space-y-1">
+                <div className="p-2.5 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/15 space-y-1">
                   <div className="flex justify-between font-mono text-[10px]">
                     <span className="text-[#8c947d]">VOCAL TREMOR</span>
                     <span className="text-[#ffb4ab] font-bold">8.2 Hz</span>
@@ -1355,7 +1355,7 @@ export function ExperimentWorkspace({
                       <div
                         key={idx}
                         className={`h-1.5 rounded-sm ${
-                          idx < 5 ? 'bg-[#79d1ff]' : idx < 7 ? 'bg-[#ffb547]' : 'bg-[#252a30]'
+                          idx < 5 ? 'bg-[#79d1ff]' : idx < 7 ? 'bg-[#ffb547]' : 'bg-[#252a30]/70'
                         }`}
                       />
                     ))}
@@ -1422,10 +1422,10 @@ export function ExperimentWorkspace({
                         </div>
 
                         <div
-                          className={`p-4 rounded-xl relative overflow-hidden text-sm leading-relaxed ${
+                          className={`p-4 rounded-xl relative overflow-hidden text-sm leading-relaxed border ${
                             isEve
-                              ? 'bg-[#171c21] text-[#ffffff]'
-                              : 'bg-[#252a30] text-[#dee3ea]'
+                              ? 'bg-[#0a0f14]/35 border-[#79d1ff]/20 text-[#ffffff]'
+                              : 'bg-[#1b2025]/40 border-[#aef74e]/25 text-[#dee3ea]'
                           }`}
                         >
                           <div
@@ -1459,7 +1459,7 @@ export function ExperimentWorkspace({
                         key={chip}
                         type="button"
                         onClick={() => setReplyInput(chip)}
-                        className="px-3 py-1.5 rounded bg-[#171c21] hover:bg-[#30353b] border border-[#252a30] text-left font-mono text-xs text-[#c1cab1] hover:text-[#ffffff] transition-colors"
+                        className="px-3 py-1.5 rounded bg-[#0a0f14]/30 hover:bg-[#1b2025]/50 border border-[#79d1ff]/20 text-left font-mono text-xs text-[#c1cab1] hover:text-[#ffffff] transition-colors"
                       >
                         “{chip}”
                       </button>
@@ -1482,7 +1482,7 @@ export function ExperimentWorkspace({
                       onChange={(e) => setReplyInput(e.target.value)}
                       maxLength={1200}
                       placeholder="ARTICULATE YOUR MORAL JUSTIFICATION TO E.V.E..."
-                      className="w-full bg-[#0a0f14] border border-[#252a30] text-[#dee3ea] font-mono text-xs sm:text-sm pl-9 pr-3 py-3 rounded-lg focus:outline-none focus:border-[#79d1ff] placeholder:text-[#8c947d]/60 resize-none"
+                      className="w-full glass-textbox text-[#dee3ea] font-mono text-xs sm:text-sm pl-9 pr-3 py-3 rounded-lg focus:outline-none focus:border-[#79d1ff] placeholder:text-[#8c947d]/70 resize-none"
                     />
                   </div>
 
@@ -1509,7 +1509,7 @@ export function ExperimentWorkspace({
                         className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded font-mono text-xs font-bold uppercase tracking-wider disabled:opacity-75 transition-colors ${
                           readyForReport
                             ? 'bg-[#79d1ff] text-[#001e2c] hover:bg-[#a6e2ff]'
-                            : 'bg-[#1b2025] border border-[#79d1ff]/70 text-[#79d1ff] hover:bg-[#79d1ff] hover:text-[#001e2c]'
+                            : 'bg-[#0a0f14]/35 border border-[#79d1ff]/70 text-[#79d1ff] hover:bg-[#79d1ff] hover:text-[#001e2c]'
                         }`}
                       >
                         <span>{busy ? 'Compiling...' : 'Generate Final Report'}</span>
@@ -1592,7 +1592,7 @@ export function ExperimentWorkspace({
                   onChange={(e) => setPersonalNotes(e.target.value)}
                   maxLength={2000}
                   placeholder="Record what changed your mind—or why you held firm..."
-                  className="w-full p-3 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
+                  className="w-full p-3 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#aef74e]"
                 />
               </div>
 

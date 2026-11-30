@@ -250,10 +250,10 @@ export function ControlRoomScreen({
                   key={cat.id}
                   type="button"
                   onClick={() => onStartCategory(cat.id)}
-                  className="group glass-panel rounded-xl p-4 sm:p-5 text-left space-y-2.5 hover:border-[#aef74e]/60 hover:bg-[#1b2025]/85 transition-all"
+                  className="group glass-panel rounded-xl p-4 sm:p-5 text-left space-y-2.5 hover:border-[#aef74e]/60 hover:bg-[#1b2025]/45 transition-all"
                 >
                   <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                    <span className="px-1.5 py-0.5 rounded bg-[#0a0f14] text-[#79d1ff]">
+                    <span className="px-1.5 py-0.5 rounded bg-[#0a0f14]/40 text-[#79d1ff]">
                       {cat.code}
                     </span>
                     <span className="text-[#aef74e] opacity-80 group-hover:opacity-100 inline-flex items-center gap-1">
@@ -304,7 +304,7 @@ export function ControlRoomScreen({
                       <tr
                         key={s.sessionId}
                         onClick={() => onNavigate('archive')}
-                        className="hover:bg-[#1b2025]/70 cursor-pointer transition-colors"
+                        className="hover:bg-[#1b2025]/40 cursor-pointer transition-colors"
                       >
                         <td className="py-2.5 pr-3 text-[#dee3ea] font-sans font-medium max-w-[200px] truncate">
                           {s.experimentTitle}
@@ -396,7 +396,7 @@ export function ControlRoomScreen({
                       <button
                         type="button"
                         onClick={() => onStartSecret(sec)}
-                        className="px-2.5 py-1.5 rounded bg-[#1b2025] border border-[#79d1ff]/60 text-[#79d1ff] font-mono text-[10px] font-bold uppercase hover:bg-[#79d1ff] hover:text-[#001e2c] transition-colors shrink-0"
+                        className="px-2.5 py-1.5 rounded bg-[#0a0f14]/35 border border-[#79d1ff]/60 text-[#79d1ff] font-mono text-[10px] font-bold uppercase hover:bg-[#79d1ff] hover:text-[#001e2c] transition-colors shrink-0"
                       >
                         Enter
                       </button>
@@ -422,7 +422,7 @@ export function ControlRoomScreen({
               <button
                 type="button"
                 onClick={() => onNavigate('classifications')}
-                className="w-full py-2 px-3 rounded bg-[#171c21] hover:bg-[#252a30] border border-[#252a30] font-mono text-xs text-[#dee3ea] flex items-center justify-between transition-colors"
+                className="w-full py-2 px-3 rounded bg-[#0a0f14]/30 hover:bg-[#1b2025]/45 border border-[#79d1ff]/20 font-mono text-xs text-[#dee3ea] flex items-center justify-between transition-colors"
               >
                 <span className="flex items-center gap-2">
                   <Sparkles className="w-3.5 h-3.5 text-[#aef74e]" />
@@ -433,7 +433,7 @@ export function ControlRoomScreen({
               <button
                 type="button"
                 onClick={() => onNavigate('settings')}
-                className="w-full py-2 px-3 rounded bg-[#171c21] hover:bg-[#252a30] border border-[#252a30] font-mono text-xs text-[#dee3ea] flex items-center justify-between transition-colors"
+                className="w-full py-2 px-3 rounded bg-[#0a0f14]/30 hover:bg-[#1b2025]/45 border border-[#79d1ff]/20 font-mono text-xs text-[#dee3ea] flex items-center justify-between transition-colors"
               >
                 <span>CALIBRATE EXPOSURE PARAMETERS</span>
                 <ArrowRight className="w-3.5 h-3.5 text-[#79d1ff]" />

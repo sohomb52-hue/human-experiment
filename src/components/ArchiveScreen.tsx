@@ -119,7 +119,7 @@ export function ArchiveScreen({
               </h2>
               <div className="space-y-2 text-sm">
                 {selectedSession.decisions.map((d) => (
-                  <div key={d.stage} className="p-3 bg-[#0a0f14] border border-[#252a30] rounded-lg">
+                  <div key={d.stage} className="p-3 bg-[#0a0f14]/30 border border-[#79d1ff]/20 rounded-lg">
                     <div className="text-xs font-mono text-[#8c947d]">
                       Stage 0{d.stage} · Confidence {d.confidence}% · {d.timeSpentSeconds}s
                     </div>
@@ -189,7 +189,7 @@ export function ArchiveScreen({
                 onChange={(e) => setNoteDraft(e.target.value)}
                 maxLength={4000}
                 placeholder="Add reflection notes..."
-                className="w-full p-3 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
+                className="w-full p-3 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#aef74e]"
               />
               <div className="flex items-center justify-between gap-2">
                 <span className={`text-xs ${noteError ? 'text-[#ffb4ab]' : 'text-[#aef74e]'}`}>
@@ -351,7 +351,7 @@ export function ArchiveScreen({
             onChange={(e) => setQueryText(e.target.value)}
             placeholder="Search archive..."
             aria-label="Search archived experiments"
-            className="w-full pl-9 pr-3 py-2 glass-panel rounded-lg text-xs font-mono text-[#dee3ea] placeholder:text-[#8c947d] focus:outline-none focus:border-[#79d1ff]"
+            className="w-full pl-9 pr-3 py-2 glass-textbox rounded-lg text-xs font-mono text-[#dee3ea] placeholder:text-[#8c947d] focus:outline-none focus:border-[#79d1ff]"
           />
         </div>
       </section>
@@ -387,7 +387,7 @@ export function ArchiveScreen({
               key={sess.sessionId}
               type="button"
               onClick={() => openSession(sess)}
-              className="text-left glass-panel rounded-xl p-5 space-y-3 hover:border-[#79d1ff]/70 hover:bg-[#1b2025]/80 transition-all"
+              className="text-left glass-panel rounded-xl p-5 space-y-3 hover:border-[#79d1ff]/70 hover:bg-[#1b2025]/40 transition-all"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#8c947d]">
                 <span>

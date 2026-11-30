@@ -186,9 +186,9 @@ export function FacilityShell({
         <button
           type="button"
           onClick={() => handleRowClick(() => onNavigate('control-room'))}
-          className="h-20 px-4 flex items-center gap-3 bg-[#171c21]/90 border-b border-[#252a30] text-left hover:bg-[#1b2025] transition-colors shrink-0"
+          className="h-20 px-4 flex items-center gap-3 bg-[#0a0f14]/25 border-b border-[#252a30]/70 text-left hover:bg-[#1b2025]/40 transition-colors shrink-0"
         >
-          <div className="w-9 h-9 rounded-md overflow-hidden border border-[#79d1ff]/40 shrink-0 bg-[#0a0f14]">
+          <div className="w-9 h-9 rounded-md overflow-hidden border border-[#79d1ff]/40 shrink-0 bg-[#0a0f14]/40">
             <img
               src="/src/assets/images/eve_optical_aperture_1796060399150.jpg"
               alt="E.V.E. Optical Core"
@@ -207,7 +207,7 @@ export function FacilityShell({
         </button>
 
         {/* Sector Matrix Indicator */}
-        <div className="px-4 py-2 bg-[#1b2025]/90 border-b border-[#252a30] flex items-center justify-between shrink-0">
+        <div className="px-4 py-2 bg-[#0a0f14]/20 border-b border-[#252a30]/70 flex items-center justify-between shrink-0">
           <span className="font-mono text-[9px] tracking-[0.12em] text-[#8c947d] uppercase">
             SECTOR MATRIX
           </span>
@@ -259,8 +259,8 @@ export function FacilityShell({
       </div>
 
       {/* E.V.E. Core System Status Footer Widget */}
-      <div className="p-3 bg-[#171c21]/90 border-t border-[#252a30] shrink-0">
-        <div className="p-2.5 rounded bg-[#0a0f14] border border-[#252a30] flex flex-col gap-1">
+      <div className="p-3 bg-[#0a0f14]/25 border-t border-[#252a30]/70 shrink-0">
+        <div className="p-2.5 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20 flex flex-col gap-1">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[9px] tracking-[0.12em] text-[#8c947d] uppercase">
               E.V.E. CORE SYSTEM
@@ -310,16 +310,16 @@ export function FacilityShell({
       )}
 
       {/* Main Content Shell */}
-      <div className="lg:pl-72 flex flex-col min-h-screen">
+      <div className="relative z-10 lg:pl-72 flex flex-col min-h-screen">
         {/* Top Telemetry Header */}
-        <header className="sticky top-0 z-40 h-16 sm:h-20 glass-panel border-b border-[#252a30]">
+        <header className="sticky top-0 z-40 h-16 sm:h-20 bg-[#0a0f14]/60 backdrop-blur-md border-b border-[#79d1ff]/20">
           <div className="h-full w-full px-4 sm:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 sm:gap-5 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open navigation menu"
-                className="lg:hidden p-2 rounded bg-[#1b2025] border border-[#252a30] text-[#dee3ea] hover:border-[#aef74e]"
+                className="lg:hidden p-2 rounded bg-[#0a0f14]/35 border border-[#252a30] text-[#dee3ea] hover:border-[#aef74e]"
               >
                 <Menu className="w-4 h-4" />
               </button>
@@ -334,13 +334,13 @@ export function FacilityShell({
               </div>
 
               <div className="hidden xl:flex items-center gap-3">
-                <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-[#171c21] border border-[#252a30]">
+                <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20">
                   <span className="w-2 h-2 rounded-full bg-[#aef74e] animate-pulse" />
                   <span className="font-mono text-xs text-[#dee3ea]">
                     CONTAINMENT STABLE [99.8%]
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#171c21] border border-[#252a30]">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20">
                   <span className="font-mono text-[9px] text-[#8c947d]">INTENSITY</span>
                   <span className="font-mono text-xs text-[#79d1ff] uppercase">
                     {profile.intensity}
@@ -354,7 +354,7 @@ export function FacilityShell({
                 type="button"
                 onClick={onToggleSound}
                 aria-label={profile.soundEnabled ? 'Mute laboratory audio' : 'Enable laboratory audio'}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#171c21] border border-[#252a30] text-xs font-mono text-[#c1cab1] hover:text-[#ffffff] hover:border-[#79d1ff]/50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20 text-xs font-mono text-[#c1cab1] hover:text-[#ffffff] hover:border-[#79d1ff]/50 transition-colors"
               >
                 {profile.soundEnabled ? (
                   <>
@@ -410,7 +410,7 @@ export function FacilityShell({
         <div className="flex-1 w-full pb-8 lg:pb-24">{children}</div>
 
         {/* Bottom Live Telemetry Footer (Desktop lg+) */}
-        <footer className="hidden lg:block fixed bottom-0 left-72 right-0 h-14 glass-panel border-t border-[#252a30] z-40">
+        <footer className="hidden lg:block fixed bottom-0 left-72 right-0 h-14 bg-[#0a0f14]/65 backdrop-blur-md border-t border-[#79d1ff]/20 z-40">
           <div className="h-full w-full px-4 sm:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 overflow-hidden min-w-0">
               <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#93000a] text-[#ffb4ab] tracking-widest shrink-0 uppercase font-semibold">
@@ -451,7 +451,7 @@ export function FacilityShell({
                 <button
                   type="button"
                   onClick={() => onNavigate('landing')}
-                  className="px-2.5 py-1 rounded bg-[#1b2025] hover:bg-[#252a30] border border-[#252a30] text-[#c1cab1] hover:text-[#ffffff] font-mono text-[10px] tracking-widest uppercase transition-colors"
+                  className="px-2.5 py-1 rounded bg-[#0a0f14]/35 hover:bg-[#1b2025]/50 border border-[#79d1ff]/20 text-[#c1cab1] hover:text-[#ffffff] font-mono text-[10px] tracking-widest uppercase transition-colors"
                 >
                   INTAKE GATE
                 </button>

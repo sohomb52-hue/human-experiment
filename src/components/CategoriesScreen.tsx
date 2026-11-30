@@ -114,7 +114,7 @@ export function CategoriesScreen({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter protocols..."
               aria-label="Filter experiment protocols"
-              className="w-full sm:w-52 pl-8 pr-3 py-2 rounded glass-panel text-xs font-mono text-[#dee3ea] placeholder:text-[#8c947d] focus:outline-none focus:border-[#79d1ff]"
+              className="w-full sm:w-52 pl-8 pr-3 py-2 rounded glass-textbox text-xs font-mono text-[#dee3ea] placeholder:text-[#8c947d] focus:outline-none focus:border-[#79d1ff]"
             />
           </div>
         </div>
@@ -146,7 +146,7 @@ export function CategoriesScreen({
                     <span className={`font-bold uppercase tracking-wider ${meta.badge}`}>
                       {cat.code}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-[#1b2025] text-[#c1cab1] uppercase">
+                    <span className="px-2 py-0.5 rounded bg-[#0a0f14]/35 text-[#c1cab1] uppercase">
                       {isPreferred ? 'Preferred' : 'Standard'}
                     </span>
                   </div>
@@ -169,14 +169,14 @@ export function CategoriesScreen({
                         <div
                           key={idx}
                           className={`h-1.5 rounded-sm ${
-                            idx < activeBars ? meta.bar : 'bg-[#252a30]'
+                            idx < activeBars ? meta.bar : 'bg-[#252a30]/70'
                           }`}
                         />
                       ))}
                     </div>
                   </div>
 
-                  <div className="p-3 rounded bg-[#0a0f14]/90 border border-[#252a30] text-xs text-[#c1cab1] leading-relaxed">
+                  <div className="p-3 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20 text-xs text-[#c1cab1] leading-relaxed">
                     <span className="font-mono text-[10px] text-[#79d1ff] uppercase block mb-0.5">
                       Reference Case
                     </span>
@@ -269,7 +269,7 @@ export function CategoriesScreen({
                   <button
                     type="button"
                     onClick={() => setPendingModal({ kind: 'secret', secret: sec })}
-                    className="w-full py-2 px-3 rounded bg-[#1b2025] border border-[#79d1ff] text-[#79d1ff] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#79d1ff] hover:text-[#001e2c] transition-colors"
+                    className="w-full py-2 px-3 rounded bg-[#0a0f14]/35 border border-[#79d1ff] text-[#79d1ff] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#79d1ff] hover:text-[#001e2c] transition-colors"
                   >
                     Launch {sec.code}
                   </button>
@@ -327,7 +327,7 @@ export function CategoriesScreen({
               </p>
             </div>
 
-            <div className="p-3 rounded bg-[#0a0f14] border border-[#252a30] flex items-center justify-between font-mono text-xs">
+            <div className="p-3 rounded bg-[#0a0f14]/45 border border-[#79d1ff]/20 flex items-center justify-between font-mono text-xs">
               <span className="text-[#8c947d]">CALIBRATED EXPOSURE:</span>
               <span className="text-[#aef74e] font-semibold uppercase">
                 {pendingModal.kind === 'secret' ? 'EXTREME' : profile.intensity} ·{' '}

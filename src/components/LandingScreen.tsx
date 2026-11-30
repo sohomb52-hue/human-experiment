@@ -218,7 +218,7 @@ export function LandingScreen({
         </div>
 
         {/* Telemetry Status Ribbon */}
-        <div className="bg-[#0a0f14]/90 border-t border-[#252a30]/80">
+        <div className="bg-[#0a0f14]/30 border-t border-[#79d1ff]/15">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] tracking-wider uppercase text-[#8c947d]">
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1.5 text-[#aef74e]">
@@ -268,7 +268,7 @@ export function LandingScreen({
               </div>
             </div>
 
-            <div className="bg-[#0a0f14]/85 border border-[#252a30] rounded-lg p-4 space-y-2.5">
+            <div className="bg-[#0a0f14]/30 border border-[#79d1ff]/20 rounded-lg p-4 space-y-2.5">
               <div className="font-mono text-[10px] tracking-widest uppercase text-[#8c947d]">
                 TRANSMISSION FROM E.V.E.
               </div>
@@ -294,7 +294,7 @@ export function LandingScreen({
             <div className="w-64 h-64 rounded-full bg-[#79d1ff]/10 blur-3xl absolute -top-16 pointer-events-none" />
 
             <div className="relative z-10 space-y-2">
-              <span className="inline-block font-mono text-[10px] px-2.5 py-1 rounded bg-[#1b2025] border border-[#79d1ff]/30 text-[#79d1ff] uppercase tracking-[0.14em]">
+              <span className="inline-block font-mono text-[10px] px-2.5 py-1 rounded bg-[#0a0f14]/35 border border-[#79d1ff]/30 text-[#79d1ff] uppercase tracking-[0.14em]">
                 EXPERIMENTAL VARIABLE EVALUATOR
               </span>
               <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#ffffff] leading-[1.06]">
@@ -334,7 +334,7 @@ export function LandingScreen({
               <button
                 type="button"
                 onClick={onExploreArchive}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-mono font-semibold uppercase tracking-wider bg-[#171c21] text-[#79d1ff] border border-[#79d1ff]/35 rounded hover:bg-[#1b2025] hover:border-[#79d1ff] transition-colors whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 text-xs sm:text-sm font-mono font-semibold uppercase tracking-wider bg-[#0a0f14]/35 text-[#79d1ff] border border-[#79d1ff]/40 rounded hover:bg-[#1b2025]/50 hover:border-[#79d1ff] transition-colors whitespace-nowrap"
               >
                 <Archive className="w-4 h-4" />
                 <span>Explore Archive{completedCount > 0 ? ` (${completedCount})` : ''}</span>
@@ -352,7 +352,7 @@ export function LandingScreen({
                 <span className="font-mono text-[9px] text-[#8c947d]">128 Hz</span>
               </div>
 
-              <div className="bg-[#0a0f14] border border-[#252a30] rounded-lg p-3">
+              <div className="bg-[#0a0f14]/30 border border-[#79d1ff]/20 rounded-lg p-3">
                 <svg
                   viewBox="0 0 240 64"
                   className="w-full h-16"
@@ -382,15 +382,15 @@ export function LandingScreen({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 font-mono">
-              <div className="p-3 rounded bg-[#0a0f14] border border-[#252a30]">
+              <div className="p-3 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20">
                 <div className="text-[9px] text-[#8c947d] uppercase">Divisions</div>
                 <div className="text-lg font-bold text-[#ffffff] tabular-nums">06</div>
               </div>
-              <div className="p-3 rounded bg-[#0a0f14] border border-[#252a30]">
+              <div className="p-3 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20">
                 <div className="text-[9px] text-[#8c947d] uppercase">Classified</div>
                 <div className="text-lg font-bold text-[#79d1ff] tabular-nums">05</div>
               </div>
-              <div className="p-3 rounded bg-[#0a0f14] border border-[#252a30] col-span-2 flex items-center justify-between">
+              <div className="p-3 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20 col-span-2 flex items-center justify-between">
                 <div>
                   <div className="text-[9px] text-[#8c947d] uppercase">Evaluation Engine</div>
                   <div className="text-xs font-semibold text-[#aef74e]">Adaptive 5-Stage Loop</div>
@@ -446,9 +446,9 @@ export function LandingScreen({
         {/* Interactive Facility Terminal Drawer */}
         <section
           id="telemetry-bus"
-          className="glass-panel rounded-xl overflow-hidden border border-[#252a30]"
+          className="glass-panel rounded-xl overflow-hidden"
         >
-          <div className="px-4 py-2.5 bg-[#171c21]/95 border-b border-[#252a30] flex flex-wrap items-center justify-between gap-2">
+          <div className="px-4 py-2.5 bg-[#0a0f14]/30 border-b border-[#79d1ff]/15 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-mono text-xs text-[#dee3ea]">
               <Terminal className="w-3.5 h-3.5 text-[#aef74e]" />
               <span>FACILITY_V9://DAEMON/SUBJECT_BUS.LOG</span>
@@ -456,7 +456,7 @@ export function LandingScreen({
             <button
               type="button"
               onClick={() => setFeedPaused((p) => !p)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0a0f14] border border-[#252a30] font-mono text-[10px] uppercase text-[#c1cab1] hover:text-[#ffffff]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0a0f14]/35 border border-[#79d1ff]/20 font-mono text-[10px] uppercase text-[#c1cab1] hover:text-[#ffffff]"
             >
               {feedPaused ? (
                 <>
@@ -472,7 +472,7 @@ export function LandingScreen({
             </button>
           </div>
 
-          <div className="p-4 bg-[#0a0f14]/90 font-mono text-xs space-y-1.5 max-h-40 overflow-y-auto">
+          <div className="p-4 bg-[#0a0f14]/25 font-mono text-xs space-y-1.5 max-h-40 overflow-y-auto">
             {terminalLogs.map((entry, i) => (
               <div
                 key={`${i}-${entry.slice(0, 18)}`}
@@ -481,7 +481,7 @@ export function LandingScreen({
                     ? 'text-[#aef74e]'
                     : entry.includes('E.V.E.')
                     ? 'text-[#79d1ff]'
-                    : 'text-[#8c947d]'
+                    : 'text-[#c1cab1]'
                 }
               >
                 {entry}
@@ -491,7 +491,7 @@ export function LandingScreen({
 
           <form
             onSubmit={handleCommandSubmit}
-            className="px-4 py-2.5 bg-[#171c21]/80 border-t border-[#252a30] flex items-center gap-2"
+            className="px-4 py-2.5 bg-[#0a0f14]/30 border-t border-[#79d1ff]/15 flex items-center gap-2"
           >
             <span className="font-mono text-xs text-[#aef74e] select-none">&gt;_</span>
             <label htmlFor="landing-terminal-cmd" className="sr-only">
@@ -503,11 +503,11 @@ export function LandingScreen({
               value={commandInput}
               onChange={(e) => setCommandInput(e.target.value)}
               placeholder="Enter directive (try: help, scan-vitals, query-eve, begin)..."
-              className="flex-1 bg-transparent text-xs font-mono text-[#dee3ea] placeholder:text-[#8c947d]/70 focus:outline-none"
+              className="flex-1 bg-transparent text-xs font-mono text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none"
             />
             <button
               type="submit"
-              className="px-3 py-1 rounded bg-[#252a30] hover:bg-[#30353b] font-mono text-[10px] uppercase text-[#dee3ea] transition-colors"
+              className="px-3 py-1 rounded bg-[#1b2025]/50 hover:bg-[#252a30]/70 border border-[#79d1ff]/20 font-mono text-[10px] uppercase text-[#dee3ea] transition-colors"
             >
               Exec
             </button>

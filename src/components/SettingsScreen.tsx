@@ -175,7 +175,7 @@ export function SettingsScreen({
               value={subjectId}
               onChange={(e) => setSubjectId(e.target.value)}
               maxLength={32}
-              className="w-full px-4 py-2.5 bg-[#0a0f14] border border-[#252a30] rounded-lg font-mono text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
+              className="w-full px-4 py-2.5 glass-textbox rounded-lg font-mono text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
             />
           </div>
 
@@ -187,7 +187,7 @@ export function SettingsScreen({
               id="settings-intensity"
               value={intensity}
               onChange={(e) => setIntensity(e.target.value as Intensity)}
-              className="w-full px-4 py-2.5 bg-[#0a0f14] border border-[#252a30] rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e]"
+              className="w-full px-4 py-2.5 glass-textbox rounded-lg text-sm text-[#dee3ea] focus:outline-none focus:border-[#aef74e] [&>option]:bg-[#0f1419]"
             >
               <option value="standard">Standard</option>
               <option value="elevated">Elevated</option>
@@ -209,8 +209,8 @@ export function SettingsScreen({
                     onClick={() => toggleCategory(cat.id)}
                     className={`px-3 py-2 text-xs font-mono rounded-lg border text-left transition-colors ${
                       active
-                        ? 'bg-[#1b2025] border-[#79d1ff] text-[#ffffff]'
-                        : 'bg-[#0a0f14] border-[#252a30] text-[#8c947d]'
+                        ? 'bg-[#1b2025]/45 border-[#79d1ff] text-[#ffffff]'
+                        : 'bg-[#0a0f14]/30 border-[#79d1ff]/20 text-[#8c947d]'
                     }`}
                   >
                     {cat.name}

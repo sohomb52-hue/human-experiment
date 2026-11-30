@@ -82,10 +82,10 @@ export function ClassificationsScreen({
                 key={tier.title}
                 className={`glass-panel p-5 rounded-xl ${
                   current
-                    ? 'border-[#aef74e] bg-[#1b2025]/90'
+                    ? 'border-[#aef74e] bg-[#1b2025]/40'
                     : reached
                     ? 'border-[#79d1ff]/45'
-                    : 'opacity-70'
+                    : 'opacity-75'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-mono mb-2">
