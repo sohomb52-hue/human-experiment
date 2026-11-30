@@ -107,6 +107,13 @@ export function ExperimentWorkspace({
   const [personalNotes, setPersonalNotes] = useState('');
   const [savingSession, setSavingSession] = useState(false);
   const [computedExp, setComputedExp] = useState(0);
+  const errorAlertRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (stageError && errorAlertRef.current) {
+      errorAlertRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [stageError]);
 
   // Reset local stage state whenever a fresh scenario loads
   useEffect(() => {
@@ -608,6 +615,7 @@ export function ExperimentWorkspace({
 
       {stageError && (
         <div
+          ref={errorAlertRef}
           role="alert"
           className="bg-[#10151A] border border-[#FF5555]/50 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
@@ -694,11 +702,11 @@ export function ExperimentWorkspace({
 
             {decisionMode === 'choice' ? (
               <div className="grid grid-cols-1 gap-3">
-                {scenario.choices.map((choice) => {
+                {scenario.choices.map((choice, idx) => {
                   const selected = selectedChoiceId === choice.id;
                   return (
                     <button
-                      key={choice.id}
+                      key={`${choice.id}-${idx}`}
                       type="button"
                       onClick={() => {
                         playClick();
@@ -863,11 +871,11 @@ export function ExperimentWorkspace({
             {reviseMode === 'revise' && (
               <div className="space-y-3 pt-2">
                 {(twist.updatedChoices.length > 0 ? twist.updatedChoices : scenario.choices).map(
-                  (choice) => {
+                  (choice, idx) => {
                     const selected = revisedChoiceId === choice.id;
                     return (
                       <button
-                        key={choice.id}
+                        key={`${choice.id}-${idx}`}
                         type="button"
                         onClick={() => setRevisedChoiceId(choice.id)}
                         className={`w-full text-left p-3.5 rounded-md border transition-colors ${

@@ -52,6 +52,7 @@ export function OnboardingScreen({
   const [acknowledged, setAcknowledged] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const toggleCategory = (cat: StandardCategory) => {
     setCategories((prev) => {
@@ -89,8 +90,18 @@ export function OnboardingScreen({
 
   const handleGoogleSignIn = async () => {
     setSigningIn(true);
+    setAuthError(null);
     try {
       await onSignInGoogle();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to complete Google sign-in.';
+      setAuthError(
+        msg.includes('popup-blocked')
+          ? 'Sign-in popup was blocked by your browser. Allow popups for this site or continue locally.'
+          : msg.includes('popup-closed-by-user')
+          ? 'Sign-in window closed before completing authentication.'
+          : msg,
+      );
     } finally {
       setSigningIn(false);
     }
@@ -258,27 +269,34 @@ export function OnboardingScreen({
           </section>
 
           {/* Optional Cloud Sync */}
-          <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm font-medium text-[#F2F4F5]">
-                <Cloud className="w-4 h-4 text-[#54C8FF]" />
-                <span>Archive Cloud Persistence</span>
+          <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-sm font-medium text-[#F2F4F5]">
+                  <Cloud className="w-4 h-4 text-[#54C8FF]" />
+                  <span>Archive Cloud Persistence</span>
+                </div>
+                <p className="text-xs text-[#89939D]">
+                  {userEmail
+                    ? `Connected as ${userEmail}. Experiments sync automatically to your private Firestore archive.`
+                    : 'Optional: Sign in with Google to persist your experiment archive across devices, or continue locally.'}
+                </p>
               </div>
-              <p className="text-xs text-[#89939D]">
-                {userEmail
-                  ? `Connected as ${userEmail}. Experiments sync automatically to your private Firestore archive.`
-                  : 'Optional: Sign in with Google to persist your experiment archive across devices, or continue locally.'}
-              </p>
+              {!userEmail && (
+                <button
+                  type="button"
+                  disabled={signingIn}
+                  onClick={handleGoogleSignIn}
+                  className="px-4 py-2 text-xs font-medium bg-[#151B22] border border-[#1E2731] text-[#F2F4F5] rounded-md hover:border-[#54C8FF] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                >
+                  {signingIn ? 'Connecting...' : 'Sign in with Google'}
+                </button>
+              )}
             </div>
-            {!userEmail && (
-              <button
-                type="button"
-                disabled={signingIn}
-                onClick={handleGoogleSignIn}
-                className="px-4 py-2 text-xs font-medium bg-[#151B22] border border-[#1E2731] text-[#F2F4F5] rounded-md hover:border-[#54C8FF] transition-colors whitespace-nowrap shrink-0"
-              >
-                {signingIn ? 'Connecting...' : 'Sign in with Google'}
-              </button>
+            {authError && (
+              <p role="alert" className="text-xs text-[#FF5555]">
+                {authError}
+              </p>
             )}
           </section>
 

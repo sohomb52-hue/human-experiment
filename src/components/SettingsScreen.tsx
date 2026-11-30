@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Cloud, LogOut, Trash2, CheckCircle2 } from 'lucide-react';
 import type { Intensity, StandardCategory, SubjectProfile } from '../types/experiment';
 import { STANDARD_CATEGORIES, validateSubjectId } from '../utils/progression';
@@ -30,7 +30,18 @@ export function SettingsScreen({
   const [soundEnabled, setSoundEnabled] = useState(profile.soundEnabled);
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    setSubjectId(profile.subjectId);
+    setIntensity(profile.intensity);
+    setCategories(profile.preferredCategories);
+    setTimedDecisions(profile.timedDecisions);
+    setFollowUpEnabled(profile.followUpEnabled);
+    setSoundEnabled(profile.soundEnabled);
+  }, [profile]);
 
   const toggleCategory = (cat: StandardCategory) => {
     setCategories((prev) => {
@@ -74,35 +85,67 @@ export function SettingsScreen({
       </div>
 
       {/* Cloud Sync Account */}
-      <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#F2F4F5]">
-            <Cloud className="w-4 h-4 text-[#54C8FF]" />
-            <span>Firebase Archive Sync</span>
+      <section className="bg-[#10151A] border border-[#1E2731] rounded-lg p-6 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#F2F4F5]">
+              <Cloud className="w-4 h-4 text-[#54C8FF]" />
+              <span>Firebase Archive Sync</span>
+            </div>
+            <p className="text-xs text-[#89939D]">
+              {userEmail
+                ? `Signed in as ${userEmail}. Profile, sessions, and notes sync securely to Firestore.`
+                : 'Currently storing archive locally in this browser. Sign in with Google to sync across devices.'}
+            </p>
           </div>
-          <p className="text-xs text-[#89939D]">
-            {userEmail
-              ? `Signed in as ${userEmail}. Profile, sessions, and notes sync securely to Firestore.`
-              : 'Currently storing archive locally in this browser. Sign in with Google to sync across devices.'}
-          </p>
+          {userEmail ? (
+            <button
+              type="button"
+              onClick={async () => {
+                setAuthError(null);
+                try {
+                  await onSignOut();
+                } catch (err) {
+                  setAuthError(err instanceof Error ? err.message : 'Unable to sign out.');
+                }
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-[#151B22] border border-[#1E2731] text-[#F2F4F5] rounded-md hover:border-[#FF5555] transition-colors shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={async () => {
+                setSigningIn(true);
+                setAuthError(null);
+                try {
+                  await onSignInGoogle();
+                } catch (err) {
+                  const msg = err instanceof Error ? err.message : 'Unable to sign in with Google.';
+                  setAuthError(
+                    msg.includes('popup-blocked')
+                      ? 'Sign-in popup was blocked by your browser. Allow popups or continue locally.'
+                      : msg.includes('popup-closed-by-user')
+                      ? 'Sign-in window closed before completing authentication.'
+                      : msg,
+                  );
+                } finally {
+                  setSigningIn(false);
+                }
+              }}
+              className="px-4 py-2 text-xs font-semibold bg-[#54C8FF] text-[#080A0D] rounded-md hover:bg-[#7ad5ff] disabled:opacity-60 transition-colors shrink-0"
+            >
+              {signingIn ? 'Connecting...' : 'Sign in with Google'}
+            </button>
+          )}
         </div>
-        {userEmail ? (
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-[#151B22] border border-[#1E2731] text-[#F2F4F5] rounded-md hover:border-[#FF5555] transition-colors shrink-0"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onSignInGoogle}
-            className="px-4 py-2 text-xs font-semibold bg-[#54C8FF] text-[#080A0D] rounded-md hover:bg-[#7ad5ff] transition-colors shrink-0"
-          >
-            Sign in with Google
-          </button>
+        {authError && (
+          <p role="alert" className="text-xs text-[#FF5555]">
+            {authError}
+          </p>
         )}
       </section>
 

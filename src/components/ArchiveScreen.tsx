@@ -33,6 +33,7 @@ export function ArchiveScreen({
   const [noteDraft, setNoteDraft] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [noteSavedMsg, setNoteSavedMsg] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     return sessions.filter((s) => {
@@ -55,15 +56,19 @@ export function ArchiveScreen({
     setSelectedId(sess.sessionId);
     setNoteDraft(sess.personalNotes || '');
     setNoteSavedMsg(false);
+    setNoteError(null);
   };
 
   const handleSaveNotes = async () => {
     if (!selectedSession || savingNote) return;
     setSavingNote(true);
     setNoteSavedMsg(false);
+    setNoteError(null);
     try {
       await onUpdateNotes(selectedSession.sessionId, noteDraft.trim().slice(0, 4000));
       setNoteSavedMsg(true);
+    } catch (err) {
+      setNoteError(err instanceof Error ? err.message : 'Unable to save notes.');
     } finally {
       setSavingNote(false);
     }
@@ -187,8 +192,8 @@ export function ArchiveScreen({
                 className="w-full p-3 bg-[#080A0D] border border-[#1E2731] rounded-md text-sm text-[#F2F4F5] focus:outline-none focus:border-[#B5FF55]"
               />
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-[#B5FF55]">
-                  {noteSavedMsg ? 'Notes updated' : ''}
+                <span className={`text-xs ${noteError ? 'text-[#FF5555]' : 'text-[#B5FF55]'}`}>
+                  {noteError || (noteSavedMsg ? 'Notes updated' : '')}
                 </span>
                 <button
                   type="button"

@@ -26,9 +26,20 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`TIMEOUT: ${label} exceeded ${ms}ms`));
+    }, ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
+}
+
 function isTransientError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   return (
+    msg.includes('TIMEOUT') ||
     msg.includes('429') ||
     msg.includes('503') ||
     msg.includes('500') ||
@@ -60,12 +71,14 @@ async function withRetry<T>(fn: () => Promise<T>, maxRetries = 1): Promise<T> {
       if (!isTransientError(err) || attempt === maxRetries) {
         throw err;
       }
-      const delayMs = 450 * Math.pow(2, attempt);
+      const delayMs = 350 * Math.pow(2, attempt);
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
   throw lastError;
 }
+
+let primaryCooldownUntil = 0;
 
 async function callStructuredGemini(
   ai: GoogleGenAI,
@@ -75,33 +88,50 @@ async function callStructuredGemini(
     thinkingLevel?: ThinkingLevel;
   },
 ) {
+  const callFallback = () =>
+    withRetry(() =>
+      withTimeout(
+        ai.models.generateContent({
+          model: FALLBACK_MODEL,
+          contents: params.contents,
+          config: {
+            systemInstruction: EVE_SYSTEM_PERSONA,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+            responseMimeType: 'application/json',
+            responseSchema: params.responseSchema,
+          },
+        }),
+        18000,
+        FALLBACK_MODEL,
+      ),
+    );
+
+  if (Date.now() < primaryCooldownUntil) {
+    return await callFallback();
+  }
+
   try {
-    return await ai.models.generateContent({
-      model: MODEL_NAME,
-      contents: params.contents,
-      config: {
-        systemInstruction: EVE_SYSTEM_PERSONA,
-        thinkingConfig: { thinkingLevel: params.thinkingLevel ?? ThinkingLevel.LOW },
-        responseMimeType: 'application/json',
-        responseSchema: params.responseSchema,
-      },
-    });
-  } catch (primaryErr) {
-    if (!isTransientError(primaryErr)) {
-      throw primaryErr;
-    }
-    return await withRetry(() =>
+    return await withTimeout(
       ai.models.generateContent({
-        model: FALLBACK_MODEL,
+        model: MODEL_NAME,
         contents: params.contents,
         config: {
           systemInstruction: EVE_SYSTEM_PERSONA,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          thinkingConfig: { thinkingLevel: params.thinkingLevel ?? ThinkingLevel.LOW },
           responseMimeType: 'application/json',
           responseSchema: params.responseSchema,
         },
       }),
+      7000,
+      MODEL_NAME,
     );
+  } catch (primaryErr) {
+    if (!isTransientError(primaryErr)) {
+      throw primaryErr;
+    }
+    primaryCooldownUntil = Date.now() + 120_000;
+    console.warn(`Primary model ${MODEL_NAME} failed/timed out; falling back to ${FALLBACK_MODEL} for 2m`);
+    return await callFallback();
   }
 }
 
@@ -240,8 +270,8 @@ Requirements:
     }>(response.text, 'experiment/generate');
 
     const normalizedChoices = (parsed.choices || []).slice(0, 4).map((c, idx) => ({
-      id: clampString(c.id, 12) || String.fromCharCode(65 + idx),
-      label: clampString(c.label, 140),
+      id: String.fromCharCode(65 + idx),
+      label: clampString(c.label, 140) || `Option ${String.fromCharCode(65 + idx)}`,
       summary: clampString(c.summary, 320),
       tradeOffHint: clampString(c.tradeOffHint, 220),
     }));
@@ -252,11 +282,15 @@ Requirements:
 
     res.json({
       experimentId: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      title: clampString(parsed.title, 160),
+      title: clampString(parsed.title, 160) || `${category} Trial`,
       category: secretId ? 'SECRET' : category,
       difficulty,
-      scenario: clampString(parsed.scenario, 3500),
-      objective: clampString(parsed.objective, 600),
+      scenario:
+        clampString(parsed.scenario, 3500) ||
+        'E.V.E. has initialized an asymmetric constraint scenario inside the containment chamber.',
+      objective:
+        clampString(parsed.objective, 600) ||
+        'Commit to a primary course of action and explain the principle governing your choice.',
       choices: normalizedChoices,
       hiddenVariables: (parsed.hiddenVariables || []).slice(0, 3).map((v) => clampString(v, 400)),
       potentialConsequences: (parsed.potentialConsequences || [])
@@ -335,16 +369,34 @@ Provide:
       updatedChoices: Array<{ id: string; label: string; summary: string; tradeOffHint: string }>;
     }>(response.text, 'experiment/stage2');
 
+    const updatedChoices = (parsed.updatedChoices || []).slice(0, 4).map((c, idx) => ({
+      id: String.fromCharCode(65 + idx),
+      label: clampString(c.label, 140) || `Option ${String.fromCharCode(65 + idx)}`,
+      summary: clampString(c.summary, 320),
+      tradeOffHint: clampString(c.tradeOffHint, 220),
+    }));
+
     res.json({
-      newInformation: clampString(parsed.newInformation, 1200),
-      revealedVariable: clampString(parsed.revealedVariable, 400),
-      revisionPrompt: clampString(parsed.revisionPrompt, 400),
-      updatedChoices: (parsed.updatedChoices || []).slice(0, 4).map((c, idx) => ({
-        id: clampString(c.id, 12) || String.fromCharCode(65 + idx),
-        label: clampString(c.label, 140),
-        summary: clampString(c.summary, 320),
-        tradeOffHint: clampString(c.tradeOffHint, 220),
-      })),
+      newInformation:
+        clampString(parsed.newInformation, 1200) ||
+        'New chamber telemetry reveals a concealed dependency affecting your initial directive.',
+      revealedVariable:
+        clampString(parsed.revealedVariable, 400) ||
+        'Hidden variable exposed during Stage 02 verification.',
+      revisionPrompt:
+        clampString(parsed.revisionPrompt, 400) ||
+        'With this new factor active, do you hold your original decision or revise your course?',
+      updatedChoices:
+        updatedChoices.length >= 2
+          ? updatedChoices
+          : Array.isArray(scenario?.choices)
+          ? scenario.choices.slice(0, 4).map((c: { label?: string; summary?: string; tradeOffHint?: string }, idx: number) => ({
+              id: String.fromCharCode(65 + idx),
+              label: clampString(c?.label, 140) || `Option ${String.fromCharCode(65 + idx)}`,
+              summary: clampString(c?.summary, 320),
+              tradeOffHint: clampString(c?.tradeOffHint, 220),
+            }))
+          : [],
     });
   } catch (err) {
     console.error('Error generating Stage 2 twist:', err);
@@ -521,7 +573,7 @@ Strict guidelines:
 
     const response = await callStructuredGemini(ai, {
       contents: prompt,
-      thinkingLevel: ThinkingLevel.MEDIUM,
+      thinkingLevel: ThinkingLevel.LOW,
       responseSchema: {
         type: Type.OBJECT,
         properties: {

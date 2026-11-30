@@ -4,7 +4,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -114,43 +113,57 @@ export async function createOrUpdateCloudProfile(
   mode: 'create' | 'preferences' | 'progression',
 ): Promise<void> {
   const path = `users/${uid}`;
+  const fullCreatePayload = () => ({
+    ownerId: uid,
+    subjectId: profile.subjectId.slice(0, 32),
+    intensity: profile.intensity,
+    preferredCategories: profile.preferredCategories.slice(0, 6),
+    timedDecisions: Boolean(profile.timedDecisions),
+    followUpEnabled: Boolean(profile.followUpEnabled),
+    soundEnabled: Boolean(profile.soundEnabled),
+    exp: Math.max(0, Math.min(1000000, Math.round(profile.exp))),
+    classification: profile.classification,
+    completedCount: Math.max(0, Math.min(10000, Math.round(profile.completedCount))),
+    achievements: profile.achievements.slice(0, 24),
+    unlockedSecrets: profile.unlockedSecrets.slice(0, 10),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
   try {
     if (mode === 'create') {
-      await setDoc(doc(db, 'users', uid), {
-        ownerId: uid,
-        subjectId: profile.subjectId.slice(0, 32),
-        intensity: profile.intensity,
-        preferredCategories: profile.preferredCategories.slice(0, 6),
-        timedDecisions: Boolean(profile.timedDecisions),
-        followUpEnabled: Boolean(profile.followUpEnabled),
-        soundEnabled: Boolean(profile.soundEnabled),
-        exp: Math.max(0, Math.min(1000000, Math.round(profile.exp))),
-        classification: profile.classification,
-        completedCount: Math.max(0, Math.min(10000, Math.round(profile.completedCount))),
-        achievements: profile.achievements.slice(0, 24),
-        unlockedSecrets: profile.unlockedSecrets.slice(0, 10),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(doc(db, 'users', uid), fullCreatePayload());
     } else if (mode === 'preferences') {
-      await updateDoc(doc(db, 'users', uid), {
-        subjectId: profile.subjectId.slice(0, 32),
-        intensity: profile.intensity,
-        preferredCategories: profile.preferredCategories.slice(0, 6),
-        timedDecisions: Boolean(profile.timedDecisions),
-        followUpEnabled: Boolean(profile.followUpEnabled),
-        soundEnabled: Boolean(profile.soundEnabled),
-        updatedAt: serverTimestamp(),
-      });
+      const ref = doc(db, 'users', uid);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        await setDoc(ref, fullCreatePayload());
+      } else {
+        await updateDoc(ref, {
+          subjectId: profile.subjectId.slice(0, 32),
+          intensity: profile.intensity,
+          preferredCategories: profile.preferredCategories.slice(0, 6),
+          timedDecisions: Boolean(profile.timedDecisions),
+          followUpEnabled: Boolean(profile.followUpEnabled),
+          soundEnabled: Boolean(profile.soundEnabled),
+          updatedAt: serverTimestamp(),
+        });
+      }
     } else {
-      await updateDoc(doc(db, 'users', uid), {
-        exp: Math.max(0, Math.min(1000000, Math.round(profile.exp))),
-        classification: profile.classification,
-        completedCount: Math.max(0, Math.min(10000, Math.round(profile.completedCount))),
-        achievements: profile.achievements.slice(0, 24),
-        unlockedSecrets: profile.unlockedSecrets.slice(0, 10),
-        updatedAt: serverTimestamp(),
-      });
+      const ref = doc(db, 'users', uid);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        await setDoc(ref, fullCreatePayload());
+      } else {
+        await updateDoc(ref, {
+          exp: Math.max(0, Math.min(1000000, Math.round(profile.exp))),
+          classification: profile.classification,
+          completedCount: Math.max(0, Math.min(10000, Math.round(profile.completedCount))),
+          achievements: profile.achievements.slice(0, 24),
+          unlockedSecrets: profile.unlockedSecrets.slice(0, 10),
+          updatedAt: serverTimestamp(),
+        });
+      }
     }
   } catch (err) {
     handleFirestoreError(
@@ -187,13 +200,9 @@ export async function saveExperimentTemplateToCloud(
 export async function fetchUserSessionsFromCloud(uid: string): Promise<ExperimentSession[]> {
   const path = 'sessions';
   try {
-    const q = query(
-      collection(db, 'sessions'),
-      where('userId', '==', uid),
-      orderBy('createdAt', 'desc'),
-    );
+    const q = query(collection(db, 'sessions'), where('userId', '==', uid));
     const snap = await getDocs(q);
-    return snap.docs.map((docSnap) => {
+    const items = snap.docs.map((docSnap) => {
       const d = docSnap.data();
       return {
         sessionId: String(d.sessionId || docSnap.id),
@@ -217,6 +226,7 @@ export async function fetchUserSessionsFromCloud(uid: string): Promise<Experimen
         completedAt: d.completedAt ? toIsoString(d.completedAt) : undefined,
       } as ExperimentSession;
     });
+    return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
   }

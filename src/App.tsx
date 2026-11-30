@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { auth, signInWithGoogle, signOutUser } from './firebase';
 import {
   clearLocalData,
@@ -98,24 +98,57 @@ export default function App() {
       setAuthUser(user);
       if (user && user.emailVerified) {
         try {
-          const cloudProfile = await fetchUserProfileFromCloud(user.uid);
-          if (cloudProfile) {
-            setProfile(cloudProfile);
-            saveLocalProfile(cloudProfile);
-          } else {
-            const initial: SubjectProfile = {
-              ...loadLocalProfile(),
+          const localProfile = loadLocalProfile();
+          const localSessions = loadLocalSessions();
+
+          let activeProfile = await fetchUserProfileFromCloud(user.uid);
+          if (!activeProfile) {
+            activeProfile = {
+              ...localProfile,
               ownerId: user.uid,
               onboarded: true,
               updatedAt: new Date().toISOString(),
             };
-            await createOrUpdateCloudProfile(user.uid, initial, 'create');
-            setProfile(initial);
-            saveLocalProfile(initial);
+            await createOrUpdateCloudProfile(user.uid, activeProfile, 'create');
           }
+
           const cloudSessions = await fetchUserSessionsFromCloud(user.uid);
-          setSessions(cloudSessions);
-          saveLocalSessions(cloudSessions);
+          const cloudIds = new Set(cloudSessions.map((s) => s.sessionId));
+          const unsyncedLocal = localSessions.filter((s) => !cloudIds.has(s.sessionId));
+
+          if (unsyncedLocal.length > 0) {
+            for (const localSess of unsyncedLocal) {
+              try {
+                await saveCompletedSessionToCloud(user.uid, localSess);
+              } catch (syncErr) {
+                console.error('Failed to sync local session:', syncErr);
+              }
+            }
+          }
+
+          const mergedSessions = [...unsyncedLocal, ...cloudSessions].sort((a, b) =>
+            b.createdAt.localeCompare(a.createdAt),
+          );
+
+          if (mergedSessions.length > activeProfile.completedCount) {
+            const addedExp = unsyncedLocal.reduce((acc, s) => acc + (s.expEarned || 0), 0);
+            const nextExp = activeProfile.exp + addedExp;
+            const nextCompleted = mergedSessions.length;
+            activeProfile = {
+              ...activeProfile,
+              exp: nextExp,
+              classification: deriveClassification(nextExp),
+              completedCount: nextCompleted,
+              unlockedSecrets: computeUnlockedSecrets(nextCompleted),
+              updatedAt: new Date().toISOString(),
+            };
+            await createOrUpdateCloudProfile(user.uid, activeProfile, 'progression');
+          }
+
+          setProfile(activeProfile);
+          saveLocalProfile(activeProfile);
+          setSessions(mergedSessions);
+          saveLocalSessions(mergedSessions);
         } catch (err) {
           console.error('Cloud sync error:', err);
         }
@@ -147,7 +180,11 @@ export default function App() {
     setProfile(next);
     saveLocalProfile(next);
     if (authUser && authUser.emailVerified) {
-      await createOrUpdateCloudProfile(authUser.uid, next, cloudMode);
+      try {
+        await createOrUpdateCloudProfile(authUser.uid, next, cloudMode);
+      } catch (err) {
+        console.error('Cloud profile sync error:', err);
+      }
     }
   };
 
@@ -294,8 +331,14 @@ export default function App() {
       updatedAt: new Date().toISOString(),
     };
 
+    let cloudSyncFailed = false;
     if (authUser && authUser.emailVerified) {
-      await saveCompletedSessionToCloud(authUser.uid, session);
+      try {
+        await saveCompletedSessionToCloud(authUser.uid, session);
+      } catch (err) {
+        console.error('Failed to archive session in Firestore:', err);
+        cloudSyncFailed = true;
+      }
     }
     await updateProfileState(updatedProfile, 'progression');
 
@@ -304,7 +347,7 @@ export default function App() {
     setCompletionBanner(
       `Trial archived (+${session.expEarned} EXP${
         newlyEarnedCount > 0 ? ` · ${newlyEarnedCount} achievement unlocked` : ''
-      }).`,
+      })${cloudSyncFailed ? ' · Saved locally (cloud sync pending)' : '.'}`,
     );
     setScreen('control-room');
   };
@@ -330,7 +373,11 @@ export default function App() {
     }
 
     if (authUser && authUser.emailVerified) {
-      await updateSessionNotesInCloud(sessionId, notes);
+      try {
+        await updateSessionNotesInCloud(sessionId, notes);
+      } catch (err) {
+        console.error('Failed to update notes in Firestore:', err);
+      }
     }
   };
 
@@ -339,7 +386,11 @@ export default function App() {
     setSessions(updated);
     saveLocalSessions(updated);
     if (authUser && authUser.emailVerified) {
-      await deleteSessionFromCloud(sessionId);
+      try {
+        await deleteSessionFromCloud(sessionId);
+      } catch (err) {
+        console.error('Failed to delete session in Firestore:', err);
+      }
     }
   };
 
@@ -381,14 +432,12 @@ export default function App() {
         </div>
       )}
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={screen}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-        >
+      <motion.div
+        key={screen}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.14 }}
+      >
           {screen === 'landing' && (
             <LandingScreen
               soundEnabled={profile.soundEnabled}
@@ -506,8 +555,7 @@ export default function App() {
               }}
             />
           )}
-        </motion.div>
-      </AnimatePresence>
+      </motion.div>
     </div>
   );
 }

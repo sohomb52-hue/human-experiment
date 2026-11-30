@@ -10,18 +10,30 @@ import type {
 } from '../types/experiment';
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string } & T;
-  if (!res.ok) {
-    const err = new Error(data.error || `Request failed (${res.status})`);
-    (err as Error & { code?: string }).code = data.code;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 35000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string } & T;
+    if (!res.ok) {
+      const err = new Error(data.error || `Request failed (${res.status})`);
+      (err as Error & { code?: string }).code = data.code;
+      throw err;
+    }
+    return data;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Request timed out while waiting for E.V.E. Please retry or use offline calibration.');
+    }
     throw err;
+  } finally {
+    window.clearTimeout(timeout);
   }
-  return data;
 }
 
 export async function checkApiHealth(): Promise<{ ok: boolean; aiConfigured: boolean; model: string }> {
