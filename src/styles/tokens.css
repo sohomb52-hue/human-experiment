@@ -1,0 +1,13 @@
+:root {
+  --lab-bg-primary: #080a0d;
+  --lab-bg-secondary: #10151a;
+  --lab-bg-panel: #151b22;
+  --lab-accent-green: #b5ff55;
+  --lab-accent-cyan: #54c8ff;
+  --lab-warning: #ffb547;
+  --lab-critical: #ff5555;
+  --lab-text-primary: #f2f4f5;
+  --lab-text-secondary: #89939d;
+  --lab-border-subtle: rgba(84, 200, 255, 0.18);
+  --lab-border-active: rgba(181, 255, 85, 0.45);
+}

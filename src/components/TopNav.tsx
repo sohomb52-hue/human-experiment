@@ -1,6 +1,8 @@
 import { Menu, X, Volume2, VolumeX, Play, ShieldAlert } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { AppScreen, SubjectProfile } from '../types/experiment';
+import type { EveVisualState } from '../hooks/useEveVisualState';
 
 export type ExperimentStage = 1 | 2 | 3 | 4 | 5;
 
@@ -9,6 +11,8 @@ interface FacilityShellProps {
   activeStage?: ExperimentStage;
   profile: SubjectProfile;
   aiConfigured: boolean | null;
+  eveState: EveVisualState;
+  eveStatusLabel: string;
   hasActiveExperiment: boolean;
   onNavigate: (screen: AppScreen) => void;
   onJumpToStage?: (stage: ExperimentStage) => void;
@@ -27,11 +31,21 @@ interface NavRow {
   onClick: () => void;
 }
 
+const EVE_STATE_TONE: Record<EveVisualState, { dot: string; text: string }> = {
+  IDLE: { dot: 'bg-[#54C8FF]', text: 'text-[#54C8FF]' },
+  THINKING: { dot: 'bg-[#B5FF55]', text: 'text-[#B5FF55]' },
+  SPEAKING: { dot: 'bg-[#54C8FF]', text: 'text-[#54C8FF]' },
+  WARNING: { dot: 'bg-[#FF5555]', text: 'text-[#FF5555]' },
+  ANALYZING: { dot: 'bg-[#B5FF55]', text: 'text-[#B5FF55]' },
+};
+
 export function FacilityShell({
   activeScreen,
   activeStage,
   profile,
   aiConfigured,
+  eveState,
+  eveStatusLabel,
   hasActiveExperiment,
   onNavigate,
   onJumpToStage,
@@ -173,11 +187,13 @@ export function FacilityShell({
   ];
 
   const badgeStyles: Record<NonNullable<NavRow['badgeTone']>, string> = {
-    lime: 'bg-[#1b2025] text-[#aef74e] border border-[#aef74e]/25',
-    cyan: 'bg-[#1b2025] text-[#79d1ff] border border-[#79d1ff]/25',
-    amber: 'bg-[#1b2025] text-[#ffb547] border border-[#ffb547]/25',
-    muted: 'bg-[#1b2025] text-[#8c947d] border border-[#252a30]',
+    lime: 'bg-[#151B22] text-[#B5FF55] border border-[#B5FF55]/25',
+    cyan: 'bg-[#151B22] text-[#54C8FF] border border-[#54C8FF]/25',
+    amber: 'bg-[#151B22] text-[#FFB547] border border-[#FFB547]/25',
+    muted: 'bg-[#151B22] text-[#89939D] border border-[#1E2731]',
   };
+
+  const eveTone = EVE_STATE_TONE[eveState];
 
   const sidebarContent = (
     <div className="flex flex-col justify-between h-full">
@@ -186,9 +202,9 @@ export function FacilityShell({
         <button
           type="button"
           onClick={() => handleRowClick(() => onNavigate('control-room'))}
-          className="h-20 px-4 flex items-center gap-3 bg-[#0a0f14]/25 border-b border-[#252a30]/70 text-left hover:bg-[#1b2025]/40 transition-colors shrink-0"
+          className="h-20 px-4 flex items-center gap-3 bg-[#080A0D]/35 border-b border-[#1E2731] text-left hover:bg-[#151B22]/55 transition-colors shrink-0"
         >
-          <div className="w-9 h-9 rounded-md overflow-hidden border border-[#79d1ff]/40 shrink-0 bg-[#0a0f14]/40">
+          <div className="w-9 h-9 rounded-md overflow-hidden border border-[#54C8FF]/45 shrink-0 bg-[#080A0D]">
             <img
               src="/src/assets/images/eve_optical_aperture_1796060399150.jpg"
               alt="E.V.E. Optical Core"
@@ -197,22 +213,22 @@ export function FacilityShell({
             />
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="font-mono text-[11px] font-semibold tracking-widest text-[#ffffff] uppercase truncate">
+            <span className="font-mono text-[11px] font-semibold tracking-widest text-[#F2F4F5] uppercase truncate">
               THE HUMAN EXPERIMENT
             </span>
-            <span className="font-mono text-[9px] tracking-[0.12em] text-[#8c947d] uppercase truncate">
+            <span className="font-mono text-[9px] tracking-[0.12em] text-[#89939D] uppercase truncate">
               FACILITY V-9 // PROTOCOL
             </span>
           </div>
         </button>
 
         {/* Sector Matrix Indicator */}
-        <div className="px-4 py-2 bg-[#0a0f14]/20 border-b border-[#252a30]/70 flex items-center justify-between shrink-0">
-          <span className="font-mono text-[9px] tracking-[0.12em] text-[#8c947d] uppercase">
+        <div className="px-4 py-2 bg-[#080A0D]/25 border-b border-[#1E2731] flex items-center justify-between shrink-0">
+          <span className="font-mono text-[9px] tracking-[0.12em] text-[#89939D] uppercase">
             SECTOR MATRIX
           </span>
-          <span className="font-mono text-[9px] tracking-[0.12em] text-[#79d1ff] flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#79d1ff] animate-pulse" />
+          <span className="font-mono text-[9px] tracking-[0.12em] text-[#54C8FF] flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#54C8FF] animate-pulse" />
             SEC-04 OMEGA
           </span>
         </div>
@@ -223,21 +239,23 @@ export function FacilityShell({
           className="flex flex-col gap-1 px-2 py-3 overflow-y-auto"
         >
           {navRows.map((row) => (
-            <button
+            <motion.button
               key={row.code}
               type="button"
+              whileHover={{ x: 2 }}
+              whileTap={{ scale: 0.99 }}
               onClick={() => handleRowClick(row.onClick)}
               aria-current={row.isActive ? 'page' : undefined}
               className={`w-full flex items-center justify-between px-2.5 py-2 rounded transition-colors text-left ${
                 row.isActive
-                  ? 'bg-[#252a30] text-[#ffffff] font-semibold border border-[#aef74e]/35'
-                  : 'text-[#c1cab1] hover:bg-[#252a30]/70 hover:text-[#dee3ea] border border-transparent'
+                  ? 'bg-[#151B22]/90 text-[#F2F4F5] font-semibold border border-[#B5FF55]/40'
+                  : 'text-[#C6CED6] hover:bg-[#151B22]/60 hover:text-[#F2F4F5] border border-transparent'
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <span
                   className={`font-mono text-xs ${
-                    row.isActive ? 'text-[#aef74e]' : 'text-[#8c947d]'
+                    row.isActive ? 'text-[#B5FF55]' : 'text-[#89939D]'
                   }`}
                 >
                   {row.code}
@@ -253,26 +271,26 @@ export function FacilityShell({
               >
                 {row.badge}
               </span>
-            </button>
+            </motion.button>
           ))}
         </nav>
       </div>
 
       {/* E.V.E. Core System Status Footer Widget */}
-      <div className="p-3 bg-[#0a0f14]/25 border-t border-[#252a30]/70 shrink-0">
-        <div className="p-2.5 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20 flex flex-col gap-1">
+      <div className="p-3 bg-[#080A0D]/35 border-t border-[#1E2731] shrink-0">
+        <div className="p-2.5 rounded bg-[#080A0D]/55 border border-[#54C8FF]/20 flex flex-col gap-1">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[9px] tracking-[0.12em] text-[#8c947d] uppercase">
-              E.V.E. CORE SYSTEM
+            <span className="font-mono text-[9px] tracking-[0.12em] text-[#89939D] uppercase">
+              E.V.E. CORE STATE
             </span>
-            <span className="font-mono text-[9px] tracking-[0.12em] text-[#aef74e] uppercase">
-              {aiConfigured === false ? 'CALIBRATION' : 'PULSE ACTIVE'}
+            <span className={`font-mono text-[9px] tracking-[0.12em] uppercase font-semibold ${eveTone.text}`}>
+              {eveState}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#aef74e] animate-pulse shrink-0" />
-            <span className="font-mono text-xs text-[#79d1ff] truncate">
-              QUANTUM NEURAL SYNC
+            <span className={`w-2 h-2 rounded-full animate-pulse shrink-0 ${eveTone.dot}`} />
+            <span className="font-mono text-[11px] text-[#F2F4F5] truncate">
+              {eveStatusLabel}
             </span>
           </div>
         </div>
@@ -281,9 +299,9 @@ export function FacilityShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#0f1419] text-[#dee3ea] chamber-backdrop relative">
+    <div className="min-h-screen bg-transparent text-[#F2F4F5] relative">
       {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 z-50 glass-panel border-r border-[#252a30] flex-col">
+      <aside className="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 z-50 glass-panel border-r border-[#1E2731] flex-col">
         {sidebarContent}
       </aside>
 
@@ -291,16 +309,16 @@ export function FacilityShell({
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-[#080a0d]/80 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#080A0D]/80"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative w-72 max-w-[85vw] h-full glass-panel border-r border-[#252a30] z-10 flex flex-col">
+          <aside className="relative w-72 max-w-[85vw] h-full glass-panel-elevated border-r border-[#1E2731] z-10 flex flex-col">
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close navigation menu"
-              className="absolute top-3 right-3 p-1.5 rounded bg-[#1b2025] text-[#c1cab1] hover:text-[#ffffff]"
+              className="absolute top-3 right-3 p-1.5 rounded bg-[#151B22] text-[#C6CED6] hover:text-[#F2F4F5]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -312,37 +330,37 @@ export function FacilityShell({
       {/* Main Content Shell */}
       <div className="relative z-10 lg:pl-72 flex flex-col min-h-screen">
         {/* Top Telemetry Header */}
-        <header className="sticky top-0 z-40 h-16 sm:h-20 bg-[#0a0f14]/60 backdrop-blur-md border-b border-[#79d1ff]/20">
+        <header className="sticky top-0 z-40 h-16 sm:h-20 bg-[#080A0D]/95 border-b border-[#54C8FF]/25">
           <div className="h-full w-full px-4 sm:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 sm:gap-5 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open navigation menu"
-                className="lg:hidden p-2 rounded bg-[#0a0f14]/35 border border-[#252a30] text-[#dee3ea] hover:border-[#aef74e]"
+                className="lg:hidden p-2 rounded bg-[#10151A]/80 border border-[#1E2731] text-[#F2F4F5] hover:border-[#B5FF55]"
               >
                 <Menu className="w-4 h-4" />
               </button>
 
               <div className="flex flex-col min-w-0">
-                <span className="font-mono text-[9px] tracking-[0.12em] text-[#8c947d] uppercase">
+                <span className="font-mono text-[9px] tracking-[0.12em] text-[#89939D] uppercase">
                   SUBJECT IDENTIFIER
                 </span>
-                <span className="font-mono text-xs sm:text-sm text-[#79d1ff] font-bold tracking-wider truncate">
+                <span className="font-mono text-xs sm:text-sm text-[#54C8FF] font-bold tracking-wider truncate">
                   {profile.subjectId}
                 </span>
               </div>
 
               <div className="hidden xl:flex items-center gap-3">
-                <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20">
-                  <span className="w-2 h-2 rounded-full bg-[#aef74e] animate-pulse" />
-                  <span className="font-mono text-xs text-[#dee3ea]">
-                    CONTAINMENT STABLE [99.8%]
+                <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-[#10151A]/70 border border-[#54C8FF]/20">
+                  <span className={`w-2 h-2 rounded-full animate-pulse ${eveTone.dot}`} />
+                  <span className="font-mono text-xs text-[#F2F4F5]">
+                    E.V.E.: <span className={eveTone.text}>{eveState}</span>
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20">
-                  <span className="font-mono text-[9px] text-[#8c947d]">INTENSITY</span>
-                  <span className="font-mono text-xs text-[#79d1ff] uppercase">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#10151A]/70 border border-[#54C8FF]/20">
+                  <span className="font-mono text-[9px] text-[#89939D]">INTENSITY</span>
+                  <span className="font-mono text-xs text-[#54C8FF] uppercase">
                     {profile.intensity}
                   </span>
                 </div>
@@ -354,11 +372,11 @@ export function FacilityShell({
                 type="button"
                 onClick={onToggleSound}
                 aria-label={profile.soundEnabled ? 'Mute laboratory audio' : 'Enable laboratory audio'}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#0a0f14]/30 border border-[#79d1ff]/20 text-xs font-mono text-[#c1cab1] hover:text-[#ffffff] hover:border-[#79d1ff]/50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#10151A]/70 border border-[#54C8FF]/20 text-xs font-mono text-[#C6CED6] hover:text-[#F2F4F5] hover:border-[#54C8FF]/50 transition-colors"
               >
                 {profile.soundEnabled ? (
                   <>
-                    <Volume2 className="w-3.5 h-3.5 text-[#aef74e]" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#B5FF55]" />
                     <span className="hidden sm:inline">AUDIO ON</span>
                   </>
                 ) : (
@@ -369,8 +387,10 @@ export function FacilityShell({
                 )}
               </button>
 
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => {
                   if (hasActiveExperiment) {
                     onNavigate('experiment');
@@ -378,22 +398,22 @@ export function FacilityShell({
                     onQuickStart();
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded bg-[#aef74e] text-[#102000] font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-[#c5ff7a] transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded bg-[#B5FF55] text-[#081200] font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-[#c8ff7c] transition-colors whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 <span>{hasActiveExperiment ? 'Resume Trial' : 'Begin Experiment'}</span>
-              </button>
+              </motion.button>
 
-              <div className="hidden md:flex items-center gap-3 pl-2 border-l border-[#252a30]">
+              <div className="hidden md:flex items-center gap-3 pl-2 border-l border-[#1E2731]">
                 <div className="flex flex-col text-right">
-                  <span className="font-mono text-xs text-[#ffffff] font-semibold">
+                  <span className="font-mono text-xs text-[#F2F4F5] font-semibold">
                     {profile.classification}
                   </span>
-                  <span className="font-mono text-[9px] text-[#aef74e] uppercase tracking-wider">
+                  <span className="font-mono text-[9px] text-[#B5FF55] uppercase tracking-wider">
                     {profile.exp} EXP · {profile.completedCount} TRIALS
                   </span>
                 </div>
-                <div className="w-8 h-8 rounded-full overflow-hidden border border-[#79d1ff]/50 bg-[#0a0f14] shrink-0">
+                <div className="w-8 h-8 rounded-full overflow-hidden border border-[#54C8FF]/50 bg-[#080A0D] shrink-0">
                   <img
                     src="/src/assets/images/eve_optical_aperture_1796060399150.jpg"
                     alt="Subject telemetry emblem"
@@ -410,39 +430,39 @@ export function FacilityShell({
         <div className="flex-1 w-full pb-8 lg:pb-24">{children}</div>
 
         {/* Bottom Live Telemetry Footer (Desktop lg+) */}
-        <footer className="hidden lg:block fixed bottom-0 left-72 right-0 h-14 bg-[#0a0f14]/65 backdrop-blur-md border-t border-[#79d1ff]/20 z-40">
+        <footer className="hidden lg:block fixed bottom-0 left-72 right-0 h-14 bg-[#080A0D]/95 border-t border-[#54C8FF]/25 z-40">
           <div className="h-full w-full px-4 sm:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 overflow-hidden min-w-0">
-              <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#93000a] text-[#ffb4ab] tracking-widest shrink-0 uppercase font-semibold">
+              <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#5E1418] text-[#FF5555] tracking-widest shrink-0 uppercase font-semibold">
                 LIVE TELEMETRY
               </span>
-              <div className="flex items-center gap-4 font-mono text-xs text-[#c1cab1] whitespace-nowrap overflow-hidden text-ellipsis">
+              <div className="flex items-center gap-4 font-mono text-xs text-[#C6CED6] whitespace-nowrap overflow-hidden text-ellipsis">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#aef74e]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#B5FF55]" />
                   SYNAPSE INTEGRITY: NOMINAL
                 </span>
-                <span className="hidden md:inline text-[#8c947d]">|</span>
-                <span className="hidden md:flex items-center gap-1.5 text-[#79d1ff]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#79d1ff] animate-pulse" />
+                <span className="hidden md:inline text-[#89939D]">|</span>
+                <span className="hidden md:flex items-center gap-1.5 text-[#54C8FF]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#54C8FF] animate-pulse" />
                   ENGINE: {aiConfigured === false ? 'CALIBRATION FALLBACK' : 'E.V.E. SYNTHESIS LIVE'}
                 </span>
-                <span className="hidden xl:inline text-[#8c947d]">|</span>
+                <span className="hidden xl:inline text-[#89939D]">|</span>
                 <span className="hidden xl:flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#aef74e]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#B5FF55]" />
                   EXPOSURE: {profile.intensity.toUpperCase()}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              <div className="font-mono text-xs text-[#8c947d] hidden sm:block tabular-nums">
-                <span className="text-[#dee3ea] font-semibold">T-SYS:</span> {utcTime} UTC
+              <div className="font-mono text-xs text-[#89939D] hidden sm:block tabular-nums">
+                <span className="text-[#F2F4F5] font-semibold">T-SYS:</span> {utcTime} UTC
               </div>
               {hasActiveExperiment && onAbortExperiment ? (
                 <button
                   type="button"
                   onClick={onAbortExperiment}
-                  className="px-2.5 py-1 rounded bg-[#93000a] hover:bg-[#b20d17] text-[#ffdad6] font-mono text-[10px] font-semibold tracking-widest uppercase transition-colors inline-flex items-center gap-1.5"
+                  className="px-2.5 py-1 rounded bg-[#5E1418] hover:bg-[#7A1B20] text-[#FFDAD6] font-mono text-[10px] font-semibold tracking-widest uppercase transition-colors inline-flex items-center gap-1.5"
                 >
                   <ShieldAlert className="w-3 h-3" />
                   <span>ABORT TRIAL</span>
@@ -451,7 +471,7 @@ export function FacilityShell({
                 <button
                   type="button"
                   onClick={() => onNavigate('landing')}
-                  className="px-2.5 py-1 rounded bg-[#0a0f14]/35 hover:bg-[#1b2025]/50 border border-[#79d1ff]/20 text-[#c1cab1] hover:text-[#ffffff] font-mono text-[10px] tracking-widest uppercase transition-colors"
+                  className="px-2.5 py-1 rounded bg-[#10151A]/70 hover:bg-[#151B22] border border-[#54C8FF]/20 text-[#C6CED6] hover:text-[#F2F4F5] font-mono text-[10px] tracking-widest uppercase transition-colors"
                 >
                   INTAKE GATE
                 </button>

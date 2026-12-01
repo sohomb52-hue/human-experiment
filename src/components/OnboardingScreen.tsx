@@ -108,17 +108,17 @@ export function OnboardingScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[#0f1419] text-[#dee3ea] chamber-backdrop py-10 px-4 sm:px-6">
+    <div className="min-h-screen bg-transparent text-[#F2F4F5] py-10 px-4 sm:px-6">
       <div className="relative z-10 max-w-3xl mx-auto space-y-8">
         <div className="flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBack}
-            className="text-xs font-mono text-[#c1cab1] hover:text-[#aef74e] transition-colors"
+            className="text-xs font-mono text-[#C6CED6] hover:text-[#B5FF55] transition-colors"
           >
             &larr; Return to Intake Gate
           </button>
-          <span className="font-mono text-xs text-[#79d1ff] uppercase tracking-wider">
+          <span className="font-mono text-xs text-[#54C8FF] uppercase tracking-wider">
             FACILITY V-9 // SUBJECT CALIBRATION
           </span>
         </div>

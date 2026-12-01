@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { motion } from 'motion/react';
 import { auth, signInWithGoogle, signOutUser } from './firebase';
@@ -33,6 +33,12 @@ import {
   evaluateNewAchievements,
 } from './utils/progression';
 import { labAudio } from './utils/sound';
+import { useReducedMotion } from './hooks/useReducedMotion';
+import { useTabVisibility } from './hooks/useTabVisibility';
+import { useLenisScroll } from './hooks/useLenisScroll';
+import { useEveVisualState } from './hooks/useEveVisualState';
+import { EveSvgFallback } from './visualizers/EveSvgFallback';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { FacilityShell } from './components/TopNav';
 import { LandingScreen } from './components/LandingScreen';
 import { OnboardingScreen } from './components/OnboardingScreen';
@@ -42,6 +48,15 @@ import { ExperimentWorkspace, type WorkspaceStage } from './components/Experimen
 import { ArchiveScreen } from './components/ArchiveScreen';
 import { ClassificationsScreen } from './components/ClassificationsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
+
+const FacilityCanvas = lazy(() => import('./scenes/FacilityCanvas'));
+
+export interface WorkspaceVisualTelemetry {
+  busy: boolean;
+  hasError: boolean;
+  secondsRemaining: number;
+  isTyping: boolean;
+}
 
 export default function App() {
   const isAutostart =
@@ -73,20 +88,39 @@ export default function App() {
 
   const [activeStage, setActiveStage] = useState<WorkspaceStage>(1);
   const [requestedStage, setRequestedStage] = useState<WorkspaceStage | null>(null);
+  const [workspaceTelemetry, setWorkspaceTelemetry] = useState<WorkspaceVisualTelemetry>({
+    busy: false,
+    hasError: false,
+    secondsRemaining: 60,
+    isTyping: false,
+  });
 
   const [completionBanner, setCompletionBanner] = useState<string | null>(null);
+
+  const reducedMotion = useReducedMotion();
+  const tabHidden = useTabVisibility();
+  useLenisScroll(!reducedMotion, screen);
+
+  const { state: eveState, profile: eveProfile } = useEveVisualState({
+    screen,
+    stage: activeStage,
+    loadingScenario,
+    busy: workspaceTelemetry.busy,
+    hasError: Boolean(scenarioError) || workspaceTelemetry.hasError,
+    timedDecisions: profile.timedDecisions,
+    secondsRemaining: workspaceTelemetry.secondsRemaining,
+    isTyping: workspaceTelemetry.isTyping,
+    soundEnabled: profile.soundEnabled,
+  });
+
+  const handleWorkspaceTelemetry = useCallback((next: WorkspaceVisualTelemetry) => {
+    setWorkspaceTelemetry(next);
+  }, []);
 
   // Sync audio state
   useEffect(() => {
     labAudio.setEnabled(profile.soundEnabled);
   }, [profile.soundEnabled]);
-
-  // Reset scroll position on screen change
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo(0, 0);
-    }
-  }, [screen]);
 
   // Check backend Gemini availability
   useEffect(() => {
@@ -216,6 +250,7 @@ export default function App() {
     labAudio.playClick();
     setPendingLaunch({ type: 'category', category });
     setScreen('experiment');
+    setActiveStage(1);
     setLoadingScenario(true);
     setScenarioError(null);
     setActiveScenario(null);
@@ -245,6 +280,7 @@ export default function App() {
     const bp = SECRET_BLUEPRINTS[secret.secretId];
     setPendingLaunch({ type: 'secret', secret });
     setScreen('experiment');
+    setActiveStage(1);
     setLoadingScenario(true);
     setScenarioError(null);
     setActiveScenario(null);
@@ -347,6 +383,8 @@ export default function App() {
 
     setActiveScenario(null);
     setPendingLaunch(null);
+    setActiveStage(1);
+    setWorkspaceTelemetry({ busy: false, hasError: false, secondsRemaining: 60, isTyping: false });
     setCompletionBanner(
       `Trial archived (+${session.expEarned} EXP${
         newlyEarnedCount > 0 ? ` · ${newlyEarnedCount} achievement unlocked` : ''
@@ -410,12 +448,12 @@ export default function App() {
     <>
       {completionBanner && showShell && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
-          <div className="glass-panel border border-[#aef74e]/50 rounded-lg px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono text-[#aef74e]">
+          <div className="glass-panel border border-[#B5FF55]/50 rounded-lg px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono text-[#B5FF55]">
             <span>{completionBanner}</span>
             <button
               type="button"
               onClick={() => setCompletionBanner(null)}
-              className="text-[#c1cab1] hover:text-[#ffffff]"
+              className="text-[#89939D] hover:text-[#F2F4F5]"
             >
               Dismiss
             </button>
@@ -427,11 +465,14 @@ export default function App() {
         key={screen}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.14 }}
+        transition={{ duration: reducedMotion ? 0 : 0.18 }}
       >
         {screen === 'landing' && (
           <LandingScreen
             soundEnabled={profile.soundEnabled}
+            eveState={eveState}
+            eveStatusLabel={eveProfile.label}
+            reducedMotion={reducedMotion}
             onToggleSound={handleToggleSound}
             onBeginExperiment={handleBeginFromLanding}
             onExploreArchive={() => {
@@ -463,6 +504,9 @@ export default function App() {
             profile={profile}
             sessions={sessions}
             aiConfigured={aiConfigured}
+            eveState={eveState}
+            eveStatusLabel={eveProfile.label}
+            reducedMotion={reducedMotion}
             onToggleSound={handleToggleSound}
             onStartCategory={launchCategory}
             onStartSecret={launchSecret}
@@ -473,6 +517,7 @@ export default function App() {
         {screen === 'categories' && (
           <CategoriesScreen
             profile={profile}
+            reducedMotion={reducedMotion}
             onStartCategory={launchCategory}
             onStartSecret={launchSecret}
           />
@@ -486,10 +531,13 @@ export default function App() {
             loadingScenario={loadingScenario}
             scenarioError={scenarioError}
             requestedStage={requestedStage}
+            eveState={eveState}
+            reducedMotion={reducedMotion}
             onStageChange={(st) => {
               setActiveStage(st);
               setRequestedStage(null);
             }}
+            onTelemetryChange={handleWorkspaceTelemetry}
             onRetryScenario={() => {
               if (pendingLaunch?.type === 'secret') {
                 void launchSecret(pendingLaunch.secret);
@@ -503,6 +551,13 @@ export default function App() {
             onCancel={() => {
               setActiveScenario(null);
               setPendingLaunch(null);
+              setActiveStage(1);
+              setWorkspaceTelemetry({
+                busy: false,
+                hasError: false,
+                secondsRemaining: 60,
+                isTyping: false,
+              });
               setScreen('control-room');
             }}
             onFinishSession={handleFinishSession}
@@ -555,31 +610,54 @@ export default function App() {
     </>
   );
 
-  if (showShell) {
-    return (
-      <FacilityShell
-        activeScreen={screen}
-        activeStage={activeStage}
-        profile={profile}
-        aiConfigured={aiConfigured}
-        hasActiveExperiment={Boolean(activeScenario)}
-        onNavigate={(next) => {
-          setCompletionBanner(null);
-          setScreen(next);
-        }}
-        onJumpToStage={(st) => setRequestedStage(st)}
-        onQuickStart={handleQuickStart}
-        onToggleSound={handleToggleSound}
-        onAbortExperiment={() => {
-          setActiveScenario(null);
-          setPendingLaunch(null);
-          setScreen('control-room');
-        }}
-      >
-        {screenContent}
-      </FacilityShell>
-    );
-  }
+  return (
+    <div className="relative min-h-screen bg-[#080A0D] text-[#F2F4F5]">
+      <ErrorBoundary fallback={<EveSvgFallback eveState={eveState} mode="fullscreen" />}>
+        <Suspense fallback={<EveSvgFallback eveState={eveState} mode="fullscreen" />}>
+          <FacilityCanvas
+            screen={screen}
+            stage={activeStage}
+            eveState={eveState}
+            reducedMotion={reducedMotion}
+            tabHidden={tabHidden}
+          />
+        </Suspense>
+      </ErrorBoundary>
 
-  return <div className="min-h-screen bg-[#0f1419] text-[#dee3ea]">{screenContent}</div>;
+      {showShell ? (
+        <FacilityShell
+          activeScreen={screen}
+          activeStage={activeStage}
+          profile={profile}
+          aiConfigured={aiConfigured}
+          eveState={eveState}
+          eveStatusLabel={eveProfile.label}
+          hasActiveExperiment={Boolean(activeScenario)}
+          onNavigate={(next) => {
+            setCompletionBanner(null);
+            setScreen(next);
+          }}
+          onJumpToStage={(st) => setRequestedStage(st)}
+          onQuickStart={handleQuickStart}
+          onToggleSound={handleToggleSound}
+          onAbortExperiment={() => {
+            setActiveScenario(null);
+            setPendingLaunch(null);
+            setActiveStage(1);
+            setWorkspaceTelemetry({
+              busy: false,
+              hasError: false,
+              secondsRemaining: 60,
+              isTyping: false,
+            });
+            setScreen('control-room');
+          }}
+        >
+          {screenContent}
+        </FacilityShell>
+      ) : (
+        <div className="relative z-10 min-h-screen">{screenContent}</div>
+      )}
+    </div>
+  );
 }

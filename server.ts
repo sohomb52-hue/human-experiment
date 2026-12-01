@@ -89,21 +89,23 @@ async function callStructuredGemini(
   },
 ) {
   const callFallback = () =>
-    withRetry(() =>
-      withTimeout(
-        ai.models.generateContent({
-          model: FALLBACK_MODEL,
-          contents: params.contents,
-          config: {
-            systemInstruction: EVE_SYSTEM_PERSONA,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
-            responseMimeType: 'application/json',
-            responseSchema: params.responseSchema,
-          },
-        }),
-        18000,
-        FALLBACK_MODEL,
-      ),
+    withRetry(
+      () =>
+        withTimeout(
+          ai.models.generateContent({
+            model: FALLBACK_MODEL,
+            contents: params.contents,
+            config: {
+              systemInstruction: EVE_SYSTEM_PERSONA,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+              responseMimeType: 'application/json',
+              responseSchema: params.responseSchema,
+            },
+          }),
+          14000,
+          FALLBACK_MODEL,
+        ),
+      0,
     );
 
   if (Date.now() < primaryCooldownUntil) {
@@ -122,15 +124,15 @@ async function callStructuredGemini(
           responseSchema: params.responseSchema,
         },
       }),
-      7000,
+      20000,
       MODEL_NAME,
     );
   } catch (primaryErr) {
     if (!isTransientError(primaryErr)) {
       throw primaryErr;
     }
-    primaryCooldownUntil = Date.now() + 120_000;
-    console.warn(`Primary model ${MODEL_NAME} failed/timed out; falling back to ${FALLBACK_MODEL} for 2m`);
+    primaryCooldownUntil = Date.now() + 60_000;
+    console.warn(`Primary model ${MODEL_NAME} failed/timed out; falling back to ${FALLBACK_MODEL} for 1m`);
     return await callFallback();
   }
 }

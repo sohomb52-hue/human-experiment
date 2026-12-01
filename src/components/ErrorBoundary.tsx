@@ -5,11 +5,13 @@ interface State {
   message: string;
 }
 
-export class ErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  State
-> {
-  constructor(props: { children: React.ReactNode }) {
+interface Props {
+  children: React.ReactNode;
+  fallback?: React.ReactNode;
+}
+
+export class ErrorBoundary extends React.Component<Props, State> {
+  constructor(props: Props) {
     super(props);
     this.state = { hasError: false, message: '' };
   }
@@ -23,6 +25,9 @@ export class ErrorBoundary extends React.Component<
 
   override render() {
     if (this.state.hasError) {
+      if (this.props.fallback !== undefined) {
+        return this.props.fallback;
+      }
       return (
         <div className="min-h-screen bg-[#080A0D] text-[#F2F4F5] flex items-center justify-center p-6">
           <div className="max-w-lg w-full bg-[#10151A] border border-[#1E2731] rounded-lg p-8 space-y-4">
