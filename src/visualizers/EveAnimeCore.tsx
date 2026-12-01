@@ -63,13 +63,13 @@ export function EveAnimeCore({
 
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
-      if (now - lastDraw < 41) return;
+      if (now - lastDraw < 83) return;
       lastDraw = now;
 
       const t = (now - start) / 1000;
 
-      // Stepped anime motion quantization (24fps anime on-twos feel)
-      const animeTime = Math.floor(t * 16) / 16;
+      // Stepped anime motion quantization (12fps anime on-twos feel)
+      const animeTime = Math.floor(t * 12) / 12;
 
       const spinRate =
         eveState === 'WARNING'

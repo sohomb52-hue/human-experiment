@@ -5,6 +5,7 @@ import styles from '../styles/facility.module.css';
 import type { AppScreen } from '../types/experiment';
 import { EVE_STATE_PROFILES } from '../utils/eveState.js';
 import { EveAnimeCore } from '../visualizers/EveAnimeCore';
+import { AnimeLabRoomBack, AnimeLabRoomFloor } from './AnimeLabRoomSvg';
 
 interface FacilityCanvasProps {
   screen: AppScreen;
@@ -80,18 +81,23 @@ export default function FacilityCanvas({
     syncCanvasSize();
     window.addEventListener('resize', syncCanvasSize, { passive: true });
 
+    let lastAppliedKey = '';
     const applyLayerTransforms = (cx: number, cy: number, zoom: number, shakeX: number, shakeY: number) => {
+      const key = `${cx.toFixed(1)}|${cy.toFixed(1)}|${zoom.toFixed(3)}|${shakeX.toFixed(1)}|${shakeY.toFixed(1)}`;
+      if (key === lastAppliedKey) return;
+      lastAppliedKey = key;
+
       if (backLayerRef.current) {
-        backLayerRef.current.style.transform = `translate3d(${(cx * 0.35 + shakeX * 0.5).toFixed(2)}px, ${(cy * 0.35 + shakeY * 0.5).toFixed(2)}px, 0) scale(${(1 + (zoom - 1) * 0.35).toFixed(4)})`;
+        backLayerRef.current.style.transform = `translate3d(${(cx * 0.35 + shakeX * 0.5).toFixed(1)}px, ${(cy * 0.35 + shakeY * 0.5).toFixed(1)}px, 0)`;
       }
       if (floorLayerRef.current) {
-        floorLayerRef.current.style.transform = `translate3d(${(cx * 0.65 + shakeX).toFixed(2)}px, ${(cy * 0.5 + shakeY).toFixed(2)}px, 0) scale(${(1 + (zoom - 1) * 0.6).toFixed(4)})`;
+        floorLayerRef.current.style.transform = `translate3d(${(cx * 0.65 + shakeX).toFixed(1)}px, ${(cy * 0.45 + shakeY).toFixed(1)}px, 0)`;
       }
       if (monitorsLayerRef.current) {
-        monitorsLayerRef.current.style.transform = `translate3d(${(cx * 0.85 + shakeX * 0.8).toFixed(2)}px, ${(cy * 0.85 + shakeY * 0.8).toFixed(2)}px, 0)`;
+        monitorsLayerRef.current.style.transform = `translate3d(${(cx * 0.85 + shakeX * 0.8).toFixed(1)}px, ${(cy * 0.85 + shakeY * 0.8).toFixed(1)}px, 0)`;
       }
       if (coreLayerRef.current) {
-        coreLayerRef.current.style.transform = `translate3d(${(cx + shakeX).toFixed(2)}px, ${(cy + shakeY).toFixed(2)}px, 0) scale(${zoom.toFixed(4)})`;
+        coreLayerRef.current.style.transform = `translate3d(${(cx + shakeX).toFixed(1)}px, ${(cy + shakeY).toFixed(1)}px, 0) scale(${zoom.toFixed(3)})`;
       }
     };
 
@@ -142,7 +148,7 @@ export default function FacilityCanvas({
 
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
-      if (now - lastDraw < 41) return;
+      if (now - lastDraw < 66) return;
       lastDraw = now;
 
       const elapsed = (now - t0) / 1000;
@@ -154,16 +160,19 @@ export default function FacilityCanvas({
         reducedMotion: false,
       });
 
-      const targetX = -pose.position[0] * 22;
-      const targetY = (pose.position[1] - 1.35) * 16;
-      const targetZoom = Math.max(0.92, Math.min(1.22, 1 + (8.2 - pose.position[2]) * 0.042));
+      const targetX = -pose.position[0] * 20;
+      const targetY = (pose.position[1] - 1.35) * 14;
+      const targetZoom = Math.max(0.92, Math.min(1.2, 1 + (8.2 - pose.position[2]) * 0.04));
 
-      cameraStateRef.current.x += (targetX - cameraStateRef.current.x) * 0.14;
-      cameraStateRef.current.y += (targetY - cameraStateRef.current.y) * 0.14;
-      cameraStateRef.current.zoom += (targetZoom - cameraStateRef.current.zoom) * 0.14;
+      const dx = targetX - cameraStateRef.current.x;
+      const dy = targetY - cameraStateRef.current.y;
+      const dz = targetZoom - cameraStateRef.current.zoom;
+      cameraStateRef.current.x = Math.abs(dx) < 0.15 ? targetX : cameraStateRef.current.x + dx * 0.16;
+      cameraStateRef.current.y = Math.abs(dy) < 0.15 ? targetY : cameraStateRef.current.y + dy * 0.16;
+      cameraStateRef.current.zoom = Math.abs(dz) < 0.001 ? targetZoom : cameraStateRef.current.zoom + dz * 0.16;
 
       // Stepped anime camera tremor in WARNING state
-      const stepped = Math.floor(elapsed * 16) / 16;
+      const stepped = Math.floor(elapsed * 12) / 12;
       const shakeX = eveState === 'WARNING' ? Math.sin(stepped * 47) * 4.5 : 0;
       const shakeY = eveState === 'WARNING' ? Math.cos(stepped * 39) * 3.0 : 0;
 
@@ -186,7 +195,6 @@ export default function FacilityCanvas({
           const cy = h * 0.44 + cameraStateRef.current.y;
           const lineCount = eveState === 'WARNING' ? 32 : 20;
           const lineAlpha = eveState === 'WARNING' ? 0.16 : 0.085;
-          ctx.save();
           ctx.strokeStyle = eveState === 'WARNING' ? '#FF5555' : primary;
           ctx.lineWidth = 1.4;
           for (let i = 0; i < lineCount; i += 1) {
@@ -199,7 +207,6 @@ export default function FacilityCanvas({
             ctx.lineTo(cx + Math.cos(angle) * outerDist, cy + Math.sin(angle) * outerDist);
             ctx.stroke();
           }
-          ctx.restore();
         }
 
         // Floating 2D Anime Cel Sparks & Dust Motes
@@ -219,15 +226,14 @@ export default function FacilityCanvas({
               idx % 2 === 0 ? primary : secondary,
             );
           } else {
-            ctx.save();
             ctx.globalAlpha = alpha * 0.7;
             ctx.fillStyle = primary;
             ctx.beginPath();
             ctx.arc(px, py, m.size * 0.48, 0, Math.PI * 2);
             ctx.fill();
-            ctx.restore();
           }
         });
+        ctx.globalAlpha = 1;
       }
     };
 
@@ -238,138 +244,23 @@ export default function FacilityCanvas({
     };
   }, [eveState, motes, primary, reducedMotion, screen, secondary, stage, tabHidden]);
 
-  const pillarPositions = ['8%', '22%', '78%', '92%'];
-
   return (
     <>
       <div className={styles.canvasLayer} aria-hidden="true">
-        {/* Layer 1: 2D Anime Chamber Architecture (Ribs, Gantry Arch & Volumetric Light Shafts) */}
+        {/* Layer 1: Detailed 2D Anime Chamber Architecture (Enclosed Room, Catwalk, Tanks, Shelves & Lamp) */}
         <div
           ref={backLayerRef}
-          className="absolute inset-0 will-change-transform origin-center"
+          className="absolute -inset-[4%] will-change-transform origin-center opacity-85"
         >
-          {/* Cel-Shaded Atmospheric Horizon & God-Ray Light Shafts */}
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `
-                radial-gradient(circle at 50% 42%, ${primary}1c 0%, rgba(10,14,19,0.88) 62%, #080A0D 100%),
-                linear-gradient(125deg, transparent 28%, ${primary}0d 45%, ${secondary}08 55%, transparent 72%)
-              `,
-            }}
-          />
-
-          {/* Structural Anime Containment Pillars with Hard Cel Edge Lights */}
-          {pillarPositions.map((leftPos, idx) => (
-            <div
-              key={idx}
-              style={{ left: leftPos }}
-              className="absolute top-[8%] bottom-[22%] w-5 sm:w-8 -translate-x-1/2 bg-[#0D131A] border border-[#1E2731] flex justify-center"
-            >
-              <div
-                className="w-[2px] h-[78%] my-auto opacity-65 transition-colors duration-300"
-                style={{
-                  backgroundColor: eveState === 'WARNING' ? '#FF5555' : primary,
-                  boxShadow: `0 0 10px ${eveState === 'WARNING' ? '#FF5555' : primary}`,
-                }}
-              />
-            </div>
-          ))}
-
-          {/* Overhead Cel-Shaded Containment Gantry Arch */}
-          <svg
-            viewBox="0 0 1440 420"
-            preserveAspectRatio="none"
-            className="absolute inset-x-0 top-0 w-full h-[44%] opacity-75"
-          >
-            <path
-              d="M 140 0 Q 720 190 1300 0"
-              fill="none"
-              stroke="#1E2731"
-              strokeWidth="16"
-            />
-            <path
-              d="M 140 0 Q 720 190 1300 0"
-              fill="none"
-              stroke={primary}
-              strokeOpacity="0.45"
-              strokeWidth="2"
-              strokeDasharray="20 10"
-            />
-          </svg>
+          <AnimeLabRoomBack eveState={eveState} reducedMotion={reducedMotion} />
         </div>
 
-        {/* Layer 2: 2D Anime Perspective Laboratory Floor Grid & Central Containment Dais */}
+        {/* Layer 2: Detailed 2D Anime Perspective Tiled Floor, Umbilical Cables, Dais & Drainage Grate */}
         <div
           ref={floorLayerRef}
-          className="absolute inset-x-[-8%] bottom-[-6%] h-[46%] will-change-transform origin-bottom"
+          className="absolute inset-x-[-8%] bottom-[-4%] h-[43%] will-change-transform origin-bottom opacity-90"
         >
-          <svg
-            viewBox="0 0 1200 360"
-            preserveAspectRatio="none"
-            className="w-full h-full"
-          >
-            <defs>
-              <linearGradient id="anime-floor-fade" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#080A0D" stopOpacity="0.95" />
-                <stop offset="35%" stopColor={primary} stopOpacity="0.28" />
-                <stop offset="100%" stopColor={secondary} stopOpacity="0.52" />
-              </linearGradient>
-            </defs>
-
-            {/* Perspective Radiating Floor Grid Lines */}
-            {Array.from({ length: 17 }, (_, i) => {
-              const xBottom = (i / 16) * 1200;
-              const xTop = 600 + (xBottom - 600) * 0.24;
-              return (
-                <line
-                  key={`v-${i}`}
-                  x1={xTop}
-                  y1="0"
-                  x2={xBottom}
-                  y2="360"
-                  stroke="url(#anime-floor-fade)"
-                  strokeWidth={i === 8 ? '1.8' : '1'}
-                />
-              );
-            })}
-
-            {/* Horizontal Perspective Depth Rings */}
-            {[28, 72, 130, 200, 285].map((yPos, idx) => (
-              <line
-                key={`h-${idx}`}
-                x1="0"
-                y1={yPos}
-                x2="1200"
-                y2={yPos}
-                stroke={eveState === 'WARNING' ? '#FF5555' : primary}
-                strokeOpacity={0.14 + idx * 0.06}
-                strokeWidth="1.2"
-              />
-            ))}
-
-            {/* Recessed Central Anime Containment Pedestal */}
-            <ellipse
-              cx="600"
-              cy="196"
-              rx="190"
-              ry="38"
-              fill="#0D141C"
-              stroke={eveState === 'WARNING' ? '#FF5555' : primary}
-              strokeOpacity="0.65"
-              strokeWidth="2.5"
-            />
-            <ellipse
-              cx="600"
-              cy="192"
-              rx="138"
-              ry="24"
-              fill="#080C11"
-              stroke={secondary}
-              strokeOpacity="0.55"
-              strokeWidth="1.5"
-            />
-          </svg>
+          <AnimeLabRoomFloor eveState={eveState} />
         </div>
 
         {/* Layer 3: Floating 2D Cel-Shaded Holographic Telemetry Monitors */}

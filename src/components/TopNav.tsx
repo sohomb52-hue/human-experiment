@@ -39,6 +39,23 @@ const EVE_STATE_TONE: Record<EveVisualState, { dot: string; text: string }> = {
   ANALYZING: { dot: 'bg-[#B5FF55]', text: 'text-[#B5FF55]' },
 };
 
+function UtcClock() {
+  const [utcTime, setUtcTime] = useState(() => new Date().toISOString().slice(11, 19));
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setUtcTime(new Date().toISOString().slice(11, 19));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="font-mono text-xs text-[#89939D] hidden sm:block tabular-nums">
+      <span className="text-[#F2F4F5] font-semibold">T-SYS:</span> {utcTime} UTC
+    </div>
+  );
+}
+
 export function FacilityShell({
   activeScreen,
   activeStage,
@@ -55,14 +72,6 @@ export function FacilityShell({
   children,
 }: FacilityShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [utcTime, setUtcTime] = useState(() => new Date().toISOString().slice(11, 19));
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setUtcTime(new Date().toISOString().slice(11, 19));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const handleRowClick = (fn: () => void) => {
     setMobileOpen(false);
@@ -455,9 +464,7 @@ export function FacilityShell({
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              <div className="font-mono text-xs text-[#89939D] hidden sm:block tabular-nums">
-                <span className="text-[#F2F4F5] font-semibold">T-SYS:</span> {utcTime} UTC
-              </div>
+              <UtcClock />
               {hasActiveExperiment && onAbortExperiment ? (
                 <button
                   type="button"
