@@ -41,6 +41,7 @@ import { animateStageTransition } from '../animations/facilityTimelines.js';
 import type { EveVisualState } from '../hooks/useEveVisualState';
 import { EveSvgFallback } from '../visualizers/EveSvgFallback';
 import { NeuralTelemetrySvg } from '../visualizers/NeuralTelemetrySvg';
+import { DataStreamInput } from './DataStreamInput';
 import { RadarChart } from './RadarChart';
 import { TypewriterText } from './TypewriterText';
 
@@ -136,6 +137,7 @@ export function ExperimentWorkspace({
   // Stage 4 state
   const [transcript, setTranscript] = useState<InterrogationMessage[]>([]);
   const [replyInput, setReplyInput] = useState('');
+  const [lastSubmittedReply, setLastSubmittedReply] = useState('');
   const [readyForReport, setReadyForReport] = useState(false);
 
   // Stage 5 state
@@ -204,6 +206,7 @@ export function ExperimentWorkspace({
     setConsequence(null);
     setTranscript([]);
     setReplyInput('');
+    setLastSubmittedReply('');
     setReadyForReport(false);
     setReport(null);
     setPersonalNotes('');
@@ -487,6 +490,7 @@ export function ExperimentWorkspace({
     };
     const nextTranscript = [...transcript, subjectMsg];
     setTranscript(nextTranscript);
+    setLastSubmittedReply(msg);
     setReplyInput('');
     setBusy(true);
 
@@ -957,35 +961,37 @@ export function ExperimentWorkspace({
                 })}
               </div>
             ) : (
-              <div className="space-y-2">
-                <label htmlFor="freeform-action" className="font-mono text-xs text-[#79d1ff]">
-                  Describe your own intervention or refusal
-                </label>
-                <textarea
-                  id="freeform-action"
-                  rows={3}
-                  value={freeFormAction}
-                  onChange={(e) => setFreeFormAction(e.target.value)}
-                  maxLength={500}
-                  placeholder="Write the exact action you take in this scenario..."
-                  className="w-full p-3.5 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#aef74e]"
-                />
-              </div>
+              <DataStreamInput
+                id="freeform-action"
+                label="Describe your own intervention or refusal"
+                value={freeFormAction}
+                onChange={setFreeFormAction}
+                rows={3}
+                maxLength={500}
+                processing={busy}
+                processingText={freeFormAction}
+                streamTag="DIRECTIVE OVERRIDE STREAM"
+                accent="lime"
+                reducedMotion={reducedMotion}
+                placeholder="Write the exact action you take in this scenario..."
+              />
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-[#252a30]/70">
-              <div className="md:col-span-8 space-y-2">
-                <label htmlFor="stage1-reasoning" className="font-mono text-xs text-[#c1cab1]">
-                  Why did you choose this course? (E.V.E. examines your reasoning)
-                </label>
-                <textarea
+              <div className="md:col-span-8">
+                <DataStreamInput
                   id="stage1-reasoning"
-                  rows={3}
+                  label="Why did you choose this course? (E.V.E. examines your reasoning)"
                   value={reasoning}
-                  onChange={(e) => setReasoning(e.target.value)}
+                  onChange={setReasoning}
+                  rows={3}
                   maxLength={1500}
+                  processing={busy}
+                  processingText={reasoning}
+                  streamTag="RATIONALE DATA STREAM"
+                  accent="cyan"
+                  reducedMotion={reducedMotion}
                   placeholder="Explain the principle, calculation, or instinct driving this decision..."
-                  className="w-full p-3.5 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#79d1ff]"
                 />
               </div>
 
@@ -1142,31 +1148,38 @@ export function ExperimentWorkspace({
                 </button>
 
                 {revisedChoiceId === 'freeform' && (
-                  <textarea
-                    rows={2}
+                  <DataStreamInput
+                    id="revised-freeform-action"
                     value={revisedFreeForm}
-                    onChange={(e) => setRevisedFreeForm(e.target.value)}
+                    onChange={setRevisedFreeForm}
+                    rows={2}
                     maxLength={500}
+                    processing={busy}
+                    processingText={revisedFreeForm}
+                    streamTag="REVISED ACTION STREAM"
+                    accent="cyan"
+                    reducedMotion={reducedMotion}
                     placeholder="Describe your revised action..."
-                    className="w-full p-3 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#79d1ff]"
                   />
                 )}
               </div>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t border-[#252a30]/70">
-              <div className="md:col-span-8 space-y-2">
-                <label htmlFor="stage2-reasoning" className="font-mono text-xs text-[#c1cab1]">
-                  Update your reasoning (optional)
-                </label>
-                <textarea
+              <div className="md:col-span-8">
+                <DataStreamInput
                   id="stage2-reasoning"
-                  rows={2}
+                  label="Update your reasoning (optional)"
                   value={revisedReasoning}
-                  onChange={(e) => setRevisedReasoning(e.target.value)}
+                  onChange={setRevisedReasoning}
+                  rows={2}
                   maxLength={1500}
+                  processing={busy}
+                  processingText={revisedReasoning || reasoning}
+                  streamTag="VARIABLE SHIFT DATA STREAM"
+                  accent="cyan"
+                  reducedMotion={reducedMotion}
                   placeholder="Did the new information alter why this matters?"
-                  className="w-full p-3 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#79d1ff]"
                 />
               </div>
 
@@ -1504,23 +1517,22 @@ export function ExperimentWorkspace({
                 </div>
 
                 <form onSubmit={handleSendInterrogation} className="space-y-4">
-                  <div className="relative">
-                    <div className="absolute left-3 top-3 font-mono text-xs text-[#79d1ff] select-none">
-                      &gt;_
-                    </div>
-                    <label htmlFor="interrogation-reply" className="sr-only">
-                      Your response to E.V.E.
-                    </label>
-                    <textarea
-                      id="interrogation-reply"
-                      rows={3}
-                      value={replyInput}
-                      onChange={(e) => setReplyInput(e.target.value)}
-                      maxLength={1200}
-                      placeholder="ARTICULATE YOUR MORAL JUSTIFICATION TO E.V.E..."
-                      className="w-full glass-textbox text-[#dee3ea] font-mono text-xs sm:text-sm pl-9 pr-3 py-3 rounded-lg focus:outline-none focus:border-[#79d1ff] placeholder:text-[#8c947d]/70 resize-none"
-                    />
-                  </div>
+                  <DataStreamInput
+                    id="interrogation-reply"
+                    label="Your response to E.V.E."
+                    srOnlyLabel
+                    value={replyInput}
+                    onChange={setReplyInput}
+                    rows={3}
+                    maxLength={1200}
+                    processing={busy}
+                    processingText={lastSubmittedReply}
+                    streamTag="INTERROGATION DATA STREAM"
+                    accent="cyan"
+                    leadingGlyph=">_"
+                    reducedMotion={reducedMotion}
+                    placeholder="ARTICULATE YOUR MORAL JUSTIFICATION TO E.V.E..."
+                  />
 
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                     <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#8c947d]">
@@ -1621,17 +1633,19 @@ export function ExperimentWorkspace({
               </div>
 
               <div className="glass-panel rounded-xl p-5 space-y-2">
-                <label htmlFor="session-notes" className="font-mono text-xs text-[#c1cab1]">
-                  Personal Archive Notes (optional)
-                </label>
-                <textarea
+                <DataStreamInput
                   id="session-notes"
-                  rows={3}
+                  label="Personal Archive Notes (optional)"
                   value={personalNotes}
-                  onChange={(e) => setPersonalNotes(e.target.value)}
+                  onChange={setPersonalNotes}
+                  rows={3}
                   maxLength={2000}
+                  processing={savingSession}
+                  processingText={personalNotes}
+                  streamTag="ARCHIVE DOSSIER STREAM"
+                  accent="lime"
+                  reducedMotion={reducedMotion}
                   placeholder="Record what changed your mind—or why you held firm..."
-                  className="w-full p-3 glass-textbox rounded-lg text-sm text-[#dee3ea] placeholder:text-[#8c947d]/80 focus:outline-none focus:border-[#aef74e]"
                 />
               </div>
 

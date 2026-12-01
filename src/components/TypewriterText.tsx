@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
 interface TypewriterTextProps {
@@ -45,11 +46,28 @@ export function TypewriterText({
     return () => window.clearInterval(timer);
   }, [text, speedMs, instant, onComplete]);
 
+  const chars = Array.from(text.slice(0, visibleCount));
+  const isStreaming = visibleCount < text.length;
+
   return (
     <span className={className}>
-      {text.slice(0, visibleCount)}
-      {visibleCount < text.length && (
-        <span className="inline-block w-1.5 h-4 ml-0.5 align-middle bg-[#B5FF55]" aria-hidden="true" />
+      {chars.map((char, idx) => (
+        <motion.span
+          key={`${idx}-${char}`}
+          initial={idx >= Math.max(0, visibleCount - 3) ? { opacity: 0.25, color: '#B5FF55' } : false}
+          animate={{ opacity: 1, color: '#FFFFFF' }}
+          transition={{ duration: 0.14 }}
+        >
+          {char}
+        </motion.span>
+      ))}
+      {isStreaming && (
+        <motion.span
+          animate={{ opacity: [1, 0, 1] }}
+          transition={{ duration: 0.6, repeat: Infinity }}
+          className="inline-block w-1.5 h-4 ml-0.5 align-middle bg-[#B5FF55]"
+          aria-hidden="true"
+        />
       )}
     </span>
   );
