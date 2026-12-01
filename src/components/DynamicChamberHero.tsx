@@ -234,22 +234,24 @@ export function DynamicChamberHero({
                 transition={{ duration: 6.4, repeat: Infinity, ease: 'easeInOut' }}
               />
 
-              {/* Floating Dust Motes inside Surgical Light Cone */}
-              {beamMotes.map((mote) => (
-                <motion.span
+              {/* 2D Anime 4-Point Diamond Glints inside Surgical Light Cone */}
+              {beamMotes.map((mote, idx) => (
+                <motion.svg
                   key={mote.id}
+                  viewBox="0 0 24 24"
                   aria-hidden="true"
-                  className="pointer-events-none absolute rounded-full bg-[#E6F7FF]/80"
+                  className="pointer-events-none absolute"
                   style={{
                     left: mote.left,
                     top: mote.top,
-                    width: mote.size,
-                    height: mote.size,
+                    width: mote.size * 3.4,
+                    height: mote.size * 3.4,
                   }}
                   animate={{
                     x: [0, mote.dx, 0],
                     y: [0, mote.dy, 0],
-                    opacity: [0.15, 0.85, 0.15],
+                    opacity: [0.15, 0.92, 0.15],
+                    scale: [0.7, 1.25, 0.7],
                   }}
                   transition={{
                     duration: mote.duration,
@@ -257,7 +259,12 @@ export function DynamicChamberHero({
                     repeat: Infinity,
                     ease: 'easeInOut',
                   }}
-                />
+                >
+                  <path
+                    d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"
+                    fill={idx % 2 === 0 ? '#E6F7FF' : '#B5FF55'}
+                  />
+                </motion.svg>
               ))}
 
               {/* 3. Subtle Horizontal Optical Scan Line Across Chamber (compositor translateY only) */}
@@ -274,7 +281,7 @@ export function DynamicChamberHero({
             </>
           )}
 
-          {/* 4. Interactive Targeting Reticle Highlighting Selected Chamber Zone */}
+          {/* 4. Interactive 2D Anime Crosshair Reticle Highlighting Selected Chamber Zone */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-300 ease-out"
@@ -284,18 +291,36 @@ export function DynamicChamberHero({
             }}
           >
             <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
-              <motion.div
-                className="absolute inset-0 rounded-full border"
-                style={{ borderColor: `${spotColor}88` }}
+              <motion.svg
+                viewBox="0 0 80 80"
+                className="w-full h-full"
                 animate={
                   reducedMotion
                     ? undefined
-                    : { scale: [0.92, 1.12, 0.92], opacity: [0.55, 0.95, 0.55] }
+                    : { scale: [0.92, 1.08, 0.92], rotate: [0, 90, 180, 270, 360] }
                 }
-                transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
-              />
+                transition={{
+                  scale: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' },
+                  rotate: { duration: 16, repeat: Infinity, ease: 'linear' },
+                }}
+              >
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="30"
+                  fill="none"
+                  stroke={spotColor}
+                  strokeOpacity="0.6"
+                  strokeWidth="1.4"
+                  strokeDasharray="10 6"
+                />
+                <path d="M12 22 L12 12 L22 12" fill="none" stroke={spotColor} strokeWidth="2" />
+                <path d="M58 12 L68 12 L68 22" fill="none" stroke={spotColor} strokeWidth="2" />
+                <path d="M12 58 L12 68 L22 68" fill="none" stroke={spotColor} strokeWidth="2" />
+                <path d="M58 68 L68 68 L68 58" fill="none" stroke={spotColor} strokeWidth="2" />
+              </motion.svg>
               <div
-                className="w-2.5 h-2.5 rounded-full shadow-[0_0_12px_currentColor]"
+                className="absolute w-2.5 h-2.5 rotate-45 shadow-[0_0_12px_currentColor]"
                 style={{ backgroundColor: spotColor, color: spotColor }}
               />
             </div>
