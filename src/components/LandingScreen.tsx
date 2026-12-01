@@ -3,9 +3,6 @@ import {
   VolumeX,
   ArrowRight,
   Archive,
-  Terminal,
-  Pause,
-  Play,
   Activity,
   Shield,
   Cpu,
@@ -14,6 +11,7 @@ import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { animateLandingReveal } from '../animations/facilityTimelines.js';
 import type { EveVisualState } from '../hooks/useEveVisualState';
+import { KineticSignalStrip } from '../visualizers/KineticSignalStrip';
 import { NeuralTelemetrySvg } from '../visualizers/NeuralTelemetrySvg';
 import styles from '../styles/facility.module.css';
 
@@ -34,12 +32,6 @@ const BOOT_SEQUENCE = [
   { tag: 'LOCK', text: 'E.V.E. holographic aperture active.', tone: 'lime' as const },
 ];
 
-const INITIAL_LOGS = [
-  '[00:00:01.042] FACILITY_V9 // SEC-04 CHAMBER HANDSHAKE COMPLETE',
-  '[00:00:01.418] E.V.E. CORE V9.4 // 3D OBSERVATION APERTURE SYNCHRONIZED',
-  '[00:00:01.904] SUBJECT_BUS // STANDBY FOR COGNITIVE VARIABLE EXPOSURE',
-];
-
 export function LandingScreen({
   soundEnabled,
   eveState,
@@ -53,9 +45,6 @@ export function LandingScreen({
   const rootRef = useRef<HTMLDivElement>(null);
   const [bootStep, setBootStep] = useState(0);
   const [bootReady, setBootReady] = useState(false);
-  const [feedPaused, setFeedPaused] = useState(false);
-  const [terminalLogs, setTerminalLogs] = useState<string[]>(INITIAL_LOGS);
-  const [commandInput, setCommandInput] = useState('');
 
   useEffect(() => {
     return animateLandingReveal(rootRef.current, reducedMotion);
@@ -80,60 +69,6 @@ export function LandingScreen({
       window.clearTimeout(t4);
     };
   }, [reducedMotion]);
-
-  useEffect(() => {
-    if (feedPaused) return;
-    const pulseMessages = [
-      'TELEMETRY // AMYGDALA BASELINE NOMINAL (0.04ms DRIFT)',
-      'E.V.E. // ADAPTIVE SCENARIO COMPILER READY',
-      'CHAMBER_04 // ACOUSTIC DAMPENING AT 98.4%',
-      'ARCHIVE_BUS // LOCAL & CLOUD VERIFICATION STANDBY',
-    ];
-    let idx = 0;
-    const interval = window.setInterval(() => {
-      const stamp = new Date().toISOString().slice(11, 23);
-      const msg = pulseMessages[idx % pulseMessages.length];
-      idx += 1;
-      setTerminalLogs((prev) => [...prev.slice(-7), `[${stamp}] ${msg}`]);
-    }, 4500);
-    return () => window.clearInterval(interval);
-  }, [feedPaused]);
-
-  const handleCommandSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const raw = commandInput.trim();
-    if (!raw) return;
-    const cmd = raw.toLowerCase();
-    const stamp = new Date().toISOString().slice(11, 23);
-
-    if (cmd === 'begin' || cmd === 'start' || cmd === 'init') {
-      onBeginExperiment();
-      return;
-    }
-    if (cmd === 'archive' || cmd === 'logs') {
-      onExploreArchive();
-      return;
-    }
-    if (cmd === 'clear') {
-      setTerminalLogs(INITIAL_LOGS);
-      setCommandInput('');
-      return;
-    }
-
-    let response = `[${stamp}] UNKNOWN DIRECTIVE "${raw}". TRY: help, scan-vitals, query-eve, begin, archive`;
-    if (cmd === 'help') {
-      response = `[${stamp}] AVAILABLE: scan-vitals | query-eve | ping-link | begin | archive | clear`;
-    } else if (cmd === 'scan-vitals') {
-      response = `[${stamp}] SUBJECT VITALS: PENDING CALIBRATION · BASELINE COHERENCE 99.8%`;
-    } else if (cmd === 'query-eve') {
-      response = `[${stamp}] E.V.E.: "Hesitation is itself data. Enter the chamber when ready."`;
-    } else if (cmd === 'ping-link') {
-      response = `[${stamp}] NEURAL LINK: 0.14ms RTT · CONTAINMENT VERIFIED`;
-    }
-
-    setTerminalLogs((prev) => [...prev.slice(-7), `> ${raw}`, response]);
-    setCommandInput('');
-  };
 
   return (
     <div
@@ -465,77 +400,13 @@ export function LandingScreen({
           </div>
         </section>
 
-        {/* Interactive Facility Terminal Drawer */}
-        <section
-          id="telemetry-bus"
-          data-gsap="metric-reveal"
-          className="glass-panel rounded-xl overflow-hidden"
-        >
-          <div className="px-4 py-2.5 bg-[#080A0D]/40 border-b border-[#54C8FF]/15 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-mono text-xs text-[#F2F4F5]">
-              <Terminal className="w-3.5 h-3.5 text-[#B5FF55]" />
-              <span>FACILITY_V9://DAEMON/SUBJECT_BUS.LOG</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setFeedPaused((p) => !p)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#080A0D]/45 border border-[#54C8FF]/20 font-mono text-[10px] uppercase text-[#C6CED6] hover:text-[#F2F4F5]"
-            >
-              {feedPaused ? (
-                <>
-                  <Play className="w-3 h-3 text-[#B5FF55]" />
-                  <span>Resume Feed</span>
-                </>
-              ) : (
-                <>
-                  <Pause className="w-3 h-3 text-[#54C8FF]" />
-                  <span>Pause Feed</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          <div className="p-4 bg-[#080A0D]/30 font-mono text-xs space-y-1.5 max-h-40 overflow-y-auto">
-            {terminalLogs.map((entry, i) => (
-              <div
-                key={`${i}-${entry.slice(0, 18)}`}
-                className={
-                  entry.startsWith('>')
-                    ? 'text-[#B5FF55]'
-                    : entry.includes('E.V.E.')
-                    ? 'text-[#54C8FF]'
-                    : 'text-[#C6CED6]'
-                }
-              >
-                {entry}
-              </div>
-            ))}
-          </div>
-
-          <form
-            onSubmit={handleCommandSubmit}
-            className="px-4 py-2.5 bg-[#080A0D]/40 border-t border-[#54C8FF]/15 flex items-center gap-2"
-          >
-            <span className="font-mono text-xs text-[#B5FF55] select-none">&gt;_</span>
-            <label htmlFor="landing-terminal-cmd" className="sr-only">
-              Facility terminal command
-            </label>
-            <input
-              id="landing-terminal-cmd"
-              type="text"
-              value={commandInput}
-              onChange={(e) => setCommandInput(e.target.value)}
-              placeholder="Enter directive (try: help, scan-vitals, query-eve, begin)..."
-              className="flex-1 bg-transparent text-xs font-mono text-[#F2F4F5] placeholder:text-[#89939D]/80 focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="px-3 py-1 rounded bg-[#151B22]/70 hover:bg-[#1E2731] border border-[#54C8FF]/25 font-mono text-[10px] uppercase text-[#F2F4F5] transition-colors"
-            >
-              Exec
-            </button>
-          </form>
-        </section>
+        {/* Interactive Kinetic Motion Signal Conduit (replaces static terminal text box) */}
+        <KineticSignalStrip
+          eveState={eveState}
+          reducedMotion={reducedMotion}
+          onBeginExperiment={onBeginExperiment}
+          onExploreArchive={onExploreArchive}
+        />
       </main>
 
       {/* Quiet Disclaimer Footer */}
