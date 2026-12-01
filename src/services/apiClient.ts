@@ -469,17 +469,34 @@ async function postJson<T>(
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string } & T;
+    const rawText = await res.text();
+    let parsedData: ({ error?: string; code?: string } & T) | null = null;
+    if (rawText.trim()) {
+      try {
+        parsedData = JSON.parse(rawText) as { error?: string; code?: string } & T;
+      } catch {
+        parsedData = null;
+      }
+    }
+
     if (!res.ok) {
       const retryAfterMs = parseRetryAfterMs(res.headers.get('Retry-After'));
-      throw new ApiError(data.error || `Request failed (${res.status})`, {
+      throw new ApiError(parsedData?.error || `Request failed (${res.status})`, {
         status: res.status,
-        code: data.code,
-        retryable: isRetryableHttpStatus(res.status, data.code),
+        code: parsedData?.code,
+        retryable: isRetryableHttpStatus(res.status, parsedData?.code),
         retryAfterMs,
       });
     }
-    return data;
+
+    if (!parsedData || typeof parsedData !== 'object') {
+      throw new ApiError('Received invalid response payload from E.V.E. server.', {
+        status: 502,
+        code: 'INVALID_RESPONSE',
+        retryable: true,
+      });
+    }
+    return parsedData;
   } catch (err) {
     if (err instanceof ApiError) {
       throw err;
@@ -522,12 +539,27 @@ export async function generateExperimentScenario(
 ): Promise<ExperimentScenario> {
   const queue = options?.queue ?? scenarioRetryQueue;
   return queue.enqueue(
-    ({ signal }) =>
-      postJson<ExperimentScenario>('/api/experiment/generate', params, {
+    async ({ signal }) => {
+      const data = await postJson<ExperimentScenario>('/api/experiment/generate', params, {
         signal,
         timeoutMs: options?.timeoutMs,
         fetchFn: options?.fetchFn,
-      }),
+      });
+      if (
+        !data ||
+        typeof data.experimentId !== 'string' ||
+        !data.experimentId ||
+        !Array.isArray(data.choices) ||
+        data.choices.length < 2
+      ) {
+        throw new ApiError('E.V.E. returned an incomplete scenario structure.', {
+          status: 502,
+          code: 'INVALID_SCENARIO',
+          retryable: true,
+        });
+      }
+      return data;
+    },
     {
       label: `generate:${params.secretId || params.category}`,
       maxRetries: options?.maxRetries,
@@ -544,7 +576,10 @@ export async function generateStage2Twist(params: {
   initialChoiceLabel: string;
   reasoning: string;
 }): Promise<Stage2Twist> {
-  return postJson<Stage2Twist>('/api/experiment/stage2', params);
+  return scenarioRetryQueue.enqueue(
+    ({ signal }) => postJson<Stage2Twist>('/api/experiment/stage2', params, { signal }),
+    { label: 'stage2', maxRetries: 2, baseDelayMs: 500, maxDelayMs: 4000 },
+  );
 }
 
 export async function generateConsequences(params: {
@@ -556,7 +591,10 @@ export async function generateConsequences(params: {
   reasoning: string;
   confidence: number;
 }): Promise<ConsequencePayload> {
-  return postJson<ConsequencePayload>('/api/experiment/consequence', params);
+  return scenarioRetryQueue.enqueue(
+    ({ signal }) => postJson<ConsequencePayload>('/api/experiment/consequence', params, { signal }),
+    { label: 'consequence', maxRetries: 2, baseDelayMs: 500, maxDelayMs: 4000 },
+  );
 }
 
 export async function sendInterrogationTurn(params: {
@@ -566,7 +604,13 @@ export async function sendInterrogationTurn(params: {
   transcript: InterrogationMessage[];
   userMessage: string;
 }): Promise<{ reply: string; readyForReport: boolean }> {
-  return postJson<{ reply: string; readyForReport: boolean }>('/api/experiment/interrogate', params);
+  return scenarioRetryQueue.enqueue(
+    ({ signal }) =>
+      postJson<{ reply: string; readyForReport: boolean }>('/api/experiment/interrogate', params, {
+        signal,
+      }),
+    { label: 'interrogate', maxRetries: 2, baseDelayMs: 500, maxDelayMs: 4000 },
+  );
 }
 
 export async function generateFinalAnalysis(params: {
@@ -578,5 +622,8 @@ export async function generateFinalAnalysis(params: {
   consequences: ConsequencePayload;
   interrogation: InterrogationMessage[];
 }): Promise<AnalysisReport> {
-  return postJson<AnalysisReport>('/api/experiment/analyze', params);
+  return scenarioRetryQueue.enqueue(
+    ({ signal }) => postJson<AnalysisReport>('/api/experiment/analyze', params, { signal }),
+    { label: 'analyze', maxRetries: 2, baseDelayMs: 500, maxDelayMs: 4000 },
+  );
 }

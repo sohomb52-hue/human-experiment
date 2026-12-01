@@ -225,3 +225,35 @@ test('generateExperimentScenario rejects after exhausting maxRetries', async () 
   assert.equal(calls, 3); // 1 initial + 2 retries
   assert.equal(queue.getSnapshot().pending, 0);
 });
+
+test('generateExperimentScenario retries malformed or incomplete 200 OK payloads', async () => {
+  const queue = new RetryQueue({ concurrency: 1, defaultBaseDelayMs: 10, defaultMaxDelayMs: 50 });
+  let calls = 0;
+  const expected = makeScenario('Valid After Retry');
+
+  const malformedThenValidFetch: typeof fetch = async () => {
+    calls += 1;
+    if (calls === 1) {
+      return new Response('<html>gateway</html>', { status: 200 });
+    }
+    if (calls === 2) {
+      return new Response(JSON.stringify({ title: 'Missing experimentId' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return new Response(JSON.stringify(expected), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+
+  const result = await generateExperimentScenario(
+    { category: 'MORALITY', intensity: 'standard', subjectId: 'SUBJ-7', historySummary: [] },
+    { queue, fetchFn: malformedThenValidFetch, maxRetries: 3, baseDelayMs: 10, maxDelayMs: 50 },
+  );
+
+  assert.equal(calls, 3);
+  assert.equal(result.experimentId, 'exp-test-1');
+  assert.equal(result.title, 'Valid After Retry');
+});

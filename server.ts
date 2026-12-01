@@ -102,10 +102,10 @@ async function callStructuredGemini(
               responseSchema: params.responseSchema,
             },
           }),
-          14000,
+          12000,
           FALLBACK_MODEL,
         ),
-      0,
+      1,
     );
 
   if (Date.now() < primaryCooldownUntil) {
@@ -124,7 +124,7 @@ async function callStructuredGemini(
           responseSchema: params.responseSchema,
         },
       }),
-      20000,
+      16000,
       MODEL_NAME,
     );
   } catch (primaryErr) {
@@ -132,7 +132,6 @@ async function callStructuredGemini(
       throw primaryErr;
     }
     primaryCooldownUntil = Date.now() + 60_000;
-    console.warn(`Primary model ${MODEL_NAME} failed/timed out; falling back to ${FALLBACK_MODEL} for 1m`);
     return await callFallback();
   }
 }
@@ -304,6 +303,14 @@ Requirements:
       sourceMode: 'ai',
     });
   } catch (err) {
+    if (isTransientError(err)) {
+      res.setHeader('Retry-After', '1');
+      res.status(503).json({
+        error: formatGeminiError(err, 'E.V.E. is temporarily at capacity. Retrying...'),
+        code: 'UPSTREAM_BUSY',
+      });
+      return;
+    }
     console.error('Error generating experiment:', err);
     res.status(502).json({
       error: formatGeminiError(err, 'Failed to generate experiment.'),
@@ -401,6 +408,14 @@ Provide:
           : [],
     });
   } catch (err) {
+    if (isTransientError(err)) {
+      res.setHeader('Retry-After', '1');
+      res.status(503).json({
+        error: formatGeminiError(err, 'E.V.E. is temporarily at capacity. Retrying...'),
+        code: 'UPSTREAM_BUSY',
+      });
+      return;
+    }
     console.error('Error generating Stage 2 twist:', err);
     res.status(502).json({
       error: formatGeminiError(err, 'Failed to generate new information stage.'),
@@ -472,6 +487,14 @@ Requirements:
       eveOpeningChallenge: clampString(parsed.eveOpeningChallenge, 800),
     });
   } catch (err) {
+    if (isTransientError(err)) {
+      res.setHeader('Retry-After', '1');
+      res.status(503).json({
+        error: formatGeminiError(err, 'E.V.E. is temporarily at capacity. Retrying...'),
+        code: 'UPSTREAM_BUSY',
+      });
+      return;
+    }
     console.error('Error generating consequence:', err);
     res.status(502).json({
       error: formatGeminiError(err, 'Failed to compute consequences.'),
@@ -536,6 +559,14 @@ Respond as E.V.E. in 2-4 crisp sentences:
       readyForReport: Boolean(parsed.readyForReport),
     });
   } catch (err) {
+    if (isTransientError(err)) {
+      res.setHeader('Retry-After', '1');
+      res.status(503).json({
+        error: formatGeminiError(err, 'E.V.E. is temporarily at capacity. Retrying...'),
+        code: 'UPSTREAM_BUSY',
+      });
+      return;
+    }
     console.error('Error in E.V.E. interrogation:', err);
     res.status(502).json({
       error: formatGeminiError(err, 'E.V.E. interrogation failed.'),
@@ -657,6 +688,14 @@ Strict guidelines:
         'Reflective entertainment only: E.V.E. analyzes choices within fictional scenarios and does not provide psychological or medical diagnoses.',
     });
   } catch (err) {
+    if (isTransientError(err)) {
+      res.setHeader('Retry-After', '1');
+      res.status(503).json({
+        error: formatGeminiError(err, 'E.V.E. is temporarily at capacity. Retrying...'),
+        code: 'UPSTREAM_BUSY',
+      });
+      return;
+    }
     console.error('Error generating analysis report:', err);
     res.status(502).json({
       error: formatGeminiError(err, 'Failed to generate decision analysis.'),

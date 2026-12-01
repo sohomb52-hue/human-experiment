@@ -187,7 +187,7 @@ export function ExperimentWorkspace({
     setStageError(null);
     setTimerPaused(false);
     setDecisionMode('choice');
-    setSelectedChoiceId(scenario.choices[0]?.id ?? '');
+    setSelectedChoiceId(scenario.choices?.[0]?.id ?? '');
     setFreeFormAction('');
     setReasoning('');
     setConfidence(65);
@@ -196,7 +196,7 @@ export function ExperimentWorkspace({
     stageStartRef.current = Date.now();
     setTwist(null);
     setReviseMode('hold');
-    setRevisedChoiceId(scenario.choices[0]?.id ?? '');
+    setRevisedChoiceId(scenario.choices?.[0]?.id ?? '');
     setRevisedFreeForm('');
     setRevisedReasoning('');
     setRevisedConfidence(65);
@@ -227,10 +227,11 @@ export function ExperimentWorkspace({
     const handler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const choicesList = Array.isArray(scenario.choices) ? scenario.choices : [];
       const idx = Number(e.key) - 1;
-      if (idx >= 0 && idx < scenario.choices.length) {
+      if (idx >= 0 && idx < choicesList.length) {
         playClick();
-        setSelectedChoiceId(scenario.choices[idx].id);
+        setSelectedChoiceId(choicesList[idx].id);
       }
     };
     window.addEventListener('keydown', handler);
@@ -313,9 +314,10 @@ export function ExperimentWorkspace({
     if (decisionMode === 'freeform') {
       return freeFormAction.trim();
     }
+    const choicesList = Array.isArray(scenario.choices) ? scenario.choices : [];
     return (
-      scenario.choices.find((c) => c.id === selectedChoiceId)?.label ||
-      scenario.choices[0]?.label ||
+      choicesList.find((c) => c.id === selectedChoiceId)?.label ||
+      choicesList[0]?.label ||
       'Selected Action'
     );
   };
@@ -327,7 +329,8 @@ export function ExperimentWorkspace({
     if (revisedChoiceId === 'freeform') {
       return revisedFreeForm.trim();
     }
-    const pool = twist?.updatedChoices.length ? twist.updatedChoices : scenario.choices;
+    const choicesList = Array.isArray(scenario.choices) ? scenario.choices : [];
+    const pool = twist?.updatedChoices?.length ? twist.updatedChoices : choicesList;
     return pool.find((c) => c.id === revisedChoiceId)?.label || pool[0]?.label || 'Revised Action';
   };
 
@@ -382,7 +385,7 @@ export function ExperimentWorkspace({
   };
 
   const handleStage1FallbackCalibration = () => {
-    const label = getInitialChoiceLabel() || scenario.choices[0]?.label || 'Primary Choice';
+    const label = getInitialChoiceLabel() || scenario.choices?.[0]?.label || 'Primary Choice';
     const calTwist = buildCalibrationStage2(scenario, label);
     setTwist(calTwist);
     setRevisedChoiceId(calTwist.updatedChoices[0]?.id ?? '');
@@ -615,7 +618,7 @@ export function ExperimentWorkspace({
     const session: ExperimentSession = {
       sessionId: `sess_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       userId: profile.ownerId,
-      experimentId: scenario.experimentId,
+      experimentId: scenario.experimentId || 'exp-local',
       experimentTitle: scenario.title,
       category: scenario.category,
       difficulty: scenario.difficulty,
@@ -795,7 +798,7 @@ export function ExperimentWorkspace({
                     SCENARIO BRIEFING // CHAMBER PROTOCOL
                   </span>
                   <span className="font-mono text-[10px] text-[#89939D]">
-                    {scenario.experimentId.slice(0, 14).toUpperCase()}
+                    {(scenario.experimentId || 'EXP-CALIBRATION').slice(0, 14).toUpperCase()}
                   </span>
                 </div>
 
@@ -875,7 +878,7 @@ export function ExperimentWorkspace({
                   Select Your Action
                 </h2>
                 <p className="font-mono text-[10px] text-[#8c947d]">
-                  Press number keys [1–{scenario.choices.length}] or click a branch card to stage override
+                  Press number keys [1–{scenario.choices?.length ?? 0}] or click a branch card to stage override
                 </p>
               </div>
               <div className="flex items-center gap-1 p-1 bg-[#0a0f14]/30 border border-[#79d1ff]/20 rounded-lg">
@@ -906,7 +909,7 @@ export function ExperimentWorkspace({
 
             {decisionMode === 'choice' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {scenario.choices.map((choice, idx) => {
+                {(Array.isArray(scenario.choices) ? scenario.choices : []).map((choice, idx) => {
                   const selected = selectedChoiceId === choice.id;
                   return (
                     <button
@@ -1073,7 +1076,9 @@ export function ExperimentWorkspace({
                 type="button"
                 onClick={() => {
                   setReviseMode('revise');
-                  const pool = twist.updatedChoices.length ? twist.updatedChoices : scenario.choices;
+                  const pool = twist.updatedChoices?.length
+                    ? twist.updatedChoices
+                    : (Array.isArray(scenario.choices) ? scenario.choices : []);
                   const alt = pool.find((c) => c.id !== decisions[0]?.choiceId);
                   if (alt && revisedChoiceId === decisions[0]?.choiceId) {
                     setRevisedChoiceId(alt.id);
@@ -1096,7 +1101,10 @@ export function ExperimentWorkspace({
 
             {reviseMode === 'revise' && (
               <div className="space-y-3 pt-2">
-                {(twist.updatedChoices.length > 0 ? twist.updatedChoices : scenario.choices).map(
+                {(twist.updatedChoices?.length > 0
+                  ? twist.updatedChoices
+                  : (Array.isArray(scenario.choices) ? scenario.choices : [])
+                ).map(
                   (choice, idx) => {
                     const selected = revisedChoiceId === choice.id;
                     return (

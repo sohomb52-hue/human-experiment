@@ -178,17 +178,19 @@ export async function saveExperimentTemplateToCloud(
   uid: string,
   scenario: ExperimentScenario,
 ): Promise<void> {
-  const safeId = scenario.experimentId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  const safeId = (scenario.experimentId || `exp_${Date.now()}`)
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 128);
   const path = `experiments/${safeId}`;
   try {
     await setDoc(doc(db, 'experiments', safeId), {
       experimentId: safeId,
-      title: scenario.title.slice(0, 180),
+      title: (scenario.title || 'Untitled Experiment').slice(0, 180),
       category: scenario.category,
       difficulty: scenario.difficulty,
-      scenario: scenario.scenario.slice(0, 4000),
-      objective: scenario.objective.slice(0, 1000),
-      choices: scenario.choices.slice(0, 4),
+      scenario: (scenario.scenario || '').slice(0, 4000),
+      objective: (scenario.objective || '').slice(0, 1000),
+      choices: (Array.isArray(scenario.choices) ? scenario.choices : []).slice(0, 4),
       createdBy: uid,
       createdAt: serverTimestamp(),
     });
@@ -236,8 +238,12 @@ export async function saveCompletedSessionToCloud(
   uid: string,
   session: ExperimentSession,
 ): Promise<void> {
-  const safeId = session.sessionId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
-  const safeExpId = session.experimentId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  const safeId = (session.sessionId || `sess_${Date.now()}`)
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 128);
+  const safeExpId = (session.experimentId || 'exp_local')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 128);
   const path = `sessions/${safeId}`;
   try {
     await setDoc(doc(db, 'sessions', safeId), {
