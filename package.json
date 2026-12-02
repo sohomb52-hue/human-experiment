@@ -4,12 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
+    "dev": "node server.mjs",
     "build": "vite build",
-    "start": "node server.ts",
+    "start": "node server.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "eslint src api server server.mjs vite.config.js scripts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
