@@ -497,9 +497,167 @@ class LabAudioEngine {
       osc.stop(now + i * 0.09 + 0.38);
     });
   }
+  playPaperRustle() {
+    const audio = this.getSfxDestination();
+    if (!audio) return;
+    const { ctx, destination } = audio;
+    const now = ctx.currentTime;
+    const dur = 0.22;
+    const frameCount = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, frameCount, ctx.sampleRate);
+    const channel = buffer.getChannelData(0);
+    for (let i = 0; i < frameCount; i += 1) {
+      const env = Math.sin((i / frameCount) * Math.PI);
+      channel[i] = (Math.random() * 2 - 1) * env * 0.5;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(2400, now + dur);
+    filter.Q.value = 1.6;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.05, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(destination);
+    noise.start(now);
+    noise.stop(now + dur + 0.02);
+  }
+  playFileStamp() {
+    const audio = this.getSfxDestination();
+    if (!audio) return;
+    const { ctx, destination } = audio;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.14);
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(destination);
+    osc.start(now);
+    osc.stop(now + 0.18);
+    this.playPaperRustle();
+  }
+  playMonitorPowerOn() {
+    const audio = this.getSfxDestination();
+    if (!audio) return;
+    const { ctx, destination } = audio;
+    const now = ctx.currentTime;
+    const hum = ctx.createOscillator();
+    const humGain = ctx.createGain();
+    hum.type = "sine";
+    hum.frequency.setValueAtTime(68, now);
+    hum.frequency.linearRampToValueAtTime(112, now + 0.35);
+    humGain.gain.setValueAtTime(0.001, now);
+    humGain.gain.linearRampToValueAtTime(0.045, now + 0.06);
+    humGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    hum.connect(humGain);
+    humGain.connect(destination);
+    hum.start(now);
+    hum.stop(now + 0.58);
+
+    const chirp = ctx.createOscillator();
+    const chirpGain = ctx.createGain();
+    chirp.type = "sine";
+    chirp.frequency.setValueAtTime(1750, now);
+    chirp.frequency.exponentialRampToValueAtTime(920, now + 0.12);
+    chirpGain.gain.setValueAtTime(0.018, now);
+    chirpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    chirp.connect(chirpGain);
+    chirpGain.connect(destination);
+    chirp.start(now);
+    chirp.stop(now + 0.15);
+  }
+  playInterferenceGlitch() {
+    const audio = this.getSfxDestination();
+    if (!audio) return;
+    const { ctx, destination } = audio;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const mod = ctx.createOscillator();
+    const modGain = ctx.createGain();
+    const outGain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.linearRampToValueAtTime(180, now + 0.18);
+    mod.type = "square";
+    mod.frequency.setValueAtTime(48, now);
+    modGain.gain.value = 140;
+    mod.connect(modGain);
+    modGain.connect(osc.frequency);
+    outGain.gain.setValueAtTime(0.024, now);
+    outGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(outGain);
+    outGain.connect(destination);
+    mod.start(now);
+    osc.start(now);
+    mod.stop(now + 0.24);
+    osc.stop(now + 0.24);
+  }
+  playCinematicImpact() {
+    const audio = this.getSfxDestination();
+    if (!audio) return;
+    const { ctx, destination } = audio;
+    const now = ctx.currentTime;
+    const sub = ctx.createOscillator();
+    const gain = ctx.createGain();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(96, now);
+    sub.frequency.exponentialRampToValueAtTime(36, now + 0.65);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.095, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+    sub.connect(gain);
+    gain.connect(destination);
+    sub.start(now);
+    sub.stop(now + 0.75);
+  }
+  speakComicLine(text, onFinished) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance !== "function") {
+      return false;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new window.SpeechSynthesisUtterance(text);
+      utterance.rate = 0.94;
+      utterance.pitch = 0.88;
+      utterance.volume = 0.82;
+      this.setDialogueDucked(true);
+      utterance.onend = () => {
+        this.setDialogueDucked(false);
+        if (typeof onFinished === "function") onFinished();
+      };
+      utterance.onerror = () => {
+        this.setDialogueDucked(false);
+        if (typeof onFinished === "function") onFinished();
+      };
+      window.speechSynthesis.speak(utterance);
+      return true;
+    } catch {
+      this.setDialogueDucked(false);
+      return false;
+    }
+  }
+  stopComicSpeech() {
+    this.setDialogueDucked(false);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+      }
+    }
+  }
   // ---- Proper cleanup when leaving the app ----
   dispose() {
     this.disposed = true;
+    this.stopComicSpeech();
     this.removeUnlockListeners();
     if (typeof window !== "undefined") {
       if (this.voicePulseTimer !== null) {

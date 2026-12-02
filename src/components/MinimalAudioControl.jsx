@@ -41,7 +41,8 @@ function MinimalAudioControl({
   const musicActive = prefs.musicEnabled && prefs.musicVolume > 0;
   const volumePercent = Math.round(prefs.musicVolume * 100);
   const track = SOUNDTRACK_TRACKS[stage];
-  const borderClass = variant === "landing" ? "border-[#1E2731] bg-[#10151A]/80 rounded-lg" : "border-[#54C8FF]/20 bg-[#10151A]/75 rounded";
+  const borderClass = variant === "landing" || variant === "theater" ? "border-[#1E2731] bg-[#10151A]/80 rounded-lg" : "border-[#54C8FF]/20 bg-[#10151A]/75 rounded";
+  const labelVisibilityClass = variant === "shell" || variant === "theater" ? "hidden sm:inline" : "inline";
   return <div ref={containerRef} className="relative inline-flex items-center shrink-0">
       <div
     className={`inline-flex items-center border text-xs font-mono text-[#C6CED6] overflow-hidden ${borderClass}`}
@@ -54,13 +55,13 @@ function MinimalAudioControl({
   >
           {musicActive ? <>
               <Volume2 className="w-3.5 h-3.5 text-[#B5FF55] shrink-0" />
-              <span className={variant === "shell" ? "hidden sm:inline" : "inline"}>
-                {variant === "landing" ? "Music On" : "MUSIC ON"}
+              <span className={labelVisibilityClass}>
+                {variant === "shell" ? "MUSIC ON" : "Music On"}
               </span>
             </> : <>
               <VolumeX className="w-3.5 h-3.5 text-[#89939D] shrink-0" />
-              <span className={variant === "shell" ? "hidden sm:inline" : "inline"}>
-                {variant === "landing" ? "Music Off" : "MUSIC OFF"}
+              <span className={labelVisibilityClass}>
+                {variant === "shell" ? "MUSIC OFF" : "Music Off"}
               </span>
             </>}
         </button>

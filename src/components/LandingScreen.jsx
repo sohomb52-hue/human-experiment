@@ -1,17 +1,20 @@
 import {
   Archive,
   ArrowRight,
+  BookOpen,
   Compass,
   FileText,
   Scale
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { animateLandingReveal } from "../animations/facilityTimelines.js";
 import styles from "../styles/facility.module.css";
 import { KineticSignalStrip } from "../visualizers/KineticSignalStrip.jsx";
 import { DynamicChamberHero } from "./DynamicChamberHero.jsx";
 import { MinimalAudioControl } from "./MinimalAudioControl.jsx";
+import { SubjectZeroComic } from "./SubjectZeroComic.jsx";
+const COMIC_SEEN_STORAGE_KEY = "the_human_experiment_comic_seen_v1";
 const CHAMBER_IMAGE_PATH = "/assets/aistudio/3fc8edca5e4b390573e6387e611a8cb8_ff47393f.jpg";
 const PROTOCOL_STEPS = [
   {
@@ -46,9 +49,42 @@ function LandingScreen({
   completedCount
 }) {
   const rootRef = useRef(null);
+  const [showComicIntro, setShowComicIntro] = useState(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("skipComic") === "1") return false;
+      if (params.get("comic") === "1") return true;
+      return window.sessionStorage.getItem(COMIC_SEEN_STORAGE_KEY) !== "1";
+    } catch {
+      return true;
+    }
+  });
+  const dismissComicIntro = () => {
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.setItem(COMIC_SEEN_STORAGE_KEY, "1");
+      } catch {
+      }
+    }
+    setShowComicIntro(false);
+  };
   useEffect(() => {
+    if (showComicIntro) return undefined;
     return animateLandingReveal(rootRef.current, reducedMotion);
-  }, [reducedMotion]);
+  }, [reducedMotion, showComicIntro]);
+  if (showComicIntro) {
+    return <SubjectZeroComic
+      soundEnabled={soundEnabled}
+      reducedMotion={reducedMotion}
+      onToggleSound={onToggleSound}
+      onSkipToObservationRoom={dismissComicIntro}
+      onEnterExperiment={() => {
+        dismissComicIntro();
+        onBeginExperiment();
+      }}
+    />;
+  }
   return <div
     ref={rootRef}
     className="relative min-h-screen bg-transparent text-[#F2F4F5] flex flex-col justify-between overflow-x-hidden"
@@ -195,6 +231,17 @@ function LandingScreen({
                 <Archive className="w-4 h-4 text-[#54C8FF]" />
                 <span>Explore Archive ({completedCount})</span>
               </motion.button>
+            </div>
+
+            <div>
+              <button
+    type="button"
+    onClick={() => setShowComicIntro(true)}
+    className="inline-flex items-center gap-2 font-mono text-xs text-[#54C8FF] hover:text-[#B5FF55] transition-colors"
+  >
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span>Replay Chapter 01: Subject Zero Dossier</span>
+              </button>
             </div>
 
             {
