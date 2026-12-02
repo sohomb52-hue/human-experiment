@@ -488,7 +488,11 @@ async function postJson<T>(
 
     if (!res.ok) {
       const retryAfterMs = parseRetryAfterMs(res.headers.get('Retry-After'));
-      throw new ApiError(parsedData?.error || `Request failed (${res.status})`, {
+      const fallbackError =
+        res.status === 404
+          ? `API endpoint ${url} returned 404 Not Found. Verify backend /api routes are deployed.`
+          : `Request to ${url} failed (${res.status})`;
+      throw new ApiError(parsedData?.error || fallbackError, {
         status: res.status,
         code: parsedData?.code,
         retryable: isRetryableHttpStatus(res.status, parsedData?.code),

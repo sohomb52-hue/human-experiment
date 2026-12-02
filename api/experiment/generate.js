@@ -1,5 +1,5 @@
-import { runGenerateExperiment } from '../../server/eveService.ts';
-import { createJsonEndpointHandler } from '../../server/vercelAdapter.ts';
+import { runGenerateExperiment } from '../../server/eveService.mjs';
+import { createJsonEndpointHandler } from '../../server/vercelAdapter.mjs';
 
 export default createJsonEndpointHandler({
   method: 'POST',

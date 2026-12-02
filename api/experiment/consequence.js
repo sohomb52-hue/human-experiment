@@ -1,5 +1,5 @@
-import { runGenerateConsequence } from '../../server/eveService.ts';
-import { createJsonEndpointHandler } from '../../server/vercelAdapter.ts';
+import { runGenerateConsequence } from '../../server/eveService.mjs';
+import { createJsonEndpointHandler } from '../../server/vercelAdapter.mjs';
 
 export default createJsonEndpointHandler({
   method: 'POST',

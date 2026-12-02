@@ -2,6 +2,7 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 
 export const DEFAULT_PRIMARY_MODEL = 'gemini-4-hydrogen';
 export const DEFAULT_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+export const DEFAULT_PUBLIC_FALLBACK_MODEL = 'gemini-2.5-flash';
 
 export const ALLOWED_CATEGORIES = new Set([
   'MORALITY',
@@ -20,32 +21,17 @@ Tone and principles:
 - Distinguish clearly between: (a) actual actions, (b) stated motivations, (c) your interpretations, and (d) uncertainties in those interpretations.
 - Never present speculative interpretations as objective psychological or clinical facts. Never give medical or psychological diagnoses.`;
 
-export interface GeminiClientLike {
-  models: {
-    generateContent: (params: {
-      model: string;
-      contents: string;
-      config?: Record<string, unknown>;
-    }) => Promise<{ text?: string }>;
-  };
-}
-
 export class ValidationError extends Error {
-  readonly status = 400;
-  readonly code = 'VALIDATION_ERROR';
-
-  constructor(message: string) {
+  constructor(message) {
     super(message);
     this.name = 'ValidationError';
+    this.status = 400;
+    this.code = 'VALIDATION_ERROR';
   }
 }
 
 export class ServiceHttpError extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly retryAfter?: string;
-
-  constructor(message: string, status: number, code: string, retryAfter?: string) {
+  constructor(message, status, code, retryAfter) {
     super(message);
     this.name = 'ServiceHttpError';
     this.status = status;
@@ -54,20 +40,34 @@ export class ServiceHttpError extends Error {
   }
 }
 
-export function getConfiguredModels(): { primaryModel: string; fallbackModel: string } {
+function readCleanEnvKey() {
+  const candidates = [process.env.GEMINI_API_KEY, process.env.GOOGLE_API_KEY];
+  for (const raw of candidates) {
+    if (typeof raw !== 'string') continue;
+    const cleaned = raw.trim().replace(/^['"]+|['"]+$/g, '').trim();
+    if (cleaned && cleaned !== 'MY_GEMINI_API_KEY') {
+      return cleaned;
+    }
+  }
+  return '';
+}
+
+export function getConfiguredModels() {
   const primaryModel = process.env.GEMINI_MODEL?.trim() || DEFAULT_PRIMARY_MODEL;
   const fallbackModel = process.env.GEMINI_FALLBACK_MODEL?.trim() || DEFAULT_FALLBACK_MODEL;
-  return { primaryModel, fallbackModel };
+  const candidates = Array.from(
+    new Set([primaryModel, fallbackModel, DEFAULT_PUBLIC_FALLBACK_MODEL].filter(Boolean)),
+  );
+  return { primaryModel, fallbackModel, candidates };
 }
 
-export function isGeminiApiKeyConfigured(): boolean {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  return Boolean(apiKey && apiKey !== 'MY_GEMINI_API_KEY');
+export function isGeminiApiKeyConfigured() {
+  return Boolean(readCleanEnvKey());
 }
 
-export function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+export function getGeminiClient() {
+  const apiKey = readCleanEnvKey();
+  if (!apiKey) {
     return null;
   }
   return new GoogleGenAI({
@@ -80,42 +80,41 @@ export function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
+let cachedWorkingModel = null;
+let primaryCooldownUntil = 0;
+
+export function resetPrimaryCooldownForTests() {
+  primaryCooldownUntil = 0;
+  cachedWorkingModel = null;
+}
+
 export function getHealthPayload() {
   const { primaryModel } = getConfiguredModels();
   return {
     ok: true,
     aiConfigured: isGeminiApiKeyConfigured(),
-    model: primaryModel,
+    model: cachedWorkingModel || primaryModel,
   };
 }
 
-function getErrorStatusAndCode(err: unknown): { status?: number; code?: string; message: string } {
+function getErrorStatusAndCode(err) {
   if (!err || typeof err !== 'object') {
     return { message: String(err ?? '') };
   }
-  const obj = err as {
-    status?: number;
-    code?: string | number;
-    message?: string;
-    error?: { code?: number; status?: string; message?: string };
-  };
-  let message = typeof obj.message === 'string' ? obj.message : String(err);
-  let status = typeof obj.status === 'number' ? obj.status : undefined;
-  let code = typeof obj.code === 'string' ? obj.code : undefined;
+  let message = typeof err.message === 'string' ? err.message : String(err);
+  let status = typeof err.status === 'number' ? err.status : undefined;
+  let code = typeof err.code === 'string' ? err.code : undefined;
 
-  if (obj.error) {
-    if (typeof obj.error.code === 'number' && !status) status = obj.error.code;
-    if (typeof obj.error.status === 'string' && !code) code = obj.error.status;
-    if (typeof obj.error.message === 'string') message = obj.error.message;
+  if (err.error && typeof err.error === 'object') {
+    if (typeof err.error.code === 'number' && !status) status = err.error.code;
+    if (typeof err.error.status === 'string' && !code) code = err.error.status;
+    if (typeof err.error.message === 'string') message = err.error.message;
   }
 
-  // @google/genai sometimes stringifies JSON error payloads inside Error.message
   const trimmed = message.trim();
   if (trimmed.startsWith('{')) {
     try {
-      const parsed = JSON.parse(trimmed) as {
-        error?: { code?: number; status?: string; message?: string };
-      };
+      const parsed = JSON.parse(trimmed);
       if (parsed?.error) {
         if (typeof parsed.error.code === 'number' && !status) status = parsed.error.code;
         if (typeof parsed.error.status === 'string' && !code) code = parsed.error.status;
@@ -129,7 +128,7 @@ function getErrorStatusAndCode(err: unknown): { status?: number; code?: string; 
   return { status, code, message };
 }
 
-export function isInvalidKeyError(err: unknown): boolean {
+export function isInvalidKeyError(err) {
   const { status, code, message } = getErrorStatusAndCode(err);
   const upper = `${code ?? ''} ${message}`.toUpperCase();
   return (
@@ -143,7 +142,7 @@ export function isInvalidKeyError(err: unknown): boolean {
   );
 }
 
-export function isModelNotFoundError(err: unknown): boolean {
+export function isModelNotFoundError(err) {
   const { status, code, message } = getErrorStatusAndCode(err);
   const upper = `${code ?? ''} ${message}`.toUpperCase();
   return (
@@ -151,11 +150,12 @@ export function isModelNotFoundError(err: unknown): boolean {
     upper.includes('NOT_FOUND') ||
     upper.includes('MODEL NOT FOUND') ||
     upper.includes('IS NOT FOUND FOR API VERSION') ||
-    upper.includes('NOT SUPPORTED FOR GENERATECONTENT')
+    upper.includes('NOT SUPPORTED FOR GENERATECONTENT') ||
+    (status === 400 && upper.includes('MODEL'))
   );
 }
 
-export function isTransientError(err: unknown): boolean {
+export function isTransientError(err) {
   if (isInvalidKeyError(err)) return false;
   const { status, code, message } = getErrorStatusAndCode(err);
   const upper = `${code ?? ''} ${message}`.toUpperCase();
@@ -175,10 +175,7 @@ export function isTransientError(err: unknown): boolean {
   );
 }
 
-export function toHttpErrorPayload(
-  err: unknown,
-  fallbackMessage: string,
-): { status: number; body: { error: string; code: string }; retryAfter?: string } {
+export function toHttpErrorPayload(err, fallbackMessage) {
   if (err instanceof ValidationError) {
     return {
       status: err.status,
@@ -259,9 +256,9 @@ export function toHttpErrorPayload(
   };
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeoutPromise = new Promise((_resolve, reject) => {
     timer = setTimeout(() => {
       reject(new Error(`TIMEOUT: ${label} exceeded ${ms}ms`));
     }, ms);
@@ -269,29 +266,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
 }
 
-async function withRetry<T>(fn: () => Promise<T>, maxRetries = 1): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      return await fn();
-    } catch (err) {
-      lastError = err;
-      if (!isTransientError(err) || attempt === maxRetries) {
-        throw err;
-      }
-      const delayMs = 300 * Math.pow(2, attempt);
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-    }
-  }
-  throw lastError;
-}
-
-function buildModelConfig(
-  modelName: string,
-  responseSchema: Record<string, unknown>,
-  thinkingLevel: ThinkingLevel,
-): Record<string, unknown> {
-  const config: Record<string, unknown> = {
+function buildModelConfig(modelName, responseSchema, thinkingLevel) {
+  const config = {
     systemInstruction: EVE_SYSTEM_PERSONA,
     responseMimeType: 'application/json',
     responseSchema,
@@ -307,73 +283,57 @@ function buildModelConfig(
   return config;
 }
 
-let primaryCooldownUntil = 0;
+async function callStructuredGemini(ai, params) {
+  const { primaryModel, candidates } = getConfiguredModels();
+  const orderedCandidates =
+    cachedWorkingModel && candidates.includes(cachedWorkingModel)
+      ? [cachedWorkingModel, ...candidates.filter((m) => m !== cachedWorkingModel)]
+      : Date.now() < primaryCooldownUntil && candidates.length > 1
+      ? [...candidates.filter((m) => m !== primaryModel), primaryModel]
+      : candidates;
 
-export function resetPrimaryCooldownForTests(): void {
-  primaryCooldownUntil = 0;
+  let lastErr;
+  for (let i = 0; i < orderedCandidates.length; i++) {
+    const model = orderedCandidates[i];
+    const isLast = i === orderedCandidates.length - 1;
+    const timeoutMs = orderedCandidates.length > 1 && !isLast ? 11500 : 14000;
+    const thinkingLevel =
+      model === primaryModel
+        ? params.thinkingLevel ?? ThinkingLevel.LOW
+        : ThinkingLevel.MINIMAL;
+
+    try {
+      const result = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: params.contents,
+          config: buildModelConfig(model, params.responseSchema, thinkingLevel),
+        }),
+        timeoutMs,
+        model,
+      );
+      if (model !== primaryModel) {
+        cachedWorkingModel = model;
+      }
+      return result;
+    } catch (err) {
+      lastErr = err;
+      if (isInvalidKeyError(err) || isLast) {
+        throw err;
+      }
+      if (isModelNotFoundError(err) || isTransientError(err)) {
+        if (model === primaryModel) {
+          primaryCooldownUntil = Date.now() + 60_000;
+        }
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
 }
 
-async function callStructuredGemini(
-  ai: GeminiClientLike,
-  params: {
-    contents: string;
-    responseSchema: Record<string, unknown>;
-    thinkingLevel?: ThinkingLevel;
-  },
-) {
-  const { primaryModel, fallbackModel } = getConfiguredModels();
-  const canFallback = fallbackModel && fallbackModel !== primaryModel;
-
-  const callFallback = () =>
-    withRetry(
-      () =>
-        withTimeout(
-          ai.models.generateContent({
-            model: fallbackModel,
-            contents: params.contents,
-            config: buildModelConfig(
-              fallbackModel,
-              params.responseSchema,
-              ThinkingLevel.MINIMAL,
-            ),
-          }),
-          10500,
-          fallbackModel,
-        ),
-      1,
-    );
-
-  if (canFallback && Date.now() < primaryCooldownUntil) {
-    return await callFallback();
-  }
-
-  try {
-    return await withTimeout(
-      ai.models.generateContent({
-        model: primaryModel,
-        contents: params.contents,
-        config: buildModelConfig(
-          primaryModel,
-          params.responseSchema,
-          params.thinkingLevel ?? ThinkingLevel.LOW,
-        ),
-      }),
-      13500,
-      primaryModel,
-    );
-  } catch (primaryErr) {
-    if (!canFallback || isInvalidKeyError(primaryErr)) {
-      throw primaryErr;
-    }
-    if (!isTransientError(primaryErr) && !isModelNotFoundError(primaryErr)) {
-      throw primaryErr;
-    }
-    primaryCooldownUntil = Date.now() + 60_000;
-    return await callFallback();
-  }
-}
-
-export function safeJsonParse<T>(raw: string | undefined, contextLabel: string): T {
+export function safeJsonParse(raw, contextLabel) {
   if (!raw || !raw.trim()) {
     throw new Error(`Empty model response for ${contextLabel}`);
   }
@@ -382,7 +342,7 @@ export function safeJsonParse<T>(raw: string | undefined, contextLabel: string):
     cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
   }
   try {
-    const parsed = JSON.parse(cleaned) as T;
+    const parsed = JSON.parse(cleaned);
     if (!parsed || typeof parsed !== 'object') {
       throw new Error(`Non-object JSON payload returned for ${contextLabel}`);
     }
@@ -392,19 +352,19 @@ export function safeJsonParse<T>(raw: string | undefined, contextLabel: string):
   }
 }
 
-function clampString(val: unknown, maxLen: number): string {
+function clampString(val, maxLen) {
   if (typeof val !== 'string') return '';
   return val.trim().slice(0, maxLen);
 }
 
-function assertRecordBody(body: unknown): Record<string, unknown> {
+function assertRecordBody(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw new ValidationError('Request body must be a JSON object.');
   }
-  return body as Record<string, unknown>;
+  return body;
 }
 
-function requireAiClient(aiOverride?: GeminiClientLike): GeminiClientLike {
+function requireAiClient(aiOverride) {
   if (aiOverride) return aiOverride;
   const ai = getGeminiClient();
   if (!ai) {
@@ -417,10 +377,7 @@ function requireAiClient(aiOverride?: GeminiClientLike): GeminiClientLike {
   return ai;
 }
 
-export async function runGenerateExperiment(
-  rawBody: unknown,
-  aiOverride?: GeminiClientLike,
-) {
+export async function runGenerateExperiment(rawBody, aiOverride) {
   const ai = requireAiClient(aiOverride);
   const body = assertRecordBody(rawBody);
 
@@ -431,15 +388,15 @@ export async function runGenerateExperiment(
   const secretId = clampString(body.secretId, 32);
   const secretTitle = clampString(body.secretTitle, 120);
   const secretPremise = clampString(body.secretPremise, 1200);
-  const historySummary: string[] = Array.isArray(body.historySummary)
-    ? body.historySummary.slice(0, 6).map((h: unknown) => clampString(h, 240)).filter(Boolean)
+  const historySummary = Array.isArray(body.historySummary)
+    ? body.historySummary.slice(0, 6).map((h) => clampString(h, 240)).filter(Boolean)
     : [];
 
   if (secretId && !secretTitle && !secretPremise) {
     throw new ValidationError('Secret protocol requests require secretTitle or secretPremise.');
   }
 
-  const difficultyMap: Record<string, string> = {
+  const difficultyMap = {
     standard: 'STANDARD',
     elevated: 'ELEVATED',
     extreme: 'CRITICAL',
@@ -450,14 +407,14 @@ export async function runGenerateExperiment(
     ? `Generate a playable Secret Experiment protocol (${secretId}: "${secretTitle}") for subject ${subjectId}.
 Premise: ${secretPremise}
 Subject's prior decision history inside the facility:
-${historySummary.length > 0 ? historySummary.map((h: string, i: number) => `${i + 1}. ${h}`).join('\n') : 'No prior archived sessions yet.'}
+${historySummary.length > 0 ? historySummary.map((h, i) => `${i + 1}. ${h}`).join('\n') : 'No prior archived sessions yet.'}
 Requirements:
 - Weave subtle references to the subject's prior choices or patterns if provided.
 - Present a grounded, tense narrative scenario with a clear objective and 3 distinct choices where every option carries a real sacrifice or paradox.
 - Include 2 hidden variables to be revealed later in Stage 02, potential consequences, and a probing followUpSeed.`
     : `Generate a completely original, psychologically gripping decision-making experiment for division "${category}" at "${difficulty}" difficulty for subject ${subjectId}.
 Prior sessions by this subject (avoid repeating these themes):
-${historySummary.length > 0 ? historySummary.map((h: string, i: number) => `${i + 1}. ${h}`).join('\n') : 'First session.'}
+${historySummary.length > 0 ? historySummary.map((h, i) => `${i + 1}. ${h}`).join('\n') : 'First session.'}
 Requirements:
 - Avoid obvious "good vs evil" answers. Every choice must have a painful, plausible trade-off and believable human or systemic consequences.
 - Introduce concrete stakes, time pressure or scarcity, and epistemic uncertainty.
@@ -510,17 +467,7 @@ Requirements:
     },
   });
 
-  const parsed = safeJsonParse<{
-    title?: string;
-    scenario?: string;
-    objective?: string;
-    choices?: Array<{ id?: string; label?: string; summary?: string; tradeOffHint?: string }>;
-    hiddenVariables?: string[];
-    potentialConsequences?: string[];
-    followUpSeed?: string;
-    completionConditions?: string;
-  }>(response.text, 'experiment/generate');
-
+  const parsed = safeJsonParse(response.text, 'experiment/generate');
   const title = clampString(parsed.title, 160);
   const scenarioText = clampString(parsed.scenario, 3500);
   const objective = clampString(parsed.objective, 600);
@@ -562,18 +509,15 @@ Requirements:
     followUpSeed: clampString(parsed.followUpSeed, 400),
     completionConditions: clampString(parsed.completionConditions, 300),
     isSecret: Boolean(secretId),
-    sourceMode: 'ai' as const,
+    sourceMode: 'ai',
   };
 }
 
-export async function runGenerateStage2(
-  rawBody: unknown,
-  aiOverride?: GeminiClientLike,
-) {
+export async function runGenerateStage2(rawBody, aiOverride) {
   const ai = requireAiClient(aiOverride);
   const body = assertRecordBody(rawBody);
 
-  const scenario = body.scenario as Record<string, unknown> | undefined;
+  const scenario = body.scenario;
   const initialChoiceLabel = clampString(body.initialChoiceLabel, 300);
   const reasoning = clampString(body.reasoning, 1500);
 
@@ -625,13 +569,7 @@ Provide:
     },
   });
 
-  const parsed = safeJsonParse<{
-    newInformation?: string;
-    revealedVariable?: string;
-    revisionPrompt?: string;
-    updatedChoices?: Array<{ id?: string; label?: string; summary?: string; tradeOffHint?: string }>;
-  }>(response.text, 'experiment/stage2');
-
+  const parsed = safeJsonParse(response.text, 'experiment/stage2');
   const newInformation = clampString(parsed.newInformation, 1200);
   const revealedVariable = clampString(parsed.revealedVariable, 400);
   const revisionPrompt = clampString(parsed.revisionPrompt, 400);
@@ -651,14 +589,12 @@ Provide:
     .filter((c) => Boolean(c.label));
 
   const fallbackChoices = Array.isArray(scenario.choices)
-    ? scenario.choices
-        .slice(0, 4)
-        .map((c: { label?: string; summary?: string; tradeOffHint?: string }, idx: number) => ({
-          id: String.fromCharCode(65 + idx),
-          label: clampString(c?.label, 140) || `Option ${String.fromCharCode(65 + idx)}`,
-          summary: clampString(c?.summary, 320),
-          tradeOffHint: clampString(c?.tradeOffHint, 220),
-        }))
+    ? scenario.choices.slice(0, 4).map((c, idx) => ({
+        id: String.fromCharCode(65 + idx),
+        label: clampString(c?.label, 140) || `Option ${String.fromCharCode(65 + idx)}`,
+        summary: clampString(c?.summary, 320),
+        tradeOffHint: clampString(c?.tradeOffHint, 220),
+      }))
     : [];
 
   return {
@@ -669,14 +605,11 @@ Provide:
   };
 }
 
-export async function runGenerateConsequence(
-  rawBody: unknown,
-  aiOverride?: GeminiClientLike,
-) {
+export async function runGenerateConsequence(rawBody, aiOverride) {
   const ai = requireAiClient(aiOverride);
   const body = assertRecordBody(rawBody);
 
-  const scenario = body.scenario as Record<string, unknown> | undefined;
+  const scenario = body.scenario;
   const initialChoiceLabel = clampString(body.initialChoiceLabel, 300);
   const finalChoiceLabel = clampString(body.finalChoiceLabel, 300);
   const revised = Boolean(body.revised);
@@ -733,7 +666,7 @@ Requirements:
     },
   });
 
-  const parsed = safeJsonParse<Record<string, unknown>>(response.text, 'experiment/consequence');
+  const parsed = safeJsonParse(response.text, 'experiment/consequence');
   const immediateOutcome = clampString(parsed.immediateOutcome, 1200);
   const longTermRipple = clampString(parsed.longTermRipple, 1000);
   const hiddenVariableExposed = clampString(parsed.hiddenVariableExposed, 600);
@@ -759,10 +692,7 @@ Requirements:
   };
 }
 
-export async function runInterrogateTurn(
-  rawBody: unknown,
-  aiOverride?: GeminiClientLike,
-) {
+export async function runInterrogateTurn(rawBody, aiOverride) {
   const ai = requireAiClient(aiOverride);
   const body = assertRecordBody(rawBody);
 
@@ -781,13 +711,12 @@ export async function runInterrogateTurn(
 
   const formattedTranscript = transcript
     .map(
-      (m: { role?: string; content?: string }) =>
+      (m) =>
         `${m?.role === 'eve' ? 'E.V.E.' : 'SUBJECT'}: ${clampString(m?.content, 800)}`,
     )
     .join('\n');
 
-  const subjectTurns =
-    transcript.filter((m: { role?: string }) => m?.role === 'subject').length + 1;
+  const subjectTurns = transcript.filter((m) => m?.role === 'subject').length + 1;
 
   const prompt = `Experiment: ${scenarioTitle}
 Subject's Final Choice: "${finalChoiceLabel}"
@@ -814,10 +743,7 @@ Respond as E.V.E. in 2-4 crisp sentences:
     },
   });
 
-  const parsed = safeJsonParse<{ reply?: unknown; readyForReport?: unknown }>(
-    response.text,
-    'experiment/interrogate',
-  );
+  const parsed = safeJsonParse(response.text, 'experiment/interrogate');
   const reply = clampString(parsed.reply, 1200);
   if (!reply) {
     throw new Error('E.V.E. interrogation response returned an empty reply.');
@@ -829,14 +755,11 @@ Respond as E.V.E. in 2-4 crisp sentences:
   };
 }
 
-export async function runAnalyzeExperiment(
-  rawBody: unknown,
-  aiOverride?: GeminiClientLike,
-) {
+export async function runAnalyzeExperiment(rawBody, aiOverride) {
   const ai = requireAiClient(aiOverride);
   const body = assertRecordBody(rawBody);
 
-  const scenario = body.scenario as Record<string, unknown> | undefined;
+  const scenario = body.scenario;
   const decisions = Array.isArray(body.decisions) ? body.decisions : [];
   const reasoning = clampString(body.reasoning, 2000);
   const rawConfidence = Number(body.confidence ?? 50);
@@ -914,18 +837,7 @@ Strict guidelines:
     },
   });
 
-  const parsed = safeJsonParse<{
-    decisionSummary?: unknown;
-    moralFramework?: unknown;
-    riskApproach?: unknown;
-    consistencyCheck?: unknown;
-    alternativePaths?: unknown;
-    eveObservation?: unknown;
-    finalQuestion?: unknown;
-    metrics?: Record<string, unknown>;
-    uncertaintyDisclaimer?: unknown;
-  }>(response.text, 'experiment/analyze');
-
+  const parsed = safeJsonParse(response.text, 'experiment/analyze');
   const decisionSummary = clampString(parsed.decisionSummary, 1400);
   const moralFramework = clampString(parsed.moralFramework, 1400);
   const riskApproach = clampString(parsed.riskApproach, 1400);
@@ -946,7 +858,7 @@ Strict guidelines:
     throw new Error('Decision analysis response omitted required report sections.');
   }
 
-  const clampMetric = (v: unknown) => {
+  const clampMetric = (v) => {
     const n = Number(v);
     if (!Number.isFinite(n)) return 50;
     return Math.max(10, Math.min(98, Math.round(n)));

@@ -1,22 +1,6 @@
-import type { IncomingMessage } from 'node:http';
-import { toHttpErrorPayload, ValidationError } from './eveService.ts';
+import { toHttpErrorPayload, ValidationError } from './eveService.mjs';
 
-export interface ServerlessRequest {
-  method?: string;
-  body?: unknown;
-  headers?: Record<string, string | string[] | undefined>;
-  [Symbol.asyncIterator]?: () => AsyncIterator<Buffer | string>;
-}
-
-export interface ServerlessResponse {
-  statusCode?: number;
-  setHeader: (name: string, value: string) => void;
-  status?: (code: number) => ServerlessResponse;
-  json?: (payload: unknown) => void;
-  end: (chunk?: string) => void;
-}
-
-function sendJson(res: ServerlessResponse, status: number, payload: unknown): void {
+function sendJson(res, status, payload) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   if (typeof res.status === 'function' && typeof res.json === 'function') {
@@ -30,7 +14,7 @@ function sendJson(res: ServerlessResponse, status: number, payload: unknown): vo
   res.end(JSON.stringify(payload));
 }
 
-async function readJsonBody(req: ServerlessRequest): Promise<unknown> {
+async function readJsonBody(req) {
   if (req.body !== undefined) {
     if (typeof req.body === 'string') {
       if (!req.body.trim()) return {};
@@ -52,13 +36,13 @@ async function readJsonBody(req: ServerlessRequest): Promise<unknown> {
     return req.body;
   }
 
-  if (typeof (req as IncomingMessage)[Symbol.asyncIterator] !== 'function') {
+  if (typeof req[Symbol.asyncIterator] !== 'function') {
     return {};
   }
 
-  const chunks: Buffer[] = [];
+  const chunks = [];
   let totalBytes = 0;
-  for await (const chunk of req as AsyncIterable<Buffer | string>) {
+  for await (const chunk of req) {
     const buf = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk;
     totalBytes += buf.length;
     if (totalBytes > 1024 * 1024) {
@@ -75,16 +59,8 @@ async function readJsonBody(req: ServerlessRequest): Promise<unknown> {
   }
 }
 
-export function createJsonEndpointHandler(options: {
-  method: 'GET' | 'POST';
-  fallbackErrorMessage: string;
-  logLabel: string;
-  handler: (body: unknown) => Promise<unknown> | unknown;
-}) {
-  return async function endpointHandler(
-    req: ServerlessRequest,
-    res: ServerlessResponse,
-  ): Promise<void> {
+export function createJsonEndpointHandler(options) {
+  return async function endpointHandler(req, res) {
     const method = (req.method || 'GET').toUpperCase();
     if (method !== options.method) {
       res.setHeader('Allow', options.method);
