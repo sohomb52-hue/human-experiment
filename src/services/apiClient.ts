@@ -27,7 +27,14 @@ export interface RetryableRequestOptions {
 }
 
 const RETRYABLE_HTTP_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
-const NON_RETRYABLE_CODES = new Set(['AI_NOT_CONFIGURED', 'ABORTED']);
+const NON_RETRYABLE_CODES = new Set([
+  'AI_NOT_CONFIGURED',
+  'INVALID_API_KEY',
+  'MODEL_UNAVAILABLE',
+  'VALIDATION_ERROR',
+  'METHOD_NOT_ALLOWED',
+  'ABORTED',
+]);
 
 export class ApiError extends Error {
   readonly status?: number;
@@ -460,7 +467,7 @@ async function postJson<T>(
   const timeout = globalThis.setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, options?.timeoutMs ?? 35000);
+  }, options?.timeoutMs ?? 28000);
 
   try {
     const res = await fetchImpl(url, {
@@ -522,11 +529,24 @@ async function postJson<T>(
 }
 
 export async function checkApiHealth(): Promise<{ ok: boolean; aiConfigured: boolean; model: string }> {
-  const res = await fetch('/api/health');
-  if (!res.ok) {
-    throw new Error('Server health check failed');
+  const res = await fetch('/api/health', { cache: 'no-store' });
+  const rawText = await res.text();
+  let data: { ok?: boolean; aiConfigured?: boolean; model?: string } | null = null;
+  if (rawText.trim()) {
+    try {
+      data = JSON.parse(rawText) as { ok?: boolean; aiConfigured?: boolean; model?: string };
+    } catch {
+      data = null;
+    }
   }
-  return res.json() as Promise<{ ok: boolean; aiConfigured: boolean; model: string }>;
+  if (!res.ok || !data || typeof data.aiConfigured !== 'boolean') {
+    throw new Error('Server health check failed or returned non-JSON response');
+  }
+  return {
+    ok: Boolean(data.ok),
+    aiConfigured: data.aiConfigured,
+    model: typeof data.model === 'string' ? data.model : '',
+  };
 }
 
 export async function generateExperimentScenario(

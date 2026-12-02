@@ -339,6 +339,7 @@ export function ExperimentWorkspace({
 
   const handleStage1Submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const label = getInitialChoiceLabel();
     if (!label) {
       setStageError('Select an option or describe your custom action before locking in.');
@@ -399,6 +400,7 @@ export function ExperimentWorkspace({
 
   const handleStage2Submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const initialLabel = decisions[0]?.choiceLabel || getInitialChoiceLabel();
     const finalLabel = getFinalChoiceLabel();
     const revised = reviseMode === 'revise' && finalLabel !== initialLabel;
@@ -527,6 +529,8 @@ export function ExperimentWorkspace({
         }
       }
     } catch (err) {
+      setTranscript(transcript);
+      setReplyInput(msg);
       setStageError(err instanceof Error ? err.message : 'E.V.E. could not process reply.');
     } finally {
       setBusy(false);
@@ -534,7 +538,7 @@ export function ExperimentWorkspace({
   };
 
   const handleGenerateReport = async () => {
-    if (!consequence) return;
+    if (!consequence || busy) return;
     playClick();
     setStageError(null);
     setBusy(true);

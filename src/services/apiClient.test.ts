@@ -63,6 +63,9 @@ test('isRetryableApiError and isRetryableHttpStatus classify transient vs fatal 
   assert.equal(isRetryableHttpStatus(502), true);
   assert.equal(isRetryableHttpStatus(429), true);
   assert.equal(isRetryableHttpStatus(503, 'AI_NOT_CONFIGURED'), false);
+  assert.equal(isRetryableHttpStatus(502, 'INVALID_API_KEY'), false);
+  assert.equal(isRetryableHttpStatus(502, 'MODEL_UNAVAILABLE'), false);
+  assert.equal(isRetryableHttpStatus(400, 'VALIDATION_ERROR'), false);
   assert.equal(isRetryableHttpStatus(400), false);
   assert.equal(isRetryableHttpStatus(404), false);
 
