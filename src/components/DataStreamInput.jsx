@@ -36,12 +36,12 @@ function DataStreamInput({
         </label>}
 
       <div
-    className={`relative rounded-xl overflow-hidden border transition-colors bg-[#080A0D]/35 ${processing ? "border-[#B5FF55]/65 shadow-[0_0_22px_rgba(181,255,85,0.16)]" : focused ? accent === "lime" ? "border-[#B5FF55]/70 shadow-[0_0_16px_rgba(181,255,85,0.12)]" : "border-[#54C8FF]/70 shadow-[0_0_16px_rgba(84,200,255,0.12)]" : "border-[#54C8FF]/22"}`}
+    className={`relative rounded-sm overflow-hidden border-2 transition-colors bg-[#070B10]/85 shadow-[3px_3px_0_rgba(0,0,0,0.9)] ${processing ? "border-[#B5FF55] shadow-[4px_4px_0_rgba(0,0,0,0.95)]" : focused ? accent === "lime" ? "border-[#B5FF55]" : "border-[#54C8FF]" : "border-[#25313E]"}`}
   >
         {
     /* Top Data Stream Header Strip */
   }
-        <div className="px-3.5 py-2 bg-[#080A0D]/55 border-b border-[#1E2731]/80 flex items-center justify-between gap-3 font-mono text-[10px]">
+        <div className="px-3.5 py-2 bg-[#0A0F16] border-b-2 border-[#1E2731] flex items-center justify-between gap-3 font-mono text-[10px]">
           <div className="flex items-center gap-2 min-w-0">
             <motion.span
     animate={reducedMotion ? void 0 : processing ? { scale: [1, 1.5, 1], opacity: [0.5, 1, 0.5] } : focused ? { opacity: [0.55, 1, 0.55] } : { opacity: 0.7 }}

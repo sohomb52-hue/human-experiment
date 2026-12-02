@@ -39,8 +39,8 @@ function RadarChart({ metrics }) {
       key={ratio}
       points={ringPoints}
       fill="none"
-      stroke="#1E2731"
-      strokeWidth="1"
+      stroke="#25313E"
+      strokeWidth="1.25"
     />;
   })}
 
@@ -53,15 +53,15 @@ function RadarChart({ metrics }) {
       y1={cy}
       x2={outer.x}
       y2={outer.y}
-      stroke="#1E2731"
-      strokeWidth="1"
+      stroke="#25313E"
+      strokeWidth="1.25"
     />
               <text
       x={labelPos.x}
       y={labelPos.y}
       textAnchor="middle"
       dominantBaseline="middle"
-      className="fill-[#89939D] text-[10px] font-mono"
+      className="fill-[#C6CED6] text-[10px] font-mono font-bold"
     >
                 {axis.label}
               </text>
@@ -70,28 +70,28 @@ function RadarChart({ metrics }) {
 
         <polygon
     points={dataPolygon}
-    fill="rgba(181, 255, 85, 0.14)"
+    fill="rgba(181, 255, 85, 0.18)"
     stroke="#B5FF55"
-    strokeWidth="2"
+    strokeWidth="2.5"
   />
 
         {dataPoints.map((pt, idx) => <circle
     key={AXES[idx].key}
     cx={pt.x}
     cy={pt.y}
-    r="3.5"
-    fill="#54C8FF"
-    stroke="#080A0D"
-    strokeWidth="1.5"
+    r="4"
+    fill="#FF5555"
+    stroke="#05070A"
+    strokeWidth="1.75"
   />)}
       </svg>
 
-      <div className="w-full grid grid-cols-5 gap-1 pt-3 border-t border-[#1E2731] text-center">
+      <div className="w-full grid grid-cols-5 gap-1 pt-3 border-t-2 border-[#1E2731] text-center">
         {AXES.map((axis) => <div key={axis.key} className="min-w-0">
             <div className="text-[10px] tracking-tight text-[#89939D] leading-tight">
               {axis.label}
             </div>
-            <div className="font-mono tabular-nums text-xs text-[#F2F4F5] font-medium mt-0.5">
+            <div className="font-mono tabular-nums text-xs text-[#F2F4F5] font-bold mt-0.5">
               {metrics[axis.key]}
             </div>
           </div>)}

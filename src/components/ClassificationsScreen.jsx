@@ -5,170 +5,193 @@ import {
   SECRET_EXPERIMENTS,
   getNextClassificationTier
 } from "../utils/progression.js";
+import { ComicIssueHeader, ComicPanel, ComicStamp } from "./ComicChrome.jsx";
+
 function ClassificationsScreen({
   profile,
   onStartSecret
 }) {
   const tierInfo = getNextClassificationTier(profile.exp);
-  return <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
-      <div className="space-y-1.5">
-        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#aef74e]">
-          SUBJECT PROGRESSION // TIER MATRIX
-        </p>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#ffffff] uppercase">
-          Classifications &amp; Milestones
-        </h1>
-        <p className="text-sm text-[#c1cab1] max-w-2xl">
-          EXP rewards thoughtful reasoning, exploring unfamiliar divisions, revisiting choices under new information, and engaging with E.V.E. These classifications are playful achievement titles, never psychological diagnoses.
-        </p>
-      </div>
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+      <ComicIssueHeader
+        issueTag="SUBJECT PROGRESSION // TIER MATRIX"
+        title="Classifications & Milestones"
+        subtitle="EXP rewards thoughtful reasoning, exploring unfamiliar divisions, revisiting choices under new information, and engaging with E.V.E. These classifications are playful achievement titles, never psychological diagnoses."
+        accent="lime"
+        rightSlot={<ComicStamp tone="lime">{profile.exp} ACCUMULATED EXP</ComicStamp>}
+      />
 
-      {
-    /* Current Tier Banner */
-  }
-      <section className="glass-panel rounded-xl p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-mono text-[#8c947d] uppercase">Current Title</div>
-            <div className="font-display text-2xl font-bold text-[#aef74e]">
-              {tierInfo.current.title}
+      {/* Current Tier Banner */}
+      <ComicPanel
+        tone="lime"
+        caption="SUBJECT RANKING // CURRENT CLEARANCE"
+        badge={`${tierInfo.progressPercent}% TO NEXT`}
+        badgeTone="lime"
+      >
+        <div className="p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="text-xs font-mono text-[#89939D] uppercase">Current Title</div>
+              <div className="font-display text-2xl font-bold text-[#B5FF55] uppercase">
+                {tierInfo.current.title}
+              </div>
+              <p className="text-sm text-[#C6CED6] mt-1">{tierInfo.current.description}</p>
             </div>
-            <p className="text-sm text-[#c1cab1] mt-1">{tierInfo.current.description}</p>
+            <div className="text-right">
+              <div className="text-xs font-mono text-[#89939D] uppercase">Accumulated EXP</div>
+              <div className="font-mono tabular-nums text-3xl font-bold text-[#F2F4F5]">
+                {profile.exp}
+              </div>
+            </div>
           </div>
-          <div className="text-right">
-            <div className="text-xs font-mono text-[#8c947d] uppercase">Accumulated EXP</div>
-            <div className="font-mono tabular-nums text-3xl font-bold text-[#ffffff]">
-              {profile.exp}
+
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs font-mono text-[#89939D]">
+              <span>
+                {tierInfo.next
+                  ? `Next: ${tierInfo.next.title} (${tierInfo.next.minExp} EXP)`
+                  : "Apex Classification"}
+              </span>
+              <span className="tabular-nums text-[#B5FF55] font-bold">
+                {tierInfo.progressPercent}%
+              </span>
+            </div>
+            <div className="w-full h-2.5 bg-[#080A0D] border-2 border-[#1E2731] rounded-sm overflow-hidden">
+              <div
+                className="h-full bg-[#B5FF55] transition-all duration-300"
+                style={{ width: `${tierInfo.progressPercent}%` }}
+              />
             </div>
           </div>
         </div>
+      </ComicPanel>
 
-        <div className="space-y-1.5">
-          <div className="flex justify-between text-xs font-mono text-[#8c947d]">
-            <span>
-              {tierInfo.next ? `Next: ${tierInfo.next.title} (${tierInfo.next.minExp} EXP)` : "Apex Classification"}
-            </span>
-            <span className="tabular-nums text-[#aef74e]">{tierInfo.progressPercent}%</span>
-          </div>
-          <div className="w-full h-2.5 bg-[#0a0f14] border border-[#252a30] rounded-full overflow-hidden">
-            <div
-    className="h-full bg-[#aef74e] transition-all duration-300"
-    style={{ width: `${tierInfo.progressPercent}%` }}
-  />
-          </div>
-        </div>
-      </section>
-
-      {
-    /* Classification Ladder */
-  }
+      {/* Classification Ladder */}
       <section className="space-y-4">
-        <h2 className="font-display text-xl font-bold text-[#ffffff] uppercase">
-          01. Facility Classifications
-        </h2>
+        <div className="border-b-2 border-[#1E2731] pb-2">
+          <h2 className="font-display text-xl font-bold text-[#F2F4F5] uppercase">
+            01. Facility Classifications
+          </h2>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {CLASSIFICATION_TIERS.map((tier) => {
-    const reached = profile.exp >= tier.minExp;
-    const current = profile.classification === tier.title;
-    return <div
-      key={tier.title}
-      className={`glass-panel p-5 rounded-xl ${current ? "border-[#aef74e] bg-[#1b2025]/40" : reached ? "border-[#79d1ff]/45" : "opacity-75"}`}
-    >
-                <div className="flex items-center justify-between text-xs font-mono mb-2">
-                  <span className={reached ? "text-[#aef74e]" : "text-[#8c947d]"}>
-                    {tier.minExp} EXP
-                  </span>
-                  <span className="text-[#8c947d] uppercase">
-                    {current ? "Active" : reached ? "Achieved" : "Locked"}
-                  </span>
+            const reached = profile.exp >= tier.minExp;
+            const current = profile.classification === tier.title;
+            return (
+              <ComicPanel
+                key={tier.title}
+                tone={current ? "lime" : reached ? "cyan" : "default"}
+                className={current || reached ? "" : "opacity-75"}
+              >
+                <div className="p-5 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-mono">
+                    <span className={reached ? "text-[#B5FF55] font-bold" : "text-[#89939D]"}>
+                      {tier.minExp} EXP
+                    </span>
+                    <ComicStamp tone={current ? "lime" : reached ? "cyan" : "default"}>
+                      {current ? "Active" : reached ? "Achieved" : "Locked"}
+                    </ComicStamp>
+                  </div>
+                  <div className="font-display text-lg font-bold text-[#F2F4F5] uppercase">
+                    {tier.title}
+                  </div>
+                  <p className="text-xs text-[#C6CED6] leading-relaxed">{tier.description}</p>
                 </div>
-                <div className="font-display text-lg font-bold text-[#ffffff]">
-                  {tier.title}
-                </div>
-                <p className="text-xs text-[#c1cab1] mt-1.5 leading-relaxed">
-                  {tier.description}
-                </p>
-              </div>;
-  })}
+              </ComicPanel>
+            );
+          })}
         </div>
       </section>
 
-      {
-    /* Achievements */
-  }
+      {/* Achievements */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold text-[#ffffff] uppercase">
+        <div className="flex items-center justify-between border-b-2 border-[#1E2731] pb-2">
+          <h2 className="font-display text-xl font-bold text-[#F2F4F5] uppercase">
             02. Recorded Achievements
           </h2>
-          <span className="font-mono tabular-nums text-xs text-[#79d1ff]">
+          <ComicStamp tone="cyan">
             {profile.achievements.length} / {ACHIEVEMENTS.length} Earned
-          </span>
+          </ComicStamp>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {ACHIEVEMENTS.map((ach) => {
-    const earned = profile.achievements.includes(ach.id);
-    return <div
-      key={ach.id}
-      className={`glass-panel p-4 rounded-xl flex items-start justify-between gap-4 ${earned ? "border-[#aef74e]/45" : "opacity-75"}`}
-    >
-                <div className="flex items-start gap-3">
-                  {earned ? <CheckCircle2 className="w-5 h-5 text-[#aef74e] shrink-0 mt-0.5" /> : <Award className="w-5 h-5 text-[#8c947d] shrink-0 mt-0.5" />}
-                  <div>
-                    <div className="text-sm font-semibold text-[#ffffff]">{ach.title}</div>
-                    <p className="text-xs text-[#c1cab1] mt-0.5 leading-relaxed">
-                      {ach.description}
-                    </p>
+            const earned = profile.achievements.includes(ach.id);
+            return (
+              <ComicPanel
+                key={ach.id}
+                tone={earned ? "lime" : "default"}
+                className={earned ? "" : "opacity-75"}
+              >
+                <div className="p-4 flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    {earned ? (
+                      <CheckCircle2 className="w-5 h-5 text-[#B5FF55] shrink-0 mt-0.5" />
+                    ) : (
+                      <Award className="w-5 h-5 text-[#89939D] shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      <div className="text-sm font-bold text-[#F2F4F5]">{ach.title}</div>
+                      <p className="text-xs text-[#C6CED6] mt-0.5 leading-relaxed">
+                        {ach.description}
+                      </p>
+                    </div>
                   </div>
+                  <ComicStamp tone={earned ? "cyan" : "default"} className="shrink-0 tabular-nums">
+                    +{ach.expBonus} EXP
+                  </ComicStamp>
                 </div>
-                <span className="font-mono tabular-nums text-xs text-[#79d1ff] shrink-0">
-                  +{ach.expBonus} EXP
-                </span>
-              </div>;
-  })}
+              </ComicPanel>
+            );
+          })}
         </div>
       </section>
 
-      {
-    /* Secret Experiments Vault */
-  }
+      {/* Secret Experiments Vault */}
       <section className="space-y-4">
-        <h2 className="font-display text-xl font-bold text-[#ffffff] uppercase">
-          03. Secret Protocol Vault
-        </h2>
+        <div className="border-b-2 border-[#FF5555]/40 pb-2">
+          <h2 className="font-display text-xl font-bold text-[#F2F4F5] uppercase">
+            03. Secret Protocol Vault
+          </h2>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {SECRET_EXPERIMENTS.map((sec) => {
-    const unlocked = profile.completedCount >= sec.unlockRequirementCount;
-    return <div
-      key={sec.secretId}
-      className="glass-panel rounded-xl p-5 flex items-center justify-between gap-4"
-    >
-                <div className="space-y-1">
-                  <div className="text-xs font-mono text-[#8c947d]">
-                    {sec.code} · {sec.subtitle}
+            const unlocked = profile.completedCount >= sec.unlockRequirementCount;
+            return (
+              <ComicPanel key={sec.secretId} tone={unlocked ? "crimson" : "default"}>
+                <div className="p-5 flex items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="text-xs font-mono text-[#89939D]">
+                      {sec.code} · {sec.subtitle}
+                    </div>
+                    <div className="font-display text-base font-bold text-[#F2F4F5]">{sec.title}</div>
+                    <p className="text-xs text-[#C6CED6]">{sec.description}</p>
                   </div>
-                  <div className="font-display text-base font-bold text-[#ffffff]">
-                    {sec.title}
-                  </div>
-                  <p className="text-xs text-[#c1cab1]">{sec.description}</p>
+                  {unlocked ? (
+                    <button
+                      type="button"
+                      onClick={() => onStartSecret(sec)}
+                      className="comic-btn-primary px-3.5 py-2 text-xs font-mono font-bold uppercase bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a] shrink-0"
+                    >
+                      Launch
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-mono text-[#89939D] shrink-0">
+                      <Lock className="w-3.5 h-3.5" />
+                      {sec.unlockRequirementCount} trials
+                    </span>
+                  )}
                 </div>
-                {unlocked ? <button
-      type="button"
-      onClick={() => onStartSecret(sec)}
-      className="px-3.5 py-2 text-xs font-mono font-bold uppercase bg-[#aef74e] text-[#102000] rounded hover:bg-[#c5ff7a] transition-colors shrink-0"
-    >
-                    Launch
-                  </button> : <span className="inline-flex items-center gap-1 text-xs font-mono text-[#8c947d] shrink-0">
-                    <Lock className="w-3.5 h-3.5" />
-                    {sec.unlockRequirementCount} trials
-                  </span>}
-              </div>;
-  })}
+              </ComicPanel>
+            );
+          })}
         </div>
       </section>
-    </main>;
+    </main>
+  );
 }
+
 export {
   ClassificationsScreen
 };

@@ -41,17 +41,17 @@ function MinimalAudioControl({
   const musicActive = prefs.musicEnabled && prefs.musicVolume > 0;
   const volumePercent = Math.round(prefs.musicVolume * 100);
   const track = SOUNDTRACK_TRACKS[stage];
-  const borderClass = variant === "landing" || variant === "theater" ? "border-[#1E2731] bg-[#10151A]/80 rounded-lg" : "border-[#54C8FF]/20 bg-[#10151A]/75 rounded";
+  const borderClass = variant === "landing" || variant === "theater" ? "border-2 border-[#25313E] bg-[#0B1017]/90 rounded-sm shadow-[2px_2px_0_rgba(0,0,0,0.9)]" : "border-2 border-[#27323F] bg-[#0B1017]/90 rounded-sm shadow-[2px_2px_0_rgba(0,0,0,0.9)]";
   const labelVisibilityClass = variant === "shell" || variant === "theater" ? "hidden sm:inline" : "inline";
   return <div ref={containerRef} className="relative inline-flex items-center shrink-0">
       <div
-    className={`inline-flex items-center border text-xs font-mono text-[#C6CED6] overflow-hidden ${borderClass}`}
+    className={`inline-flex items-center text-xs font-mono text-[#C6CED6] overflow-hidden ${borderClass}`}
   >
         <button
     type="button"
     onClick={() => labAudio.setMusicEnabled(!prefs.musicEnabled)}
     aria-label={musicActive ? "Mute background music" : "Enable background music"}
-    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-2 hover:text-[#F2F4F5] hover:bg-[#151B22]/65 transition-colors whitespace-nowrap"
+    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-2 hover:text-[#F2F4F5] hover:bg-[#151B22] transition-colors whitespace-nowrap"
   >
           {musicActive ? <>
               <Volume2 className="w-3.5 h-3.5 text-[#B5FF55] shrink-0" />
@@ -71,7 +71,7 @@ function MinimalAudioControl({
     onClick={() => setOpen((prev) => !prev)}
     aria-label="Audio volume and settings"
     aria-expanded={open}
-    className="px-1.5 py-1.5 sm:py-2 border-l border-[#1E2731] hover:text-[#F2F4F5] hover:bg-[#151B22]/65 transition-colors"
+    className="px-1.5 py-1.5 sm:py-2 border-l-2 border-[#25313E] hover:text-[#F2F4F5] hover:bg-[#151B22] transition-colors"
   >
           <ChevronDown
     className={`w-3.5 h-3.5 transition-transform duration-150 ${open ? "rotate-180 text-[#54C8FF]" : ""}`}
@@ -82,7 +82,7 @@ function MinimalAudioControl({
       {open && <div
     role="dialog"
     aria-label="Audio preferences"
-    className="absolute right-0 top-full mt-2 w-60 bg-[#0B0F14]/95 backdrop-blur-md border border-[#54C8FF]/35 rounded-lg p-3.5 shadow-2xl z-50 space-y-3"
+    className="absolute right-0 top-full mt-2 w-60 bg-[#0A0E14] border-2 border-[#54C8FF]/70 rounded-sm p-3.5 shadow-[5px_5px_0_rgba(0,0,0,0.95)] z-50 space-y-3"
   >
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1E2731]">
             <div className="min-w-0">
