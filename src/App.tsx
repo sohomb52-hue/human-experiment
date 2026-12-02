@@ -33,6 +33,7 @@ import {
   evaluateNewAchievements,
 } from './utils/progression';
 import { labAudio } from './utils/sound';
+import { deriveMusicalStage } from './utils/soundtrackState';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { useTabVisibility } from './hooks/useTabVisibility';
 import { useLenisScroll } from './hooks/useLenisScroll';
@@ -117,10 +118,42 @@ export default function App() {
     setWorkspaceTelemetry(next);
   }, []);
 
-  // Sync audio state
+  // Sync SFX audio state
   useEffect(() => {
     labAudio.setEnabled(profile.soundEnabled);
   }, [profile.soundEnabled]);
+
+  // Arm autoplay unlock & cleanup when leaving the app
+  useEffect(() => {
+    labAudio.armAutoplayUnlock();
+    const handleUnload = () => labAudio.dispose();
+    window.addEventListener('beforeunload', handleUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleUnload);
+      labAudio.dispose();
+    };
+  }, []);
+
+  // Sync adaptive 4-stage soundtrack progression
+  const musicalStage = useMemo(
+    () =>
+      deriveMusicalStage({
+        screen,
+        stage: activeStage,
+        isSecret: activeScenario?.isSecret,
+        loadingScenario,
+      }),
+    [screen, activeStage, activeScenario?.isSecret, loadingScenario],
+  );
+
+  useEffect(() => {
+    labAudio.setMusicalStage(musicalStage);
+  }, [musicalStage]);
+
+  // Automatically duck background soundtrack during E.V.E. speech / typing bursts
+  useEffect(() => {
+    labAudio.setDialogueDucked(eveState === 'SPEAKING' || workspaceTelemetry.isTyping);
+  }, [eveState, workspaceTelemetry.isTyping]);
 
   // Check backend Gemini availability
   useEffect(() => {

@@ -4,8 +4,6 @@ import {
   Compass,
   FileText,
   Scale,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
@@ -14,6 +12,7 @@ import type { EveVisualState } from '../hooks/useEveVisualState';
 import styles from '../styles/facility.module.css';
 import { KineticSignalStrip } from '../visualizers/KineticSignalStrip';
 import { DynamicChamberHero } from './DynamicChamberHero';
+import { MinimalAudioControl } from './MinimalAudioControl';
 
 interface LandingScreenProps {
   soundEnabled: boolean;
@@ -117,24 +116,11 @@ export function LandingScreen({
 
           {/* Zone 3: Audio Preference & Primary Entry */}
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onToggleSound}
-              aria-label={soundEnabled ? 'Mute laboratory audio' : 'Enable laboratory audio'}
-              className="inline-flex items-center gap-2 px-3 py-2 text-xs font-mono text-[#C6CED6] hover:text-[#F2F4F5] border border-[#1E2731] bg-[#10151A]/80 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              {soundEnabled ? (
-                <>
-                  <Volume2 className="w-3.5 h-3.5 text-[#B5FF55]" />
-                  <span>Audio On</span>
-                </>
-              ) : (
-                <>
-                  <VolumeX className="w-3.5 h-3.5" />
-                  <span>Audio Off</span>
-                </>
-              )}
-            </button>
+            <MinimalAudioControl
+              soundEnabled={soundEnabled}
+              onToggleSound={onToggleSound}
+              variant="landing"
+            />
 
             <motion.button
               type="button"
@@ -369,7 +355,7 @@ export function LandingScreen({
         <span>
           Fictional experimental simulation · Reflective entertainment, not psychological diagnosis.
         </span>
-        <span>Audio off by default</span>
+        <span>Adaptive soundtrack · Audio controls in header</span>
       </footer>
     </div>
   );

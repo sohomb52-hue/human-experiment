@@ -1,8 +1,9 @@
-import { Menu, X, Volume2, VolumeX, Play, ShieldAlert } from 'lucide-react';
+import { Menu, X, Play, ShieldAlert } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { AppScreen, SubjectProfile } from '../types/experiment';
 import type { EveVisualState } from '../hooks/useEveVisualState';
+import { MinimalAudioControl } from './MinimalAudioControl';
 
 export type ExperimentStage = 1 | 2 | 3 | 4 | 5;
 
@@ -377,24 +378,11 @@ export function FacilityShell({
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
-              <button
-                type="button"
-                onClick={onToggleSound}
-                aria-label={profile.soundEnabled ? 'Mute laboratory audio' : 'Enable laboratory audio'}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#10151A]/70 border border-[#54C8FF]/20 text-xs font-mono text-[#C6CED6] hover:text-[#F2F4F5] hover:border-[#54C8FF]/50 transition-colors"
-              >
-                {profile.soundEnabled ? (
-                  <>
-                    <Volume2 className="w-3.5 h-3.5 text-[#B5FF55]" />
-                    <span className="hidden sm:inline">AUDIO ON</span>
-                  </>
-                ) : (
-                  <>
-                    <VolumeX className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">AUDIO OFF</span>
-                  </>
-                )}
-              </button>
+              <MinimalAudioControl
+                soundEnabled={profile.soundEnabled}
+                onToggleSound={onToggleSound}
+                variant="shell"
+              />
 
               <motion.button
                 type="button"

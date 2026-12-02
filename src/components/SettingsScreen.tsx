@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Cloud, LogOut, Trash2, CheckCircle2 } from 'lucide-react';
 import type { Intensity, StandardCategory, SubjectProfile } from '../types/experiment';
 import { STANDARD_CATEGORIES, validateSubjectId } from '../utils/progression';
+import { labAudio } from '../utils/sound';
 
 interface SettingsScreenProps {
   profile: SubjectProfile;
@@ -28,6 +29,7 @@ export function SettingsScreen({
   const [timedDecisions, setTimedDecisions] = useState(profile.timedDecisions);
   const [followUpEnabled, setFollowUpEnabled] = useState(profile.followUpEnabled);
   const [soundEnabled, setSoundEnabled] = useState(profile.soundEnabled);
+  const [musicPrefs, setMusicPrefs] = useState(() => labAudio.getAudioPreferences());
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -42,6 +44,12 @@ export function SettingsScreen({
     setFollowUpEnabled(profile.followUpEnabled);
     setSoundEnabled(profile.soundEnabled);
   }, [profile]);
+
+  useEffect(() => {
+    return labAudio.subscribe(() => {
+      setMusicPrefs(labAudio.getAudioPreferences());
+    });
+  }, []);
 
   const toggleCategory = (cat: StandardCategory) => {
     setCategories((prev) => {
@@ -250,6 +258,35 @@ export function SettingsScreen({
                 className="w-4 h-4 accent-[#aef74e]"
               />
             </label>
+
+            <label className="flex items-center justify-between py-3 cursor-pointer">
+              <span className="text-sm text-[#dee3ea]">Cinematic Background Soundtrack</span>
+              <input
+                type="checkbox"
+                checked={musicPrefs.musicEnabled}
+                onChange={(e) => labAudio.setMusicEnabled(e.target.checked)}
+                className="w-4 h-4 accent-[#54C8FF]"
+              />
+            </label>
+
+            <div className="py-3 space-y-2">
+              <div className="flex items-center justify-between text-sm text-[#dee3ea]">
+                <label htmlFor="settings-music-volume">Soundtrack Volume</label>
+                <span className="font-mono text-xs text-[#54C8FF] tabular-nums">
+                  {Math.round(musicPrefs.musicVolume * 100)}%
+                </span>
+              </div>
+              <input
+                id="settings-music-volume"
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(musicPrefs.musicVolume * 100)}
+                onChange={(e) => labAudio.setMusicVolume(Number(e.target.value) / 100)}
+                className="w-full h-1.5 accent-[#54C8FF] cursor-pointer"
+              />
+            </div>
           </div>
         </section>
 
