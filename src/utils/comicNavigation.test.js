@@ -22,6 +22,14 @@ describe("COMIC_PANELS canonical narrative", () => {
       "/assets/aistudio/3fc8edca5e4b390573e6387e611a8cb8_ff47393f.jpg"
     );
     assert.equal(
+      COMIC_CHAPTER_META.coverImageSrc,
+      "/src/assets/images/comic_cover_subject_zero_1796207792518.jpg"
+    );
+    assert.equal(
+      COMIC_CHAPTER_META.finalReferenceImageSrc,
+      "/assets/aistudio/17ba9470-c105-4991-94ae-a6fcacce3248_54e0fee0.png"
+    );
+    assert.equal(
       COMIC_PANELS[8].largeDialogue,
       "Welcome, subject. I have been waiting for you."
     );

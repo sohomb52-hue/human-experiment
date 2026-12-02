@@ -3,7 +3,13 @@ export const COMIC_CHAPTER_META = {
   subjectCode: "SUBJECT ZERO",
   chapterHeading: "CHAPTER 01 — THE BEGINNING OF THE OBSERVATION",
   dossierTag: "CLASSIFIED ARCHIVE // FACILITY V-9",
-  classificationNote: "EYES ONLY · INTERNAL RECOVERY LOG"
+  classificationNote: "EYES ONLY · INTERNAL RECOVERY LOG",
+  coverImageSrc: "/src/assets/images/comic_cover_subject_zero_1796207792518.jpg",
+  coverImageAlt:
+    "Shadowy underground bunker corridor in Facility V-9 with red wall warning lights and a classified dossier resting on a steel desk under a cyan overhead beam",
+  finalReferenceImageSrc: "/assets/aistudio/17ba9470-c105-4991-94ae-a6fcacce3248_54e0fee0.png",
+  finalReferenceImageAlt:
+    "Dark psychological thriller investigation desk illuminated by a warm desk lamp, showing an E.V.E. neural evidence board and a glowing monitor observing the subject"
 };
 
 export const COMIC_PANELS = [

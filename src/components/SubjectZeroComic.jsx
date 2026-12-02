@@ -3,8 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   FastForward,
-  FileText,
-  FolderOpen,
   Mic,
   MicOff,
   RotateCcw,
@@ -20,10 +18,12 @@ import {
   retreatComicState
 } from "../utils/comicNavigation.js";
 import { labAudio } from "../utils/sound.js";
-import { ComicPanelArtwork } from "./ComicPanelArtwork.jsx";
+import {
+  ComicPanelArtwork,
+  CoverArtwork,
+  FinalReferenceArtwork
+} from "./ComicPanelArtwork.jsx";
 import { MinimalAudioControl } from "./MinimalAudioControl.jsx";
-
-const OBSERVATION_ROOM_IMAGE = "/assets/aistudio/3fc8edca5e4b390573e6387e611a8cb8_ff47393f.jpg";
 
 function getTransitionVariants(transitionType, reducedMotion) {
   if (reducedMotion) {
@@ -37,31 +37,31 @@ function getTransitionVariants(transitionType, reducedMotion) {
   switch (transitionType) {
     case "page-turn":
       return {
-        initial: { opacity: 0, x: 26, scale: 0.985 },
+        initial: { opacity: 0, x: 32, scale: 0.99 },
         animate: { opacity: 1, x: 0, scale: 1 },
-        exit: { opacity: 0, x: -24, scale: 0.985 },
-        transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
+        exit: { opacity: 0, x: -28, scale: 0.99 },
+        transition: { duration: 0.44, ease: [0.22, 1, 0.36, 1] }
       };
     case "zoom":
       return {
-        initial: { opacity: 0, scale: 0.94 },
+        initial: { opacity: 0, scale: 0.96 },
         animate: { opacity: 1, scale: 1 },
         exit: { opacity: 0, scale: 1.03 },
-        transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
+        transition: { duration: 0.46, ease: [0.22, 1, 0.36, 1] }
       };
     case "scanline":
       return {
         initial: { opacity: 0, y: 12 },
         animate: { opacity: 1, y: 0 },
         exit: { opacity: 0, y: -12 },
-        transition: { duration: 0.32, ease: "easeOut" }
+        transition: { duration: 0.34, ease: "easeOut" }
       };
     case "glitch":
       return {
-        initial: { opacity: 0, x: -10, scale: 0.98 },
+        initial: { opacity: 0, x: -12, scale: 0.99 },
         animate: { opacity: 1, x: 0, scale: 1 },
-        exit: { opacity: 0, x: 10, scale: 0.98 },
-        transition: { duration: 0.28, ease: "easeOut" }
+        exit: { opacity: 0, x: 12, scale: 0.99 },
+        transition: { duration: 0.3, ease: "easeOut" }
       };
     case "dark-fade":
       return {
@@ -73,10 +73,10 @@ function getTransitionVariants(transitionType, reducedMotion) {
     case "slide":
     default:
       return {
-        initial: { opacity: 0, x: 28 },
+        initial: { opacity: 0, x: 30 },
         animate: { opacity: 1, x: 0 },
-        exit: { opacity: 0, x: -28 },
-        transition: { duration: 0.36, ease: "easeOut" }
+        exit: { opacity: 0, x: -30 },
+        transition: { duration: 0.38, ease: "easeOut" }
       };
   }
 }
@@ -97,7 +97,7 @@ function TypewriterCaption({ text, panelKey, reducedMotion }) {
       if (idx >= text.length) {
         window.clearInterval(timer);
       }
-    }, 24);
+    }, 22);
     return () => window.clearInterval(timer);
   }, [text, panelKey, reducedMotion]);
 
@@ -113,7 +113,7 @@ function TypewriterCaption({ text, panelKey, reducedMotion }) {
       {!completed && (
         <span
           aria-hidden="true"
-          className="inline-block w-[2px] h-[0.95em] bg-[#54C8FF] align-middle ml-0.5 animate-pulse"
+          className="inline-block w-[2px] h-[0.92em] bg-[#54C8FF] align-middle ml-1 animate-pulse"
         />
       )}
     </span>
@@ -166,10 +166,10 @@ export function SubjectZeroComic({
     }
   }, []);
 
-  // Preload ONLY the next panel image
+  // Preload Panel 01 from Cover, or next panel image during active playback
   useEffect(() => {
-    if (comicState.phase !== "panel") return;
-    const targets = getPreloadImageTargets(COMIC_PANELS, comicState.panelIndex);
+    const idx = comicState.phase === "cover" ? -1 : comicState.phase === "panel" ? comicState.panelIndex : COMIC_PANELS.length;
+    const targets = getPreloadImageTargets(COMIC_PANELS, idx);
     targets.forEach((src) => {
       const img = new window.Image();
       img.src = src;
@@ -212,7 +212,7 @@ export function SubjectZeroComic({
       setOpeningFolder(false);
       setComicState({ phase: "panel", panelIndex: 0 });
       playCueForPanel(COMIC_PANELS[0]);
-    }, 340);
+    }, 280);
   }, [openingFolder, reducedMotion, playCueForPanel]);
 
   const handleNext = useCallback(() => {
@@ -228,7 +228,6 @@ export function SubjectZeroComic({
       } else {
         labAudio.playMonitorPowerOn();
       }
-      return;
     }
   }, [comicState, handleOpenDossier, playCueForPanel]);
 
@@ -269,7 +268,7 @@ export function SubjectZeroComic({
     setEnteringApp(true);
     enterTimerRef.current = window.setTimeout(() => {
       onEnterExperiment();
-    }, 380);
+    }, 360);
   }, [enteringApp, reducedMotion, onEnterExperiment]);
 
   const handleReplay = useCallback(() => {
@@ -278,7 +277,6 @@ export function SubjectZeroComic({
     setComicState({ phase: "cover", panelIndex: 0 });
   }, []);
 
-  // Keyboard navigation
   useEffect(() => {
     const onKeyDown = (e) => {
       const tag = e.target?.tagName?.toLowerCase();
@@ -325,56 +323,58 @@ export function SubjectZeroComic({
   return (
     <motion.div
       animate={{ opacity: enteringApp ? 0 : 1, scale: enteringApp ? 1.02 : 1 }}
-      transition={{ duration: reducedMotion ? 0 : 0.36, ease: "easeInOut" }}
-      className="relative min-h-screen bg-[#080A0D]/70 text-[#F2F4F5] flex flex-col justify-between overflow-x-hidden"
+      transition={{ duration: reducedMotion ? 0 : 0.34, ease: "easeInOut" }}
+      className="fixed inset-0 z-30 h-[100dvh] w-screen overflow-hidden bg-[#05070A] text-[#F2F4F5] select-none"
     >
-      {/* Dimmed Observation Room Environmental Backdrop (connects comic directly to the 2D Observation Room) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      {/* Top Floating Overlay Controls (no heavy bar or box frames) */}
+      <header
+        className={`absolute inset-x-0 top-0 z-30 bg-gradient-to-b ${
+          comicState.phase === "ending"
+            ? "from-[#05070A] via-[#05070A]/88 to-transparent"
+            : "from-[#05070A]/90 via-[#05070A]/50 to-transparent"
+        }`}
       >
-        <img
-          src={OBSERVATION_ROOM_IMAGE}
-          alt=""
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-center opacity-15 scale-105"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 42%, rgba(8,10,13,0.45) 0%, rgba(8,10,13,0.92) 78%)"
-          }}
-        />
-      </div>
-
-      {/* Top Theater Control Header */}
-      <header className="relative z-20 bg-[#080A0D]/80 border-b border-[#1E2731]">
-        <div className="max-w-5xl mx-auto px-3 sm:px-6 h-14 sm:h-15 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="inline-block w-2 h-2 rounded-full bg-[#FF5555] shrink-0" />
-            <div className="min-w-0">
-              <div className="font-display text-xs sm:text-base font-bold tracking-tight text-[#F2F4F5] truncate">
-                <span className="sm:hidden">{COMIC_CHAPTER_META.subjectCode}</span>
-                <span className="hidden sm:inline">{COMIC_CHAPTER_META.seriesTitle}</span>
-              </div>
-              <div className="hidden sm:block font-mono text-[11px] text-[#89939D] truncate">
-                {COMIC_CHAPTER_META.subjectCode} · CHAPTER 01
-              </div>
-            </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
+          <div className="min-w-0 font-mono text-xs text-[#D6DEE6] truncate">
+            {comicState.phase === "cover" && (
+              <>
+                <span className="font-display font-bold text-sm sm:text-base text-[#F2F4F5] tracking-tight">
+                  The Human Experiment
+                </span>
+                <span className="hidden sm:inline text-[#89939D]">
+                  {" · "}Subject Zero{" · "}Chapter 01
+                </span>
+              </>
+            )}
+            {comicState.phase === "panel" && (
+              <span className="tabular-nums">
+                <span className="text-[#54C8FF]">Panel {currentPanel.number} of 09</span>
+                <span className="hidden sm:inline text-[#C6CED6]">
+                  {" · "}{currentPanel.title}
+                </span>
+              </span>
+            )}
+            {comicState.phase === "ending" && (
+              <span>
+                <span className="text-[#FF5555]">Subject Zero</span>
+                <span className="hidden sm:inline text-[#89939D]">
+                  {" · "}Chapter 01 Complete
+                </span>
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {voiceSupported && (
               <button
                 type="button"
                 onClick={() => setVoiceNarration((prev) => !prev)}
                 aria-pressed={voiceNarration}
                 aria-label={voiceNarration ? "Disable voice narration" : "Enable voice narration"}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-2 rounded-lg border font-mono text-xs transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-mono text-xs transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm ${
                   voiceNarration
-                    ? "bg-[#54C8FF]/15 border-[#54C8FF]/55 text-[#54C8FF]"
-                    : "bg-[#10151A]/80 border-[#1E2731] text-[#89939D] hover:text-[#F2F4F5]"
+                    ? "bg-[#54C8FF]/20 border-[#54C8FF]/55 text-[#54C8FF]"
+                    : "bg-[#05070A]/65 border-[#1E2731] text-[#C6CED6] hover:text-[#F2F4F5]"
                 }`}
               >
                 {voiceNarration ? (
@@ -395,7 +395,7 @@ export function SubjectZeroComic({
             <button
               type="button"
               onClick={handleSkip}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-[#1E2731] bg-[#10151A]/85 hover:border-[#54C8FF]/55 text-xs font-mono text-[#C6CED6] hover:text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1E2731] bg-[#05070A]/70 hover:border-[#54C8FF]/55 text-xs font-mono text-[#D6DEE6] hover:text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm"
             >
               <span>Skip Intro</span>
               <FastForward className="w-3.5 h-3.5 text-[#54C8FF]" />
@@ -404,84 +404,62 @@ export function SubjectZeroComic({
         </div>
       </header>
 
-      {/* Main Stage */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-3 sm:px-6 py-3 sm:py-4">
-        <div className="w-full max-w-[820px] mx-auto">
-          <AnimatePresence mode="wait">
-            {/* PHASE 1: CLASSIFIED DOSSIER COVER */}
-            {comicState.phase === "cover" && (
-              <motion.section
-                key="comic-cover"
-                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.98 }}
-                animate={
-                  openingFolder && !reducedMotion
-                    ? { opacity: 0, rotateX: -12, scale: 1.03, y: -12 }
-                    : { opacity: 1, rotateX: 0, scale: 1, y: 0 }
-                }
-                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.03 }}
-                transition={{ duration: reducedMotion ? 0.01 : 0.35, ease: "easeOut" }}
-                className="relative max-w-3xl mx-auto rounded-xl border border-[#27323F] bg-[#0B0F14]/94 shadow-[0_32px_90px_rgba(0,0,0,0.85)] p-6 sm:p-10 space-y-6 overflow-hidden"
-              >
-                {/* Paper Dossier Grain & File Tab Bar */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 opacity-20 lab-grain"
-                />
+      {/* Full-Screen Scene Stage */}
+      <AnimatePresence mode="wait">
+        {/* PHASE 1: FULL-SCREEN GENERATED COMIC COVER PANEL */}
+        {comicState.phase === "cover" && (
+          <motion.section
+            key="comic-cover"
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
+            animate={{ opacity: openingFolder && !reducedMotion ? 0 : 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0.01 : 0.32, ease: "easeOut" }}
+            className="relative w-full h-full"
+          >
+            <div className="absolute inset-0">
+              <CoverArtwork
+                imageSrc={COMIC_CHAPTER_META.coverImageSrc}
+                imageAlt={COMIC_CHAPTER_META.coverImageAlt}
+                reducedMotion={reducedMotion}
+              />
+            </div>
 
-                <div className="relative flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#1E2731]">
-                  <div className="flex items-center gap-2 font-mono text-xs text-[#54C8FF]">
-                    <FileText className="w-4 h-4" />
-                    <span>{COMIC_CHAPTER_META.dossierTag}</span>
-                  </div>
-                  <span className="px-2.5 py-1 border border-[#FF5555]/60 bg-[#FF5555]/10 text-[#FF5555] font-mono text-[11px] tracking-[0.16em] uppercase -rotate-2">
-                    CLASSIFIED
-                  </span>
+            {/* Atmospheric Left & Bottom Readability Scrims (no cards or boxes) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#05070A]/92 via-[#05070A]/55 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070A]/90 via-transparent to-transparent"
+            />
+
+            <div className="relative z-10 h-full max-w-7xl mx-auto px-5 sm:px-10 pb-10 sm:pb-14 pt-20 flex flex-col justify-end sm:justify-center">
+              <div className="max-w-xl space-y-5">
+                <div className="font-mono text-xs text-[#FF5555] tracking-[0.14em] uppercase">
+                  Subject Zero · Chapter 01 · The Beginning of the Observation
                 </div>
 
-                <div className="relative space-y-3">
-                  <div className="font-mono text-xs tracking-[0.2em] text-[#89939D] uppercase">
-                    {COMIC_CHAPTER_META.seriesTitle}
-                  </div>
-                  <h1
-                    className="font-display font-bold tracking-tight text-[#F2F4F5] leading-[1.06]"
-                    style={{ fontSize: "clamp(2rem, 4.2vw, 3.25rem)" }}
-                  >
-                    {COMIC_CHAPTER_META.subjectCode}
-                  </h1>
-                  <p className="font-mono text-xs sm:text-sm text-[#FF5555] tracking-[0.1em] uppercase">
-                    {COMIC_CHAPTER_META.chapterHeading}
-                  </p>
-                </div>
+                <h1
+                  className="font-display font-bold tracking-tight text-[#F2F4F5] leading-[1.02] text-balance"
+                  style={{ fontSize: "clamp(2.5rem, 5.2vw, 4.4rem)" }}
+                >
+                  Every choice leaves a trace.
+                </h1>
 
-                <p className="relative text-sm sm:text-base text-[#C6CED6] leading-relaxed max-w-2xl">
-                  Before entering the interrogation chamber, review the recovered archival dossier
+                <p className="text-sm sm:text-base text-[#D6DEE6] leading-relaxed">
+                  Before entering the interrogation chamber, open the recovered Facility V-9 dossier
                   detailing how E.V.E. was built—and why the observation room is waiting for you.
                 </p>
 
-                <div className="relative grid grid-cols-3 gap-3 py-3 border-y border-[#1E2731] font-mono text-xs">
-                  <div>
-                    <div className="text-[#89939D]">Format</div>
-                    <div className="text-[#F2F4F5] mt-0.5">09 Records</div>
-                  </div>
-                  <div>
-                    <div className="text-[#89939D]">Origin</div>
-                    <div className="text-[#54C8FF] mt-0.5">Sector 04</div>
-                  </div>
-                  <div>
-                    <div className="text-[#89939D]">Status</div>
-                    <div className="text-[#B5FF55] mt-0.5">Active</div>
-                  </div>
-                </div>
-
-                <div className="relative flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
                   <motion.button
                     type="button"
                     whileHover={reducedMotion ? undefined : { scale: 1.02 }}
                     whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                     onClick={handleOpenDossier}
-                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-lg bg-[#B5FF55] text-[#081200] text-sm font-semibold hover:bg-[#c8ff7c] transition-colors shadow-[0_0_26px_rgba(181,255,85,0.22)] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-lg bg-[#B5FF55] text-[#081200] text-sm font-semibold hover:bg-[#c8ff7c] transition-colors shadow-[0_0_28px_rgba(181,255,85,0.28)] whitespace-nowrap shrink-0"
                   >
-                    <FolderOpen className="w-4 h-4" />
                     <span>Open Classified File</span>
                     <ArrowRight className="w-4 h-4" />
                   </motion.button>
@@ -489,74 +467,61 @@ export function SubjectZeroComic({
                   <button
                     type="button"
                     onClick={handleSkip}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#10151A] border border-[#1E2731] hover:border-[#54C8FF]/55 text-sm font-medium text-[#C6CED6] hover:text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#05070A]/65 border border-[#F2F4F5]/20 hover:border-[#54C8FF]/60 text-sm font-medium text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm"
                   >
                     <span>Skip to Observation Room</span>
                   </button>
                 </div>
-              </motion.section>
-            )}
 
-            {/* PHASE 2: ACTIVE COMIC PANEL */}
-            {comicState.phase === "panel" && (
-              <motion.article
-                key={currentPanel.id}
-                initial={transitionSpec.initial}
-                animate={transitionSpec.animate}
-                exit={transitionSpec.exit}
-                transition={transitionSpec.transition}
-                aria-label={`Panel ${currentPanel.number} — ${currentPanel.title}`}
-                className="rounded-xl border border-[#27323F] bg-[#0B0F14]/94 shadow-[0_32px_90px_rgba(0,0,0,0.88)] overflow-hidden"
-              >
-                {/* Comic Panel Top Ink Bar */}
-                <div className="px-4 sm:px-5 py-2.5 border-b border-[#1E2731] bg-[#080A0D]/90 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2.5 font-mono text-xs min-w-0">
-                    <span
-                      className={`px-2 py-0.5 rounded border text-[11px] shrink-0 ${
-                        currentPanel.accentTone === "crimson"
-                          ? "border-[#FF5555]/50 bg-[#FF5555]/12 text-[#FF5555]"
-                          : "border-[#54C8FF]/45 bg-[#54C8FF]/10 text-[#54C8FF]"
-                      }`}
-                    >
-                      PANEL {currentPanel.number}
-                    </span>
-                    <span className="text-[#F2F4F5] font-semibold tracking-wide truncate">
-                      {currentPanel.title}
-                    </span>
-                  </div>
-                  <div className="font-mono text-xs text-[#89939D] tabular-nums shrink-0">
-                    {currentPanel.number} / 0{COMIC_PANELS.length}
-                  </div>
+                <div className="font-mono text-[11px] text-[#89939D]">
+                  9 Illustrated Records · Use Arrow Keys or Enter to Advance
                 </div>
+              </div>
+            </div>
+          </motion.section>
+        )}
 
-                {/* Panel Illustration / Custom Interactive Scene */}
-                <div className="border-b border-[#1E2731]">
-                  <ComicPanelArtwork panel={currentPanel} reducedMotion={reducedMotion} />
-                </div>
+        {/* PHASE 2: FULL-SCREEN COMIC PANELS (01–09) */}
+        {comicState.phase === "panel" && (
+          <motion.article
+            key={currentPanel.id}
+            initial={transitionSpec.initial}
+            animate={transitionSpec.animate}
+            exit={transitionSpec.exit}
+            transition={transitionSpec.transition}
+            aria-label={`Panel ${currentPanel.number} — ${currentPanel.title}`}
+            className="relative w-full h-full"
+          >
+            {/* Full-Bleed Artwork Canvas */}
+            <div className="absolute inset-0">
+              <ComicPanelArtwork panel={currentPanel} reducedMotion={reducedMotion} />
+            </div>
 
-                {/* Narrative Caption, Story Narration, & E.V.E. Dialogue (for Panels 01-08) */}
+            {/* Bottom Measured Contrast Overlay + Navigation */}
+            <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#05070A] via-[#05070A]/86 to-transparent pt-20 pb-5 sm:pb-7 px-4 sm:px-8">
+              <div className="max-w-5xl mx-auto space-y-4">
                 {(currentPanel.caption ||
                   currentPanel.narration ||
                   (currentPanel.dialogue && currentPanel.dialogue.length > 0)) && (
-                  <div className="px-4 py-3.5 sm:px-5 sm:py-4 space-y-2.5 bg-[#0B0F14]">
+                  <div className="space-y-2.5 max-w-3xl">
                     {currentPanel.caption && (
-                      <div className="font-display text-base sm:text-lg font-bold text-[#F2F4F5] tracking-tight">
+                      <h2 className="font-display text-xl sm:text-3xl font-bold text-[#F2F4F5] tracking-tight text-balance">
                         <TypewriterCaption
                           text={currentPanel.caption}
                           panelKey={currentPanel.id}
                           reducedMotion={reducedMotion}
                         />
-                      </div>
+                      </h2>
                     )}
 
                     {currentPanel.narration && (
-                      <p className="text-xs sm:text-sm text-[#C6CED6] leading-relaxed border-l-2 border-[#54C8FF]/55 pl-3">
+                      <p className="text-sm sm:text-base text-[#D6DEE6] leading-relaxed">
                         {currentPanel.narration}
                       </p>
                     )}
 
                     {currentPanel.dialogue && currentPanel.dialogue.length > 0 && (
-                      <div className="pt-0.5 flex flex-col sm:flex-row flex-wrap gap-2">
+                      <div className="pt-1 flex flex-wrap gap-3">
                         {currentPanel.dialogue.map((line, idx) => (
                           <motion.div
                             key={`${currentPanel.id}-dlg-${idx}`}
@@ -564,9 +529,9 @@ export function SubjectZeroComic({
                             animate={{ opacity: 1, y: 0 }}
                             transition={{
                               duration: reducedMotion ? 0 : 0.3,
-                              delay: reducedMotion ? 0 : 0.22 + idx * 0.18
+                              delay: reducedMotion ? 0 : 0.2 + idx * 0.16
                             }}
-                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#FF5555]/45 bg-[#150A0D]/90 font-mono text-[11px] sm:text-xs text-[#FF8A8A]"
+                            className="inline-flex items-center gap-2 font-mono text-xs sm:text-sm text-[#FF8A8A]"
                           >
                             <Terminal className="w-3.5 h-3.5 text-[#FF5555] shrink-0" />
                             <span>{line}</span>
@@ -577,18 +542,17 @@ export function SubjectZeroComic({
                   </div>
                 )}
 
-                {/* Panel Controls & Progress Bar */}
-                <div className="px-4 sm:px-5 py-2.5 sm:py-3 border-t border-[#1E2731] bg-[#080A0D]/90 flex flex-wrap items-center justify-between gap-3">
+                {/* Unified Bottom Playback Bar */}
+                <div className="pt-3 border-t border-[#F2F4F5]/12 flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={handlePrev}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#1E2731] bg-[#10151A] hover:border-[#54C8FF]/55 text-xs font-mono text-[#C6CED6] hover:text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#F2F4F5]/18 bg-[#05070A]/65 hover:border-[#54C8FF]/55 text-xs font-mono text-[#D6DEE6] hover:text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>{comicState.panelIndex === 0 ? "Dossier Cover" : "Previous"}</span>
+                    <span>{comicState.panelIndex === 0 ? "Cover" : "Previous"}</span>
                   </button>
 
-                  {/* Panel Step Segments */}
                   <div
                     role="group"
                     aria-label="Jump to comic panel"
@@ -608,8 +572,8 @@ export function SubjectZeroComic({
                             active
                               ? "w-7 bg-[#B5FF55]"
                               : visited
-                                ? "w-3 bg-[#54C8FF]/70 hover:bg-[#54C8FF]"
-                                : "w-2.5 bg-[#1E2731] hover:bg-[#54606B]"
+                                ? "w-3 bg-[#54C8FF]/75 hover:bg-[#54C8FF]"
+                                : "w-2.5 bg-[#F2F4F5]/20 hover:bg-[#F2F4F5]/45"
                           }`}
                         />
                       );
@@ -629,87 +593,86 @@ export function SubjectZeroComic({
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              </motion.article>
-            )}
+              </div>
+            </div>
+          </motion.article>
+        )}
 
-            {/* PHASE 3: CLIFFHANGER ENDING & ENTRY PORTAL */}
-            {comicState.phase === "ending" && (
-              <motion.section
-                key="comic-ending"
-                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: reducedMotion ? 0.01 : 0.45, ease: "easeOut" }}
-                className="relative max-w-3xl mx-auto rounded-xl border border-[#FF5555]/45 bg-[#090B0F]/95 shadow-[0_32px_90px_rgba(0,0,0,0.9)] overflow-hidden"
-              >
-                <div className="relative p-7 sm:p-11 text-center space-y-6">
-                  <div className="font-mono text-xs tracking-[0.2em] text-[#FF5555] uppercase">
-                    SUBJECT ZERO // CHAPTER 01 COMPLETE
+        {/* PHASE 3: FULL-SCREEN FINAL PAGE USING UPLOADED REFERENCE ART + ANIMATED MOTIONS */}
+        {comicState.phase === "ending" && (
+          <motion.section
+            key="comic-ending"
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0.01 : 0.45, ease: "easeOut" }}
+            className="relative w-full h-full"
+          >
+            {/* Full-Bleed Animated Reference Scene */}
+            <div className="absolute inset-0">
+              <FinalReferenceArtwork
+                imageSrc={COMIC_CHAPTER_META.finalReferenceImageSrc}
+                imageAlt={COMIC_CHAPTER_META.finalReferenceImageAlt}
+                reducedMotion={reducedMotion}
+              />
+            </div>
+
+            {/* Scoped Bottom & Lower-Left Contrast Scrim (cleanly masks painted lower controls while leaving title & right monitor clear) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070A] via-[#05070A]/45 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-0 w-full md:w-[54%] h-[50%] bg-gradient-to-tr from-[#05070A] via-[#05070A]/95 to-transparent"
+            />
+
+            {/* Lower-Left Interactive Entry Portal */}
+            <div className="relative z-20 h-full max-w-7xl mx-auto px-5 sm:px-10 pb-8 sm:pb-12 flex flex-col justify-end">
+              <div className="max-w-xl space-y-4">
+                <div className="space-y-1">
+                  <div className="font-mono text-xs text-[#FF5555] tracking-[0.14em] uppercase">
+                    Observation System Online · Subject Zero
                   </div>
-
-                  <div className="space-y-2">
-                    <h2
-                      className="font-display font-bold tracking-tight text-[#F2F4F5] leading-tight"
-                      style={{ fontSize: "clamp(1.85rem, 3.6vw, 2.85rem)" }}
-                    >
-                      THE RECORDS ARE READY.
-                    </h2>
-                    <div
-                      className="font-display font-bold tracking-tight text-[#B5FF55] leading-tight"
-                      style={{ fontSize: "clamp(1.85rem, 3.6vw, 2.85rem)" }}
-                    >
-                      THE SUBJECT IS YOU.
-                    </div>
-                  </div>
-
-                  <p className="text-sm sm:text-base text-[#C6CED6] max-w-xl mx-auto leading-relaxed">
-                    E.V.E. has opened Facility V-9 Sector 04. Step inside the interrogation
-                    chamber or inspect the live observation room before your first evaluation.
-                  </p>
-
-                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                    <motion.button
-                      type="button"
-                      whileHover={reducedMotion ? undefined : { scale: 1.03 }}
-                      whileTap={reducedMotion ? undefined : { scale: 0.98 }}
-                      onClick={handleEnterApp}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-lg bg-[#B5FF55] text-[#081200] text-sm font-bold tracking-wide hover:bg-[#c8ff7c] transition-colors shadow-[0_0_32px_rgba(181,255,85,0.28)] whitespace-nowrap shrink-0"
-                    >
-                      <span>ENTER THE EXPERIMENT</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </motion.button>
-
-                    <button
-                      type="button"
-                      onClick={handleSkip}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-[#10151A] border border-[#1E2731] hover:border-[#54C8FF]/55 text-sm font-medium text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <span>Inspect Observation Room</span>
-                    </button>
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={handleReplay}
-                      className="inline-flex items-center gap-1.5 text-xs font-mono text-[#89939D] hover:text-[#54C8FF] transition-colors"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Replay Chapter 01</span>
-                    </button>
-                  </div>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F2F4F5] tracking-tight">
+                    The records are ready. The subject is you.
+                  </h2>
                 </div>
-              </motion.section>
-            )}
-          </AnimatePresence>
-        </div>
-      </main>
 
-      {/* Quiet Keyboard Footer */}
-      <footer className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pb-5 pt-3 border-t border-[#1E2731]/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#89939D] font-mono">
-        <span>Use ← / → or Enter to navigate panels · Esc to skip to Observation Room</span>
-        <span>Facility V-9 · Observation Log 01</span>
-      </footer>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <motion.button
+                    type="button"
+                    whileHover={reducedMotion ? undefined : { scale: 1.03 }}
+                    whileTap={reducedMotion ? undefined : { scale: 0.98 }}
+                    onClick={handleEnterApp}
+                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-lg bg-[#D92B2B] hover:bg-[#EF3B3B] border border-[#FF7070]/50 text-[#FFFFFF] text-sm font-bold tracking-wide transition-colors shadow-[0_0_32px_rgba(217,43,43,0.42)] whitespace-nowrap shrink-0"
+                  >
+                    <span>ENTER THE EXPERIMENT</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </motion.button>
+
+                  <button
+                    type="button"
+                    onClick={handleSkip}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#05070A]/75 border border-[#F2F4F5]/22 hover:border-[#54C8FF]/60 text-sm font-medium text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm"
+                  >
+                    <span>Inspect Observation Room</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleReplay}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono text-[#C6CED6] hover:text-[#54C8FF] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Replay Chapter 01</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.section>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

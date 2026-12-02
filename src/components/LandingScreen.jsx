@@ -14,7 +14,6 @@ import { KineticSignalStrip } from "../visualizers/KineticSignalStrip.jsx";
 import { DynamicChamberHero } from "./DynamicChamberHero.jsx";
 import { MinimalAudioControl } from "./MinimalAudioControl.jsx";
 import { SubjectZeroComic } from "./SubjectZeroComic.jsx";
-const COMIC_SEEN_STORAGE_KEY = "the_human_experiment_comic_seen_v1";
 const CHAMBER_IMAGE_PATH = "/assets/aistudio/3fc8edca5e4b390573e6387e611a8cb8_ff47393f.jpg";
 const PROTOCOL_STEPS = [
   {
@@ -54,19 +53,12 @@ function LandingScreen({
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get("skipComic") === "1") return false;
-      if (params.get("comic") === "1") return true;
-      return window.sessionStorage.getItem(COMIC_SEEN_STORAGE_KEY) !== "1";
+      return true;
     } catch {
       return true;
     }
   });
   const dismissComicIntro = () => {
-    if (typeof window !== "undefined") {
-      try {
-        window.sessionStorage.setItem(COMIC_SEEN_STORAGE_KEY, "1");
-      } catch {
-      }
-    }
     setShowComicIntro(false);
   };
   useEffect(() => {

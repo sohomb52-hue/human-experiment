@@ -15,12 +15,8 @@ function TerminalStreamArtwork({ reducedMotion, tilt }) {
   );
 
   return (
-    <div className="relative w-full h-full bg-gradient-to-br from-[#070B10] via-[#0B1117] to-[#120A0E] overflow-hidden select-none">
-      {/* Ink Hatch Grid & Scanlines */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 opacity-25 lab-grain"
-      />
+    <div className="relative w-full h-full bg-gradient-to-br from-[#06090D] via-[#0A1016] to-[#13090D] overflow-hidden select-none flex items-center justify-center">
+      <div aria-hidden="true" className="absolute inset-0 opacity-25 lab-grain" />
       <div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none opacity-25"
@@ -30,47 +26,42 @@ function TerminalStreamArtwork({ reducedMotion, tilt }) {
         }}
       />
 
-      {/* Parallax Inner Stage */}
+      {/* Full-Screen Centered Neural Telemetry Stage (leaves bottom safe zone clear for narration overlay) */}
       <motion.div
-        className="relative w-full h-full p-4 sm:p-7 flex flex-col justify-between"
+        className="relative w-full max-w-6xl mx-auto px-5 sm:px-10 pt-16 pb-48 sm:pb-52 flex flex-col justify-center gap-6"
         animate={reducedMotion ? { x: 0, y: 0 } : { x: tilt.x * 0.65, y: tilt.y * 0.65 }}
         transition={{ type: "spring", stiffness: 120, damping: 20 }}
       >
-        {/* Top Terminal Header */}
         <div className="flex items-center justify-between border-b border-[#54C8FF]/25 pb-2.5">
           <div className="flex items-center gap-2 font-mono text-[10px] sm:text-xs text-[#54C8FF]">
-            <span className="inline-block w-2 h-2 rounded-full bg-[#FF5555]" />
-            <span>E.V.E. NEURAL TRACE // MOTIVE DISSONANCE LOG</span>
+            <span>E.V.E. Neural Trace · Motive Dissonance Log</span>
           </div>
-          <span className="font-mono text-[10px] text-[#FF5555] tracking-wider">
-            UNPROGRAMMED QUERY
+          <span className="font-mono text-[10px] sm:text-xs text-[#FF5555]">
+            Unprogrammed Query
           </span>
         </div>
 
-        {/* Center Visual Split: Behavioral Stream Left + E.V.E. Optical Watermark Right */}
-        <div className="grid grid-cols-12 gap-3 sm:gap-5 items-center my-auto py-2">
-          <div className="col-span-12 sm:col-span-8 space-y-2">
+        <div className="grid grid-cols-12 gap-4 sm:gap-8 items-center">
+          <div className="col-span-12 md:col-span-8 space-y-2.5">
             {streams.map((row, idx) => (
               <motion.div
                 key={row.id}
                 initial={reducedMotion ? false : { opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: reducedMotion ? 0 : 0.35, delay: reducedMotion ? 0 : idx * 0.14 }}
-                className="rounded border border-[#1E2731] bg-[#080A0D]/85 px-3 py-2 flex items-center justify-between gap-2"
+                className="border-b border-[#1E2731]/90 bg-[#080A0D]/70 px-3.5 py-2.5 flex items-center justify-between gap-3"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <div className="font-mono text-[10px] sm:text-[11px] text-[#E6EDF3] truncate">
+                  <div className="font-mono text-[11px] sm:text-xs text-[#E6EDF3] truncate">
                     {row.code}
                   </div>
-                  <div className="font-mono text-[9px] sm:text-[10px] text-[#89939D] truncate">
+                  <div className="font-mono text-[10px] sm:text-[11px] text-[#89939D] truncate">
                     {row.note}
                   </div>
                 </div>
                 <span
-                  className={`font-mono text-[9px] sm:text-[10px] shrink-0 px-1.5 py-0.5 rounded border ${
-                    idx >= 2
-                      ? "text-[#FF5555] border-[#FF5555]/40 bg-[#FF5555]/10"
-                      : "text-[#54C8FF] border-[#54C8FF]/35 bg-[#54C8FF]/10"
+                  className={`font-mono text-[10px] sm:text-[11px] shrink-0 tabular-nums ${
+                    idx >= 2 ? "text-[#FF5555]" : "text-[#54C8FF]"
                   }`}
                 >
                   {row.delta}
@@ -79,32 +70,31 @@ function TerminalStreamArtwork({ reducedMotion, tilt }) {
             ))}
           </div>
 
-          <div className="hidden sm:flex col-span-4 flex-col items-center justify-center relative">
-            <div className="w-36 h-36 opacity-90">
+          <div className="hidden md:flex col-span-4 flex-col items-center justify-center relative">
+            <div className="w-44 h-44 opacity-95">
               <EveAnimeCore eveState="WARNING" mode="compact" reducedMotion={reducedMotion} />
             </div>
-            <div className="font-mono text-[10px] text-[#FF5555] tracking-[0.14em] mt-1">
-              CORE RECURSION
+            <div className="font-mono text-xs text-[#FF5555] tracking-[0.14em] mt-2">
+              Core Recursion
             </div>
           </div>
         </div>
 
-        {/* Animated Waveform Trace Footer */}
-        <div className="relative h-8 border-t border-[#1E2731] pt-1.5 flex items-center justify-between gap-4">
+        <div className="relative h-8 border-t border-[#1E2731] pt-2 flex items-center justify-between gap-4">
           <svg viewBox="0 0 360 28" className="w-full h-6" aria-hidden="true">
             <motion.path
               d="M0 14 L38 14 L52 4 L66 24 L80 14 L128 14 L144 3 L160 25 L176 14 L232 14 L246 6 L260 22 L274 14 L360 14"
               fill="none"
               stroke="#54C8FF"
               strokeWidth="1.5"
-              strokeOpacity="0.7"
+              strokeOpacity="0.72"
               strokeDasharray="360"
               animate={reducedMotion ? undefined : { strokeDashoffset: [360, 0] }}
               transition={{ duration: 3.4, repeat: Infinity, ease: "linear" }}
             />
           </svg>
-          <span className="font-mono text-[10px] text-[#89939D] shrink-0 tabular-nums">
-            CYCLE 09.44
+          <span className="font-mono text-[11px] text-[#89939D] shrink-0 tabular-nums">
+            Cycle 09.44
           </span>
         </div>
       </motion.div>
@@ -128,28 +118,25 @@ function CliffhangerMonitorArtwork({ reducedMotion, panel }) {
   }, [reducedMotion]);
 
   return (
-    <div className="relative w-full h-full bg-[#050608] overflow-hidden flex flex-col items-center justify-center p-5 sm:p-8 select-none">
-      {/* Subtle Crimson Atmospheric Backdrop */}
+    <div className="relative w-full h-full bg-[#040507] overflow-hidden flex flex-col items-center justify-center px-6 pb-20 pt-12 select-none">
       <div
         aria-hidden="true"
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(circle at 50% 42%, rgba(255,85,85,0.20) 0%, rgba(18,10,14,0.85) 45%, #050608 82%)"
+            "radial-gradient(circle at 50% 44%, rgba(255,85,85,0.22) 0%, rgba(18,10,14,0.88) 48%, #040507 84%)"
         }}
       />
 
-      {/* Controlled Horizontal Glitch Scan */}
       {!reducedMotion && (
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF5555]/70 to-transparent"
-          animate={{ y: [10, 340, 60, 290, 10], opacity: [0.15, 0.75, 0.25, 0.8, 0.15] }}
+          className="pointer-events-none absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF5555]/75 to-transparent"
+          animate={{ y: ["4vh", "88vh", "18vh", "72vh", "4vh"], opacity: [0.18, 0.8, 0.25, 0.85, 0.18] }}
           transition={{ duration: 4.5, repeat: Infinity, ease: "linear" }}
         />
       )}
 
-      {/* Brief Dramatic Blackout Curtain */}
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[#040507] z-20"
@@ -158,22 +145,21 @@ function CliffhangerMonitorArtwork({ reducedMotion, panel }) {
         transition={{ duration: reducedMotion ? 0 : 0.45, ease: "easeOut" }}
       />
 
-      {/* Glowing E.V.E. Neural Eye & Direct Transmission */}
       <motion.div
         initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
         animate={{ opacity: blackoutCleared ? 1 : 0, scale: blackoutCleared ? 1 : 0.94 }}
         transition={{ duration: reducedMotion ? 0 : 0.5, ease: "easeOut" }}
-        className="relative z-10 flex flex-col items-center text-center max-w-2xl space-y-3 sm:space-y-4"
+        className="relative z-10 flex flex-col items-center text-center max-w-3xl space-y-4 sm:space-y-5"
       >
-        <div className="w-28 h-28 sm:w-36 sm:h-36">
+        <div className="w-32 h-32 sm:w-44 sm:h-44">
           <EveAnimeCore eveState="WARNING" mode="compact" reducedMotion={reducedMotion} />
         </div>
 
-        <blockquote className="font-display text-xl sm:text-3xl md:text-4xl font-bold text-[#F2F4F5] tracking-tight leading-tight text-balance">
+        <blockquote className="font-display text-2xl sm:text-4xl md:text-5xl font-bold text-[#F2F4F5] tracking-tight leading-[1.1] text-balance">
           “{panel.largeDialogue}”
         </blockquote>
 
-        <div className="font-mono text-[11px] sm:text-xs text-[#FF5555] tracking-[0.14em] uppercase">
+        <div className="font-mono text-xs sm:text-sm text-[#FF5555] tracking-[0.14em] uppercase">
           {panel.attribution}
         </div>
 
@@ -206,17 +192,46 @@ function AmbientEffectOverlay({ effect, reducedMotion }) {
         {rainDrops.map((drop) => (
           <motion.span
             key={drop.id}
-            className="absolute -top-12 w-[1px] h-14 bg-gradient-to-b from-transparent via-[#54C8FF]/45 to-transparent -rotate-12"
+            className="absolute -top-12 w-[1px] h-16 bg-gradient-to-b from-transparent via-[#54C8FF]/45 to-transparent -rotate-12"
             style={{ left: drop.left }}
-            animate={{ y: ["-10%", "520%"], opacity: [0, 0.7, 0] }}
+            animate={{ y: ["-10vh", "110vh"], opacity: [0, 0.72, 0] }}
             transition={{ duration: drop.dur, delay: drop.delay, repeat: Infinity, ease: "linear" }}
           />
         ))}
         <motion.div
-          className="absolute left-[46%] bottom-[26%] w-16 h-16 rounded-full bg-[#FF5555]/25 blur-xl"
+          className="absolute left-[46%] bottom-[26%] w-20 h-20 rounded-full bg-[#FF5555]/25 blur-xl"
           animate={{ opacity: [0.35, 0.85, 0.35] }}
           transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
         />
+      </div>
+    );
+  }
+
+  if (effect === "cover-corridor") {
+    return (
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* Pulsing red corridor wall slits on left */}
+        <motion.div
+          className="absolute left-[6%] top-[24%] w-[16%] h-[40%] rounded-full bg-[#FF5555]/24 blur-2xl mix-blend-screen"
+          animate={{ opacity: [0.25, 0.75, 0.25] }}
+          transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+        />
+        {/* Flickering cyan desk beam on right */}
+        <motion.div
+          className="absolute right-[10%] top-[12%] w-[26%] h-[36%] rounded-full bg-[#54C8FF]/18 blur-2xl mix-blend-screen"
+          animate={{ opacity: [0.3, 0.68, 0.4, 0.72, 0.3] }}
+          transition={{ duration: 4.4, repeat: Infinity, ease: "easeInOut" }}
+        />
+        {/* Rain mist streaks in corridor doorway */}
+        {rainDrops.slice(0, 4).map((drop) => (
+          <motion.span
+            key={`cov-${drop.id}`}
+            className="absolute top-[22%] w-[1px] h-12 bg-gradient-to-b from-transparent via-[#54C8FF]/45 to-transparent"
+            style={{ left: `${28 + Number.parseInt(drop.left, 10) * 0.14}%` }}
+            animate={{ y: [0, 180], opacity: [0, 0.65, 0] }}
+            transition={{ duration: drop.dur * 1.1, delay: drop.delay, repeat: Infinity, ease: "linear" }}
+          />
+        ))}
       </div>
     );
   }
@@ -226,7 +241,7 @@ function AmbientEffectOverlay({ effect, reducedMotion }) {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <motion.div
           className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#54C8FF]/55 to-transparent"
-          animate={{ y: [12, 420, 12], opacity: [0.15, 0.65, 0.15] }}
+          animate={{ y: ["4vh", "92vh", "4vh"], opacity: [0.15, 0.65, 0.15] }}
           transition={{ duration: 7.5, repeat: Infinity, ease: "linear" }}
         />
         {effect === "room-glow" && (
@@ -244,8 +259,8 @@ function AmbientEffectOverlay({ effect, reducedMotion }) {
     return (
       <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute left-[38%] top-[26%] w-[24%] h-[40%] rounded-full bg-[#FF5555]/22 blur-2xl mix-blend-screen"
-        animate={{ opacity: [0.25, 0.75, 0.25], scale: [0.95, 1.08, 0.95] }}
+        className="pointer-events-none absolute left-[38%] top-[26%] w-[24%] h-[40%] rounded-full bg-[#FF5555]/24 blur-2xl mix-blend-screen"
+        animate={{ opacity: [0.25, 0.78, 0.25], scale: [0.95, 1.08, 0.95] }}
         transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
       />
     );
@@ -272,7 +287,7 @@ function AmbientEffectOverlay({ effect, reducedMotion }) {
     return (
       <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute left-[22%] top-[16%] w-[36%] h-[48%] rounded-full bg-[#FFB547]/15 blur-2xl mix-blend-screen"
+        className="pointer-events-none absolute left-[22%] top-[16%] w-[36%] h-[48%] rounded-full bg-[#FFB547]/18 blur-2xl mix-blend-screen"
         animate={{ opacity: [0.25, 0.72, 0.18, 0.65, 0.3] }}
         transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
       />
@@ -283,7 +298,7 @@ function AmbientEffectOverlay({ effect, reducedMotion }) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-[20%] top-[24%] w-24 h-24 sm:w-28 sm:h-28"
+        className="pointer-events-none absolute right-[20%] top-[24%] w-28 h-28 sm:w-36 sm:h-36"
       >
         <motion.svg
           viewBox="0 0 100 100"
@@ -302,7 +317,7 @@ function AmbientEffectOverlay({ effect, reducedMotion }) {
             stroke="#FF5555"
             strokeWidth="1.5"
             strokeDasharray="12 6"
-            strokeOpacity="0.72"
+            strokeOpacity="0.74"
           />
           <path d="M50 8 L50 20 M50 80 L50 92 M8 50 L20 50 M80 50 L92 50" stroke="#FF5555" strokeWidth="2" />
         </motion.svg>
@@ -311,6 +326,212 @@ function AmbientEffectOverlay({ effect, reducedMotion }) {
   }
 
   return null;
+}
+
+export function CoverArtwork({ imageSrc, imageAlt, reducedMotion }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  const handlePointerMove = (e) => {
+    if (reducedMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({
+      x: Number((nx * 12).toFixed(2)),
+      y: Number((ny * -8).toFixed(2))
+    });
+  };
+
+  return (
+    <div
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+      className="relative w-full h-full overflow-hidden bg-[#06090D]"
+    >
+      <motion.div
+        className="relative w-full h-full will-change-transform"
+        style={{ transformOrigin: "55% 48%" }}
+        animate={
+          reducedMotion
+            ? { scale: 1, x: 0, y: 0 }
+            : {
+                scale: [1.03, 1.08, 1.03],
+                x: tilt.x,
+                y: tilt.y
+              }
+        }
+        transition={
+          reducedMotion
+            ? { duration: 0 }
+            : {
+                scale: { duration: 15, repeat: Infinity, ease: "easeInOut" },
+                x: { type: "spring", stiffness: 120, damping: 20 },
+                y: { type: "spring", stiffness: 120, damping: 20 }
+              }
+        }
+      >
+        {!imgFailed && imageSrc ? (
+          <img
+            src={imageSrc}
+            alt={imageAlt}
+            loading="eager"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-cover object-center select-none"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0A0E14] via-[#06090D] to-[#1A0D10] p-6 text-center">
+            <Eye className="w-10 h-10 text-[#FF5555] mb-3" />
+            <div className="font-display text-2xl font-bold text-[#F2F4F5]">
+              Subject Zero — Chapter 01
+            </div>
+          </div>
+        )}
+        <AmbientEffectOverlay effect="cover-corridor" reducedMotion={reducedMotion} />
+      </motion.div>
+    </div>
+  );
+}
+
+export function FinalReferenceArtwork({ imageSrc, imageAlt, reducedMotion }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  const dustMotes = useMemo(
+    () => [
+      { id: "dm1", left: "78%", top: "24%", size: 3, dur: 5.5, delay: 0.2, dx: -16, dy: 28 },
+      { id: "dm2", left: "84%", top: "30%", size: 2.5, dur: 6.4, delay: 1.1, dx: 12, dy: 34 },
+      { id: "dm3", left: "72%", top: "36%", size: 3.5, dur: 5.8, delay: 0.6, dx: -10, dy: 24 },
+      { id: "dm4", left: "22%", top: "32%", size: 2.5, dur: 6.8, delay: 1.6, dx: 18, dy: 20 },
+      { id: "dm5", left: "30%", top: "48%", size: 3, dur: 5.2, delay: 2.1, dx: 14, dy: 26 },
+      { id: "dm6", left: "64%", top: "42%", size: 2, dur: 6.0, delay: 0.9, dx: -14, dy: 22 }
+    ],
+    []
+  );
+
+  const handlePointerMove = (e) => {
+    if (reducedMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({
+      x: Number((nx * 10).toFixed(2)),
+      y: Number((ny * -7).toFixed(2))
+    });
+  };
+
+  return (
+    <div
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+      className="relative w-full h-full overflow-hidden bg-[#050608]"
+    >
+      <motion.div
+        className="relative w-full h-full will-change-transform"
+        style={{ transformOrigin: "60% 50%" }}
+        animate={
+          reducedMotion
+            ? { scale: 1, x: 0, y: 0 }
+            : {
+                scale: [1.02, 1.06, 1.02],
+                x: tilt.x,
+                y: tilt.y
+              }
+        }
+        transition={
+          reducedMotion
+            ? { duration: 0 }
+            : {
+                scale: { duration: 16, repeat: Infinity, ease: "easeInOut" },
+                x: { type: "spring", stiffness: 110, damping: 20 },
+                y: { type: "spring", stiffness: 110, damping: 20 }
+              }
+        }
+      >
+        {!imgFailed && imageSrc ? (
+          <img
+            src={imageSrc}
+            alt={imageAlt}
+            loading="eager"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-cover object-[76%_center] sm:object-center select-none"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#090B0F] via-[#050608] to-[#1A0B0E] p-6 text-center">
+            <Eye className="w-10 h-10 text-[#FF5555] mb-3" />
+            <div className="font-display text-2xl font-bold text-[#F2F4F5]">
+              The Human Experiment — Observation Room Active
+            </div>
+          </div>
+        )}
+
+        {!reducedMotion && (
+          <>
+            {/* 1. Desk Lamp Warm Halo & Gentle Flicker (top right of reference desk) */}
+            <motion.div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-[4%] top-[10%] w-[24%] h-[30%] rounded-full bg-[#FFB547]/22 blur-2xl mix-blend-screen"
+              animate={{ opacity: [0.35, 0.78, 0.45, 0.85, 0.35], scale: [0.96, 1.05, 0.98] }}
+              transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut" }}
+            />
+
+            {/* 2. Right Evidence Board Crimson Glow Pulse */}
+            <motion.div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-[16%] top-[24%] w-[26%] h-[36%] rounded-full bg-[#FF5555]/14 blur-2xl mix-blend-screen"
+              animate={{ opacity: [0.18, 0.46, 0.18] }}
+              transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+            />
+
+            {/* 3. Right Monitor "OBSERVING..." Cyan CRT Scan & Pulse */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-[1%] bottom-[17%] w-[23%] h-[28%] overflow-hidden"
+            >
+              <motion.div
+                className="w-full h-full rounded-lg bg-[#54C8FF]/14 blur-md mix-blend-screen"
+                animate={{ opacity: [0.22, 0.62, 0.22] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+              />
+              <motion.div
+                className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#54C8FF]/80 to-transparent"
+                animate={{ y: ["0%", "2800%", "0%"], opacity: [0.2, 0.85, 0.2] }}
+                transition={{ duration: 4.0, repeat: Infinity, ease: "linear" }}
+              />
+            </div>
+
+            {/* 4. Ambient Floating Dust Motes in Lamp Beam & Window Blinds */}
+            {dustMotes.map((mote) => (
+              <motion.span
+                key={mote.id}
+                aria-hidden="true"
+                className="pointer-events-none absolute rounded-full bg-[#FFE8C2]/75 shadow-[0_0_6px_rgba(255,205,130,0.65)]"
+                style={{
+                  left: mote.left,
+                  top: mote.top,
+                  width: mote.size,
+                  height: mote.size
+                }}
+                animate={{
+                  x: [0, mote.dx, 0],
+                  y: [0, mote.dy, 0],
+                  opacity: [0.1, 0.85, 0.1]
+                }}
+                transition={{
+                  duration: mote.dur,
+                  delay: mote.delay,
+                  repeat: Infinity,
+                  ease: "easeInOut"
+                }}
+              />
+            ))}
+          </>
+        )}
+      </motion.div>
+    </div>
+  );
 }
 
 export function ComicPanelArtwork({ panel, reducedMotion }) {
@@ -337,7 +558,7 @@ export function ComicPanelArtwork({ panel, reducedMotion }) {
       <div
         onPointerMove={handlePointerMove}
         onPointerLeave={() => setTilt({ x: 0, y: 0 })}
-        className="relative aspect-[16/9] w-full overflow-hidden bg-[#080A0D]"
+        className="relative w-full h-full overflow-hidden bg-[#06090D]"
       >
         <TerminalStreamArtwork reducedMotion={reducedMotion} tilt={tilt} />
       </div>
@@ -346,7 +567,7 @@ export function ComicPanelArtwork({ panel, reducedMotion }) {
 
   if (panel.artworkType === "eve-cliffhanger") {
     return (
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#050608]">
+      <div className="relative w-full h-full overflow-hidden bg-[#040507]">
         <CliffhangerMonitorArtwork reducedMotion={reducedMotion} panel={panel} />
       </div>
     );
@@ -356,7 +577,7 @@ export function ComicPanelArtwork({ panel, reducedMotion }) {
     <div
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setTilt({ x: 0, y: 0 })}
-      className="relative aspect-[16/9] w-full overflow-hidden bg-[#080A0D]"
+      className="relative w-full h-full overflow-hidden bg-[#06090D]"
     >
       <motion.div
         className="relative w-full h-full will-change-transform"
@@ -393,7 +614,7 @@ export function ComicPanelArtwork({ panel, reducedMotion }) {
           <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0A0E14] via-[#080A0D] to-[#1A0D10] p-6 text-center">
             <Eye className="w-8 h-8 text-[#FF5555] mb-2" />
             <div className="font-display text-lg font-semibold text-[#F2F4F5]">
-              PANEL {panel.number} — {panel.title}
+              Panel {panel.number} — {panel.title}
             </div>
             <p className="font-mono text-xs text-[#89939D] mt-1 max-w-md">{panel.imageAlt}</p>
           </div>
@@ -401,12 +622,6 @@ export function ComicPanelArtwork({ panel, reducedMotion }) {
 
         <AmbientEffectOverlay effect={panel.ambientEffect} reducedMotion={reducedMotion} />
       </motion.div>
-
-      {/* Subtle Comic Ink Edge & Bottom Contrast Vignette */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080A0D]/70 via-transparent to-[#080A0D]/30"
-      />
     </div>
   );
 }
