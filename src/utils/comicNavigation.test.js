@@ -97,3 +97,57 @@ describe("comicNavigation state machine", () => {
     assert.match(textP9, /YOUR OBSERVATION BEGINS NOW\./);
   });
 });
+
+import {
+  computeComicScrollState,
+  getComicPageTransform,
+  getPageScrollTargetTop,
+  getTotalComicPages,
+  mapPageIndexToComicState
+} from "./comicNavigation.js";
+
+describe("scroll-driven comic progression", () => {
+  it("maps scroll offsets across cover, 9 panels, and final ending page", () => {
+    assert.equal(getTotalComicPages(9), 11);
+    assert.deepEqual(mapPageIndexToComicState(0, 9), { phase: "cover", panelIndex: 0 });
+    assert.deepEqual(mapPageIndexToComicState(1, 9), { phase: "panel", panelIndex: 0 });
+    assert.deepEqual(mapPageIndexToComicState(9, 9), { phase: "panel", panelIndex: 8 });
+    assert.deepEqual(mapPageIndexToComicState(10, 9), { phase: "ending", panelIndex: 8 });
+
+    const mid = computeComicScrollState(4500, 900, 9);
+    assert.equal(mid.nearestPageIndex, 5);
+    assert.equal(mid.phase, "panel");
+    assert.equal(mid.panelIndex, 4);
+    assert.equal(mid.normalizedProgress, 0.5);
+
+    const endTop = getPageScrollTargetTop(10, 900, 9);
+    assert.equal(endTop, 9000);
+    const endState = computeComicScrollState(endTop, 900, 9);
+    assert.equal(endState.phase, "ending");
+    assert.equal(endState.panelIndex, 8);
+  });
+
+  it("computes tactile page-turn transforms and limits visible pages to active + turning neighbor", () => {
+    const outgoing = getComicPageTransform(0, 0.4, false);
+    const incoming = getComicPageTransform(1, 0.4, false);
+    const distant = getComicPageTransform(4, 0.4, false);
+
+    assert.equal(outgoing.visible, true);
+    assert.equal(outgoing.zIndex, 10);
+    assert.ok(outgoing.scale < 1);
+    assert.ok(outgoing.scrimOpacity > 0);
+
+    assert.equal(incoming.visible, true);
+    assert.equal(incoming.zIndex, 20);
+    assert.equal(incoming.yPercent, 60);
+
+    assert.equal(distant.visible, false);
+    assert.equal(getComicPageTransform(1, 0, false).visible, false);
+
+    const reducedActive = getComicPageTransform(2, 2.1, true);
+    const reducedOther = getComicPageTransform(3, 2.1, true);
+    assert.equal(reducedActive.visible, true);
+    assert.equal(reducedOther.visible, false);
+  });
+});
+

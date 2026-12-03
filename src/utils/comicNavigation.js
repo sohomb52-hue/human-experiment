@@ -63,3 +63,113 @@ export function buildPanelNarrationText(panel) {
   if (panel.subtext) parts.push(panel.subtext);
   return parts.join(" ").trim();
 }
+
+export function getTotalComicPages(panelsLength) {
+  const safePanels = Math.max(1, Math.trunc(Number(panelsLength) || 0));
+  // 1 cover + N panels + 1 final interactive reference page
+  return safePanels + 2;
+}
+
+export function mapPageIndexToComicState(pageIndex, panelsLength) {
+  const safePanels = Math.max(1, Math.trunc(Number(panelsLength) || 0));
+  const totalPages = getTotalComicPages(safePanels);
+  const clamped = Math.max(0, Math.min(totalPages - 1, Math.round(Number(pageIndex) || 0)));
+  if (clamped === 0) {
+    return { phase: "cover", panelIndex: 0 };
+  }
+  if (clamped >= totalPages - 1) {
+    return { phase: "ending", panelIndex: safePanels - 1 };
+  }
+  return { phase: "panel", panelIndex: clamped - 1 };
+}
+
+export function computeComicScrollState(scrollTop, viewportHeight, panelsLength) {
+  const safePanels = Math.max(1, Math.trunc(Number(panelsLength) || 0));
+  const totalPages = getTotalComicPages(safePanels);
+  const safeHeight = Math.max(1, Number(viewportHeight) || 1);
+  const safeScrollTop = Math.max(0, Number(scrollTop) || 0);
+  const maxPage = totalPages - 1;
+  const rawProgress = Math.max(0, Math.min(maxPage, safeScrollTop / safeHeight));
+  const normalizedProgress = maxPage > 0 ? rawProgress / maxPage : 0;
+  const nearestPageIndex = Math.max(0, Math.min(maxPage, Math.round(rawProgress)));
+  const activeBaseIndex = Math.max(0, Math.min(maxPage, Math.floor(rawProgress)));
+  const turnFraction = Math.max(0, Math.min(1, rawProgress - activeBaseIndex));
+  const comicState = mapPageIndexToComicState(nearestPageIndex, safePanels);
+
+  return {
+    totalPages,
+    rawProgress,
+    normalizedProgress,
+    nearestPageIndex,
+    activeBaseIndex,
+    turnFraction,
+    ...comicState
+  };
+}
+
+export function getPageScrollTargetTop(pageIndex, viewportHeight, panelsLength) {
+  const totalPages = getTotalComicPages(panelsLength);
+  const clamped = Math.max(0, Math.min(totalPages - 1, Math.trunc(Number(pageIndex) || 0)));
+  const safeHeight = Math.max(1, Number(viewportHeight) || 1);
+  return clamped * safeHeight;
+}
+
+export function getComicPageTransform(pageIndex, rawProgress, reducedMotion = false) {
+  const delta = pageIndex - rawProgress;
+
+  if (reducedMotion) {
+    const active = Math.round(rawProgress) === pageIndex;
+    return {
+      visible: active,
+      zIndex: active ? 20 : 1,
+      yPercent: 0,
+      scale: 1,
+      rotateXDeg: 0,
+      opacity: active ? 1 : 0,
+      scrimOpacity: 0,
+      artworkOffsetYPercent: 0
+    };
+  }
+
+  // Only render the active sheet and actively turning neighbor strictly within < 1 page distance
+  if (delta >= 0.998 || delta <= -0.998) {
+    return {
+      visible: false,
+      zIndex: 0,
+      yPercent: delta > 0 ? 100 : -12,
+      scale: 1,
+      rotateXDeg: 0,
+      opacity: 0,
+      scrimOpacity: 0,
+      artworkOffsetYPercent: 0
+    };
+  }
+
+  // Incoming comic sheet sliding upward over the outgoing page
+  if (delta > 0) {
+    return {
+      visible: true,
+      zIndex: 20,
+      yPercent: Number((delta * 100).toFixed(3)),
+      scale: 1,
+      rotateXDeg: 0,
+      opacity: 1,
+      scrimOpacity: 0,
+      artworkOffsetYPercent: Number((delta * -6).toFixed(3))
+    };
+  }
+
+  // Current or outgoing sheet receding beneath the incoming page with comic depth & dim
+  const receded = Math.min(1, Math.abs(delta));
+  return {
+    visible: true,
+    zIndex: 10,
+    yPercent: Number((-receded * 10).toFixed(3)),
+    scale: Number((1 - receded * 0.055).toFixed(4)),
+    rotateXDeg: Number((receded * 3).toFixed(3)),
+    opacity: 1,
+    scrimOpacity: Number((receded * 0.6).toFixed(3)),
+    artworkOffsetYPercent: Number((receded * 4).toFixed(3))
+  };
+}
+
