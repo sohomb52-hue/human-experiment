@@ -2,118 +2,137 @@ import { useEffect, useId, useState } from "react";
 import { motion } from "motion/react";
 import { normalizeExpression } from "../utils/victorGravesEngine.js";
 
-function renderEyebrows(expr) {
+function renderRealisticEyebrows(expr) {
   switch (expr) {
     case "mysterious-smile":
       return (
-        <g stroke="#090C11" strokeWidth="3.2" strokeLinecap="round" fill="none">
-          <path d="M 103 73 Q 112 69 121 73" />
-          <path d="M 134 71 Q 144 64 154 68" />
+        <g fill="#0A0D12">
+          <path d="M 85 72 C 93 69 102 70 110 73 C 102 73 93 73 85 74 Z" />
+          <path d="M 121 71 C 130 65 141 66 149 71 C 141 68 131 69 122 74 Z" />
         </g>
       );
     case "serious":
       return (
-        <g stroke="#090C11" strokeWidth="3.4" strokeLinecap="round" fill="none">
-          <path d="M 103 72 L 122 76" />
-          <path d="M 134 76 L 154 71" />
+        <g fill="#090C10">
+          <path d="M 84 71 C 94 72 103 75 111 78 L 109 81 C 101 77 92 75 84 74 Z" />
+          <path d="M 120 78 C 129 74 139 71 150 70 L 149 73 C 139 74 130 77 122 80 Z" />
+          <path d="M 112 75 L 112 81 M 117 74 L 116 81" stroke="#221714" strokeWidth="1.2" fill="none" />
         </g>
       );
     case "surprised":
       return (
-        <g stroke="#090C11" strokeWidth="3.1" strokeLinecap="round" fill="none">
-          <path d="M 102 68 Q 112 61 122 67" />
-          <path d="M 134 67 Q 144 60 155 67" />
+        <g fill="#0A0D12">
+          <path d="M 85 67 C 93 61 103 61 111 67 C 103 65 94 65 86 69 Z" />
+          <path d="M 121 66 C 130 60 141 60 150 66 C 141 64 132 64 122 69 Z" />
         </g>
       );
     case "suspicious":
       return (
-        <g stroke="#090C11" strokeWidth="3.3" strokeLinecap="round" fill="none">
-          <path d="M 102 74 Q 112 73 122 75" />
-          <path d="M 134 70 Q 144 64 155 70" />
-        </g>
-      );
-    case "explaining":
-      return (
-        <g stroke="#090C11" strokeWidth="3.1" strokeLinecap="round" fill="none">
-          <path d="M 103 71 Q 112 66 121 70" />
-          <path d="M 134 70 Q 144 65 154 70" />
+        <g fill="#090C10">
+          <path d="M 84 74 C 93 73 102 74 110 76 L 109 78 C 101 77 93 76 84 76 Z" />
+          <path d="M 121 70 C 131 64 142 65 150 70 C 141 68 132 68 122 73 Z" />
         </g>
       );
     case "disappointed":
       return (
-        <g stroke="#090C11" strokeWidth="3.1" strokeLinecap="round" fill="none">
-          <path d="M 102 74 Q 112 72 121 69" />
-          <path d="M 134 69 Q 144 72 155 75" />
+        <g fill="#0A0D12">
+          <path d="M 85 75 C 94 73 102 71 110 69 C 103 73 94 75 86 77 Z" />
+          <path d="M 121 69 C 130 72 139 74 149 76 C 139 76 130 74 121 72 Z" />
         </g>
       );
     case "subtle-laugh":
+    case "explaining":
       return (
-        <g stroke="#090C11" strokeWidth="3.1" strokeLinecap="round" fill="none">
-          <path d="M 103 70 Q 112 65 121 70" />
-          <path d="M 134 69 Q 144 64 154 69" />
+        <g fill="#0A0D12">
+          <path d="M 86 71 C 94 66 103 66 111 70 C 103 69 94 69 86 73 Z" />
+          <path d="M 121 70 C 130 65 141 65 150 70 C 141 68 131 69 122 72 Z" />
         </g>
       );
     case "neutral":
     default:
       return (
-        <g stroke="#090C11" strokeWidth="3.1" strokeLinecap="round" fill="none">
-          <path d="M 103 72 Q 112 70 121 72" />
-          <path d="M 134 72 Q 144 70 154 72" />
+        <g fill="#0A0D12">
+          <path d="M 85 72 C 94 69 103 70 110 73 C 102 72 93 72 85 74 Z" />
+          <path d="M 121 73 C 130 69 140 69 150 72 C 140 71 131 72 122 75 Z" />
         </g>
       );
   }
 }
 
-function renderEyes(expr, isBlinking) {
+function renderRealisticEyes(expr, isBlinking) {
   if (isBlinking) {
     return (
-      <g stroke="#090C11" strokeWidth="2.6" strokeLinecap="round" fill="none">
-        <path d="M 104 82 Q 112 85 120 82" />
-        <path d="M 136 82 Q 145 85 153 82" />
+      <g stroke="#14181F" strokeWidth="1.9" strokeLinecap="round" fill="none">
+        <path d="M 88 86 Q 97 89 107 86" />
+        <path d="M 125 86 Q 135 89 145 86" />
+        <path d="M 89 90 Q 97 93 105 91" stroke="#6E5247" strokeWidth="0.9" opacity="0.65" />
+        <path d="M 126 91 Q 135 93 144 90" stroke="#6E5247" strokeWidth="0.9" opacity="0.65" />
       </g>
     );
   }
 
-  const leftSquint = expr === "suspicious" || expr === "subtle-laugh";
-  const rightSquint = expr === "subtle-laugh";
+  const narrowLeft = expr === "suspicious" || expr === "subtle-laugh" || expr === "serious";
+  const narrowRight = expr === "subtle-laugh" || expr === "serious";
   const wide = expr === "surprised";
-  const tiredDroop = expr === "disappointed";
+  const weary = expr === "disappointed";
 
-  const leftHeight = wide ? 8.2 : leftSquint ? 4.2 : tiredDroop ? 5.2 : 6.2;
-  const rightHeight = wide ? 8.5 : rightSquint ? 4.2 : tiredDroop ? 5.2 : 6.4;
-  const irisColor = expr === "serious" || expr === "suspicious" ? "#FF5555" : "#54C8FF";
+  const leftTopY = wide ? 81 : narrowLeft ? 84.2 : weary ? 84.6 : 82.8;
+  const rightTopY = wide ? 80.8 : narrowRight ? 84.2 : weary ? 84.6 : 82.6;
+  const botY = wide ? 90.2 : narrowLeft ? 88.6 : 89.2;
+  const irisTone = expr === "serious" || expr === "suspicious" ? "#425E66" : "#27444F";
 
   return (
     <g>
-      {/* Tired under-eye ink lines */}
-      <path d="M 105 90 Q 112 92 119 90" stroke="#7A6562" strokeWidth="1.2" fill="none" opacity="0.7" />
-      <path d="M 137 90 Q 144 92 151 90" stroke="#7A6562" strokeWidth="1.2" fill="none" opacity="0.7" />
+      {/* Orbital socket shadow & realistic lower eye crease */}
+      <path d="M 86 82 C 92 78 102 78 108 82" stroke="#6B4A3E" strokeWidth="1.1" fill="none" opacity="0.72" />
+      <path d="M 124 82 C 130 78 140 78 147 82" stroke="#573B32" strokeWidth="1.1" fill="none" opacity="0.72" />
+      <path d="M 87 92 Q 97 95 106 92" stroke="#634338" strokeWidth="1" fill="none" opacity="0.7" />
+      <path d="M 125 92 Q 135 95 145 92" stroke="#54382F" strokeWidth="1" fill="none" opacity="0.7" />
 
       {/* Left Eye */}
-      <ellipse cx="112.5" cy="82" rx="7.2" ry={leftHeight} fill="#F2F6FA" stroke="#090C11" strokeWidth="2.2" />
-      <circle cx="111.5" cy="82" r={wide ? 2.9 : 3.4} fill="#141C24" />
-      <circle cx="111.5" cy="82" r="2.1" fill={irisColor} />
-      <circle cx="110.3" cy="80.6" r="1.05" fill="#FFFFFF" />
-      {tiredDroop && <path d="M 105 79.5 L 120 81" stroke="#090C11" strokeWidth="2.1" />}
+      <path
+        d={`M 87 86 Q 97 ${leftTopY} 107 86 Q 97 ${botY} 87 86 Z`}
+        fill="#ECEFF2"
+        stroke="#0F1319"
+        strokeWidth="1.4"
+      />
+      <path d={`M 88 85.4 Q 97 ${leftTopY + 1} 106 85.4`} stroke="#919CA6" strokeWidth="1.1" fill="none" />
+      <circle cx="96" cy="86" r={wide ? 2.6 : 3.1} fill={irisTone} />
+      <circle cx="96" cy="86" r="1.55" fill="#0B0E12" />
+      <circle cx="94.9" cy="84.8" r="0.9" fill="#F8FBFF" />
+      <path d={`M 86.5 85.6 Q 97 ${leftTopY - 0.6} 107.5 85.6`} stroke="#0B0E13" strokeWidth="2" fill="none" />
 
       {/* Right Eye */}
-      <ellipse cx="144.5" cy="82" rx="7.6" ry={rightHeight} fill="#F2F6FA" stroke="#090C11" strokeWidth="2.2" />
-      <circle cx="143.5" cy="82" r={wide ? 3.0 : 3.5} fill="#141C24" />
-      <circle cx="143.5" cy="82" r="2.2" fill={irisColor} />
-      <circle cx="142.3" cy="80.6" r="1.05" fill="#FFFFFF" />
-      {tiredDroop && <path d="M 137 81 L 152 79.5" stroke="#090C11" strokeWidth="2.1" />}
+      <path
+        d={`M 125 86 Q 135 ${rightTopY} 145 86 Q 135 ${botY} 125 86 Z`}
+        fill="#E2E7EC"
+        stroke="#0F1319"
+        strokeWidth="1.4"
+      />
+      <path d={`M 126 85.4 Q 135 ${rightTopY + 1} 144 85.4`} stroke="#84909B" strokeWidth="1.1" fill="none" />
+      <circle cx="133.5" cy="86" r={wide ? 2.7 : 3.2} fill={irisTone} />
+      <circle cx="133.5" cy="86" r="1.6" fill="#0B0E12" />
+      <circle cx="132.4" cy="84.8" r="0.9" fill="#F8FBFF" />
+      <path d={`M 124.5 85.6 Q 135 ${rightTopY - 0.6} 145.5 85.6`} stroke="#0B0E13" strokeWidth="2" fill="none" />
+
+      {/* Subtle crow's feet */}
+      <path d="M 83 87 L 86 86 M 146 86 L 149 87" stroke="#63453A" strokeWidth="0.9" opacity="0.6" />
     </g>
   );
 }
 
-function renderMouth(expr, speakPhase) {
-  const speakingOpen = speakPhase > 0;
-  if (speakingOpen && expr !== "surprised") {
-    const ry = speakPhase === 2 ? 3.8 : 2.3;
+function renderRealisticMouth(expr, speakPhase) {
+  if (speakPhase > 0 && expr !== "surprised") {
+    const height = speakPhase === 2 ? 3.8 : 2.2;
     return (
       <g>
-        <ellipse cx="128" cy="112" rx="7.5" ry={ry} fill="#1E0C10" stroke="#090C11" strokeWidth="2" />
-        <path d="M 122 110.5 L 134 110.5" stroke="#EEF3F7" strokeWidth="1.4" strokeLinecap="round" />
+        <path
+          d={`M 103 116 Q 113 ${114 - height * 0.4} 124 116 Q 113 ${117.5 + height} 103 116 Z`}
+          fill="#1D0B0E"
+          stroke="#0A0D12"
+          strokeWidth="1.4"
+        />
+        <path d="M 106 115.2 L 120 115.2" stroke="#DFE4EA" strokeWidth="1.1" strokeLinecap="round" />
       </g>
     );
   }
@@ -121,86 +140,50 @@ function renderMouth(expr, speakPhase) {
   switch (expr) {
     case "mysterious-smile":
       return (
-        <path
-          d="M 118 112 Q 128 114 139 108.5"
-          stroke="#090C11"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          fill="none"
-        />
+        <g>
+          <path d="M 103 116.5 Q 114 118 125 113.5" stroke="#180F0E" strokeWidth="1.7" fill="none" strokeLinecap="round" />
+          <path d="M 108 119 Q 114 120 120 118" stroke="#9B6E5C" strokeWidth="0.9" fill="none" />
+        </g>
       );
     case "serious":
       return (
-        <path
-          d="M 118 113 L 137 112.5"
-          stroke="#090C11"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          fill="none"
-        />
+        <g>
+          <path d="M 103 116.5 L 123 116" stroke="#160E0D" strokeWidth="1.9" fill="none" strokeLinecap="round" />
+          <path d="M 107 119 Q 113 120 119 119" stroke="#7A5549" strokeWidth="0.9" fill="none" />
+        </g>
       );
     case "surprised":
       return (
-        <ellipse
-          cx="128"
-          cy="113"
-          rx="4.5"
-          ry="4.8"
-          fill="#1D0B0F"
-          stroke="#090C11"
-          strokeWidth="2.2"
-        />
+        <ellipse cx="113" cy="117" rx="3.8" ry="4.1" fill="#1D0B0E" stroke="#0C0F14" strokeWidth="1.6" />
       );
     case "suspicious":
       return (
-        <path
-          d="M 119 113 Q 127 111 136 113"
-          stroke="#090C11"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          fill="none"
-        />
+        <path d="M 103 116.8 Q 113 115 123 116.8" stroke="#180F0E" strokeWidth="1.7" fill="none" strokeLinecap="round" />
       );
     case "explaining":
       return (
-        <path
-          d="M 119 111.5 Q 128 116.5 137 111.5 Q 128 110 119 111.5 Z"
-          fill="#221014"
-          stroke="#090C11"
-          strokeWidth="2"
-        />
+        <g>
+          <path d="M 104 115.5 Q 113.5 120.5 123 115.5 Q 113.5 114.2 104 115.5 Z" fill="#230E11" stroke="#0C0F14" strokeWidth="1.4" />
+          <path d="M 107 115.5 L 119 115.5" stroke="#DFE4EA" strokeWidth="0.9" />
+        </g>
       );
     case "disappointed":
       return (
-        <path
-          d="M 118 114 Q 128 110 138 115"
-          stroke="#090C11"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          fill="none"
-        />
+        <path d="M 103 117.5 Q 113 114 124 118.2" stroke="#180F0E" strokeWidth="1.7" fill="none" strokeLinecap="round" />
       );
     case "subtle-laugh":
       return (
         <g>
-          <path
-            d="M 117 110 Q 128 118.5 140 109.5 Q 128 112 117 110 Z"
-            fill="#F0F4F8"
-            stroke="#090C11"
-            strokeWidth="2.1"
-          />
+          <path d="M 102 114.5 Q 113.5 121.5 125 114 Q 113.5 116.2 102 114.5 Z" fill="#EAEFF4" stroke="#0C0F14" strokeWidth="1.5" />
         </g>
       );
     case "neutral":
     default:
       return (
-        <path
-          d="M 119 112.5 Q 128 113.5 137 112"
-          stroke="#090C11"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          fill="none"
-        />
+        <g>
+          <path d="M 104 116.5 Q 113.5 117.4 123 116.2" stroke="#180F0E" strokeWidth="1.7" fill="none" strokeLinecap="round" />
+          <path d="M 108 119 Q 113 120 118 119" stroke="#855D4F" strokeWidth="0.85" fill="none" />
+        </g>
       );
   }
 }
@@ -226,7 +209,7 @@ export function VictorGravesIllustration({
     let blinkTimeout;
     let closeTimeout;
     const scheduleBlink = () => {
-      const delay = 2800 + Math.floor(Math.random() * 2200);
+      const delay = 2900 + Math.floor(Math.random() * 2100);
       blinkTimeout = window.setTimeout(() => {
         setIsBlinking(true);
         closeTimeout = window.setTimeout(() => {
@@ -255,349 +238,417 @@ export function VictorGravesIllustration({
     return () => window.clearInterval(timer);
   }, [isSpeaking, reducedMotion]);
 
-  const halftoneId = `graves-halftone-${uid}`;
-  const coatGradId = `graves-coat-${uid}`;
-  const hairGradId = `graves-hair-${uid}`;
-  const glowId = `graves-glow-${uid}`;
+  const halftoneId = `graves-real-halftone-${uid}`;
+  const coatWarmGradId = `graves-real-coat-warm-${uid}`;
+  const coatShadowGradId = `graves-real-coat-shadow-${uid}`;
+  const skinGradId = `graves-real-skin-${uid}`;
+  const hairGradId = `graves-real-hair-${uid}`;
+  const lensGradId = `graves-real-lens-${uid}`;
+  const auraGradId = `graves-real-aura-${uid}`;
 
   const pointArmAngle =
     pointingDirection === "left"
-      ? 24
+      ? 14
       : pointingDirection === "up-left"
-      ? 48
+      ? 36
       : pointingDirection === "up"
-      ? 72
+      ? 56
       : 0;
   const isPointing = pointingDirection !== "none";
 
   return (
     <svg
-      viewBox="0 0 260 278"
+      viewBox="0 0 264 292"
       role="img"
       aria-label={`Dr. Victor Graves (${normalizedExpr.replace("-", " ")})`}
       className={`select-none overflow-visible pointer-events-none ${className}`}
     >
       <defs>
-        <pattern id={halftoneId} width="6" height="6" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="1.05" fill="#090D14" opacity="0.22" />
+        <pattern id={halftoneId} width="5" height="5" patternUnits="userSpaceOnUse">
+          <circle cx="1.8" cy="1.8" r="0.85" fill="#0B1114" opacity="0.24" />
         </pattern>
-        <linearGradient id={coatGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#EFF4F8" />
-          <stop offset="56%" stopColor="#D1DCE6" />
-          <stop offset="100%" stopColor="#94A5B5" />
+        <linearGradient id={coatWarmGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ECE7D2" />
+          <stop offset="50%" stopColor="#CFD2C2" />
+          <stop offset="100%" stopColor="#7C948E" />
+        </linearGradient>
+        <linearGradient id={coatShadowGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#758D88" />
+          <stop offset="55%" stopColor="#4A6462" />
+          <stop offset="100%" stopColor="#2A3B3D" />
+        </linearGradient>
+        <linearGradient id={skinGradId} x1="0%" y1="15%" x2="100%" y2="85%">
+          <stop offset="0%" stopColor="#E4B696" />
+          <stop offset="54%" stopColor="#C88E6D" />
+          <stop offset="100%" stopColor="#855543" />
         </linearGradient>
         <linearGradient id={hairGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#263140" />
-          <stop offset="50%" stopColor="#141A23" />
-          <stop offset="100%" stopColor="#090C11" />
+          <stop offset="0%" stopColor="#1D242B" />
+          <stop offset="45%" stopColor="#0E1217" />
+          <stop offset="100%" stopColor="#06080B" />
         </linearGradient>
-        <radialGradient id={glowId} cx="50%" cy="52%" r="50%">
-          <stop offset="0%" stopColor="#54C8FF" stopOpacity="0.2" />
-          <stop offset="55%" stopColor="#FF5555" stopOpacity="0.12" />
+        <linearGradient id={lensGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#A6F4FF" stopOpacity="0.25" />
+          <stop offset="50%" stopColor="#54C8FF" stopOpacity="0.06" />
+          <stop offset="100%" stopColor="#08141A" stopOpacity="0.2" />
+        </linearGradient>
+        <radialGradient id={auraGradId} cx="48%" cy="50%" r="52%">
+          <stop offset="0%" stopColor="#65D6A4" stopOpacity="0.16" />
+          <stop offset="52%" stopColor="#54C8FF" stopOpacity="0.09" />
           <stop offset="100%" stopColor="#080A0D" stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      {/* Subtle comic silhouette rim aura — completely transparent background, no box */}
-      <ellipse cx="132" cy="154" rx="98" ry="110" fill={`url(#${glowId})`} />
+      {/* Subtle ambient lab rim behind silhouette — zero background box */}
+      <ellipse cx="132" cy="158" rx="108" ry="116" fill={`url(#${auraGradId})`} />
 
-      {/* Breathing upper-body rig */}
+      {/* Main animated half-body rig */}
       <motion.g
         animate={
           reducedMotion
             ? undefined
             : {
-                y: isSpeaking ? [0, -2.8, 0] : [0, -1.8, 0]
+                y: isSpeaking ? [0, -2.2, 0] : [0, -1.5, 0]
               }
         }
         transition={
           reducedMotion
             ? undefined
             : {
-                duration: isSpeaking ? 1.8 : 3.8,
+                duration: isSpeaking ? 1.9 : 4.1,
                 repeat: Infinity,
                 ease: "easeInOut"
               }
         }
       >
-        {/* Neck & collarbone */}
+        {/* Neck & sternocleidomastoid ink shading */}
         <path
-          d="M 111 124 L 111 153 L 147 153 L 147 124 Z"
-          fill="#CE9D88"
-          stroke="#090C11"
-          strokeWidth="2.6"
+          d="M 101 128 L 103 162 L 149 162 L 145 120 Z"
+          fill={`url(#${skinGradId})`}
+          stroke="#0A0D11"
+          strokeWidth="2.2"
         />
-        <path d="M 113 128 Q 129 140 145 129 L 145 124 L 113 124 Z" fill="#9E6E5E" opacity="0.65" />
+        <path d="M 104 134 C 119 146 134 144 146 126 L 146 150 L 104 152 Z" fill="#604035" opacity="0.68" />
+        <path d="M 116 144 L 126 158" stroke="#181211" strokeWidth="1.3" opacity="0.65" />
 
-        {/* Dark turtleneck / undershirt */}
+        {/* Dark inner undershirt */}
         <path
-          d="M 96 149 Q 129 143 162 149 L 172 276 L 86 276 Z"
-          fill="#10151D"
-          stroke="#090C11"
-          strokeWidth="2.8"
+          d="M 92 156 Q 123 149 156 158 L 164 288 L 84 288 Z"
+          fill="#10151B"
+          stroke="#080B0F"
+          strokeWidth="2.4"
         />
-        <path d="M 110 148 Q 129 162 148 148" stroke="#253141" strokeWidth="2.4" fill="none" />
-        {/* Crisp crimson collar pinstripe */}
-        <path d="M 129 156 L 129 276" stroke="#232D3B" strokeWidth="2" />
+        <path d="M 109 156 L 117 194 L 128 155" fill="#1A222B" stroke="#080B0F" strokeWidth="1.6" />
+        <path d="M 122 178 L 122 288" stroke="#222C36" strokeWidth="1.4" />
 
-        {/* Right Arm (Holding Research Tablet) */}
+        {/* Right/Back Shaded Shoulder & Lab Coat Back Fold (cream-to-teal chiaroscuro matching reference) */}
         <path
-          d="M 183 158 C 206 168 214 202 206 238 L 176 232 L 166 190 Z"
-          fill={`url(#${coatGradId})`}
-          stroke="#090C11"
-          strokeWidth="2.8"
+          d="M 151 135 C 194 148 214 190 214 288 L 140 288 L 143 162 Z"
+          fill={`url(#${coatShadowGradId})`}
+          stroke="#0A0D11"
+          strokeWidth="2.4"
           strokeLinejoin="round"
         />
-        <path d="M 186 164 C 200 176 205 204 198 228 L 179 224 Z" fill={`url(#${halftoneId})`} />
+        <path d="M 154 152 C 185 166 202 204 205 286 L 158 286 Z" fill={`url(#${halftoneId})`} />
 
-        {/* Left Arm / Dynamic Pointing Arm */}
+        {/* Coat Crease & Seam Linework */}
+        <path d="M 162 178 C 175 202 181 232 179 264" stroke="#0A0D11" strokeWidth="1.6" fill="none" />
+        <path d="M 176 168 C 192 192 200 226 198 272" stroke="#0A0D11" strokeWidth="1.4" fill="none" />
+        <path d="M 149 218 L 175 244" stroke="#0A0D11" strokeWidth="1.3" opacity="0.8" />
+
+        {/* Iconic Circular White & Crimson Lab Patch on Upper Sleeve (from reference screenshot) */}
+        <g transform="translate(182, 206) rotate(-10)">
+          <circle cx="0" cy="0" r="14" fill="#CED2C8" stroke="#1E2428" strokeWidth="1.5" />
+          <circle cx="0" cy="0" r="11.5" fill="none" stroke="#8C232A" strokeWidth="2.3" />
+          <rect x="-5.5" y="-5.5" width="11" height="11" fill="none" stroke="#1B2126" strokeWidth="1.5" />
+          <circle cx="0" cy="0" r="2.1" fill="#8C232A" />
+        </g>
+
+        {/* Left/Front Lit Lab Coat Body & Tall Popped Collar */}
+        <path
+          d="M 79 156 L 105 146 L 116 218 L 114 288 L 62 288 C 62 234 67 190 79 156 Z"
+          fill={`url(#${coatWarmGradId})`}
+          stroke="#0A0D11"
+          strokeWidth="2.4"
+          strokeLinejoin="round"
+        />
+        {/* High folded lab coat collar */}
+        <path
+          d="M 102 144 L 83 176 L 102 188 L 92 206 L 116 226 L 112 158 Z"
+          fill="#EAE6D4"
+          stroke="#0A0D11"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M 145 128 C 158 132 169 144 174 156 L 154 178 L 138 198 L 135 224 L 154 202 L 166 196 L 145 154 Z"
+          fill="#6E8782"
+          stroke="#0A0D11"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <path d="M 77 214 L 105 232 M 71 246 L 103 258 M 89 194 L 85 276" stroke="#0A0D11" strokeWidth="1.3" fill="none" />
+        <path d="M 81 160 C 69 194 65 234 64 282" stroke="#F6F2DD" strokeWidth="2" fill="none" opacity="0.82" />
+
+        {/* Breast Pocket + Metallic Pens (faithful to reference coat pocket) */}
+        <g transform="translate(132, 232) rotate(-8)">
+          <path d="M 0 4 L 28 0 L 29 30 L 1 34 Z" fill="#637B76" stroke="#0A0D11" strokeWidth="1.8" />
+          <rect x="6" y="-15" width="4.5" height="21" rx="1" fill="#171E25" stroke="#0A0D11" strokeWidth="1.3" />
+          <rect x="13" y="-12" width="4" height="18" rx="1" fill="#ADB9C2" stroke="#0A0D11" strokeWidth="1.3" />
+          <rect x="14" y="-11" width="2" height="5" fill="#9E2A31" />
+        </g>
+
+        {/* Muted Realistic Facility ID Tag clipped near lapel */}
+        <g transform="translate(88, 224) rotate(5)">
+          <rect x="6" y="-5" width="7" height="6" fill="#2A343E" stroke="#0A0D11" strokeWidth="1.2" />
+          <rect x="0" y="0" width="18" height="24" rx="1.5" fill="#232C34" stroke="#0A0D11" strokeWidth="1.6" />
+          <rect x="2" y="2" width="14" height="3.5" fill="#9B232B" />
+          <rect x="2.5" y="8" width="5.5" height="7" fill="#465664" />
+          <line x1="10" y1="9" x2="15" y2="9" stroke="#C8CFD6" strokeWidth="1.2" />
+          <line x1="10" y1="12.5" x2="14.5" y2="12.5" stroke="#9AA5B0" strokeWidth="1.1" />
+          <line x1="2.5" y1="19" x2="15" y2="19" stroke="#85929E" strokeWidth="1" strokeDasharray="2 1" />
+        </g>
+
+        {/* Front Arm: Either thoughtfully holding stylus near jaw (matching screenshot) OR natural shoulder-hinged pointing arm */}
         <motion.g
-          style={{ originX: "78px", originY: "172px" }}
+          style={{ originX: isPointing ? "80px" : "92px", originY: isPointing ? "164px" : "204px" }}
           animate={
             reducedMotion
-              ? { rotate: pointArmAngle }
+              ? { rotate: isPointing ? pointArmAngle : 0 }
               : {
                   rotate: isPointing
-                    ? [pointArmAngle - 2, pointArmAngle + 2, pointArmAngle - 2]
+                    ? [pointArmAngle - 1.5, pointArmAngle + 1.5, pointArmAngle - 1.5]
                     : normalizedExpr === "explaining"
-                    ? [6, 12, 6]
-                    : [0, 2, 0]
+                    ? [-3, 1.5, -3]
+                    : [0, 1.2, 0]
                 }
           }
           transition={
             reducedMotion
               ? { duration: 0.2 }
               : {
-                  duration: isPointing ? 1.9 : 3.2,
+                  duration: isPointing ? 1.8 : 3.6,
                   repeat: Infinity,
                   ease: "easeInOut"
                 }
           }
         >
-          {/* Sleeve */}
-          <path
-            d="M 79 157 C 54 170 43 200 45 232 L 73 230 L 88 188 Z"
-            fill={`url(#${coatGradId})`}
-            stroke="#090C11"
-            strokeWidth="2.8"
-            strokeLinejoin="round"
-          />
-          <path d="M 76 162 C 58 175 51 202 52 226 L 68 225 Z" fill={`url(#${halftoneId})`} />
-
-          {/* Black gloved hand */}
           {isPointing ? (
             <g>
+              {/* Shoulder-anchored forearm extending smoothly toward the left spotlight target */}
               <path
-                d="M 46 226 L 30 212 L 24 217 L 40 235 L 55 243 L 69 233 L 66 223 Z"
-                fill="#151B22"
-                stroke="#07090D"
-                strokeWidth="2.4"
+                d="M 80 158 C 58 164 42 182 32 206 L 56 218 L 84 188 Z"
+                fill={`url(#${coatWarmGradId})`}
+                stroke="#0A0D11"
+                strokeWidth="2.3"
                 strokeLinejoin="round"
               />
-              {/* Pointing gloved index finger */}
+              <path d="M 66 175 L 45 204" stroke="#0A0D11" strokeWidth="1.4" />
+              {/* Realistic forearm cuff & hand holding stylus pointing toward target */}
               <path
-                d="M 32 213 L 14 196 C 11 193 16 188 20 191 L 39 207"
-                fill="#192029"
-                stroke="#07090D"
-                strokeWidth="2.4"
+                d="M 35 202 L 18 190 L 14 195 L 28 212 L 42 219 L 55 210 L 52 200 Z"
+                fill={`url(#${skinGradId})`}
+                stroke="#0A0D11"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M 21 191 L 4 176 C 1 174 5 170 9 173 L 28 187"
+                fill="#DDA988"
+                stroke="#0A0D11"
+                strokeWidth="2"
                 strokeLinecap="round"
               />
-              {/* Cyan highlight along pointing finger */}
-              <path d="M 18 193 L 31 205" stroke="#54C8FF" strokeWidth="1.2" opacity="0.85" />
+              <path d="M 9 175 L 22 186" stroke="#A6F4FF" strokeWidth="1" opacity="0.7" />
             </g>
           ) : (
             <g>
+              {/* Folded forearm rising thoughtfully toward his jaw holding the silver stylus */}
               <path
-                d="M 47 227 C 41 236 45 248 56 248 L 69 243 C 73 238 71 229 67 224 Z"
-                fill="#151B22"
-                stroke="#07090D"
-                strokeWidth="2.4"
+                d="M 79 192 C 58 218 54 252 66 266 L 96 264 L 105 224 L 84 236 C 78 226 83 206 94 194 Z"
+                fill={`url(#${coatWarmGradId})`}
+                stroke="#0A0D11"
+                strokeWidth="2.3"
+                strokeLinejoin="round"
               />
-              <path d="M 52 232 L 56 242 M 59 231 L 62 241" stroke="#364454" strokeWidth="1.3" />
+              <path d="M 64 226 L 86 242 M 66 248 L 94 256" stroke="#0A0D11" strokeWidth="1.4" />
+              <path
+                d="M 73 182 C 68 175 74 166 84 167 L 95 173 C 99 180 96 194 87 198 L 76 195 Z"
+                fill={`url(#${skinGradId})`}
+                stroke="#0A0D11"
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+              />
+              <path d="M 78 173 L 89 178 M 77 180 L 89 184 M 78 187 L 87 190" stroke="#754B3D" strokeWidth="1.2" strokeLinecap="round" />
+              {/* Metallic research stylus */}
+              <g transform="translate(79, 152) rotate(22)">
+                <rect x="0" y="0" width="4" height="36" rx="1" fill="#C7D1D9" stroke="#0A0D11" strokeWidth="1.3" />
+                <polygon points="0.6,36 3.4,36 2,46" fill="#2B343D" stroke="#0A0D11" strokeWidth="1.1" />
+                <rect x="0.8" y="2" width="2.2" height="8" fill="#54C8FF" opacity="0.55" />
+              </g>
             </g>
           )}
         </motion.g>
 
-        {/* Lab Coat Main Body & Crisp Lapels */}
+        {/* Foreground resting sleeve along bottom edge */}
         <path
-          d="M 80 154 L 111 146 L 119 208 L 116 276 L 63 276 L 69 194 Z"
-          fill={`url(#${coatGradId})`}
-          stroke="#090C11"
-          strokeWidth="2.9"
-          strokeLinejoin="round"
+          d="M 52 272 C 74 260 112 260 132 276 L 130 288 L 48 288 Z"
+          fill={`url(#${coatShadowGradId})`}
+          stroke="#0A0D11"
+          strokeWidth="2.3"
         />
-        <path
-          d="M 178 154 L 147 146 L 139 208 L 142 276 L 195 276 L 188 194 Z"
-          fill={`url(#${coatGradId})`}
-          stroke="#090C11"
-          strokeWidth="2.9"
-          strokeLinejoin="round"
-        />
-        {/* Halftone Coat Cel Shadow */}
-        <path d="M 70 198 L 112 208 L 112 274 L 66 274 Z" fill={`url(#${halftoneId})`} />
-        <path d="M 145 208 L 187 198 L 192 274 L 145 274 Z" fill={`url(#${halftoneId})`} />
 
-        {/* Collar Lapel Folds + Cyan/Crimson Comic Rim Strokes */}
-        <path
-          d="M 109 147 L 91 174 L 106 184 L 97 197 L 119 214"
-          fill="#DCE6EE"
-          stroke="#090C11"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M 149 147 L 167 174 L 152 184 L 161 197 L 139 214"
-          fill="#DCE6EE"
-          stroke="#090C11"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <path d="M 73 160 L 66 245" stroke="#54C8FF" strokeWidth="1.8" opacity="0.65" />
-        <path d="M 183 160 L 191 245" stroke="#FF5555" strokeWidth="1.6" opacity="0.55" />
-
-        {/* Breast Pocket + Pen + Crimson ID Badge */}
-        <rect
-          x="148"
-          y="206"
-          width="24"
-          height="22"
-          rx="1"
-          fill="#C5D2DE"
-          stroke="#090C11"
-          strokeWidth="2"
-        />
-        {/* Silver/crimson laboratory pen */}
-        <rect x="163" y="191" width="4" height="17" rx="1" fill="#1D2631" stroke="#090C11" strokeWidth="1.5" />
-        <rect x="164" y="192" width="2" height="5" fill="#FF5555" />
-        {/* Crimson Identification Badge clipped to coat lapel */}
-        <g transform="translate(81, 200) rotate(-4)">
-          <rect x="7" y="-6" width="8" height="7" fill="#3B4856" stroke="#090C11" strokeWidth="1.5" />
-          <rect x="0" y="0" width="23" height="31" rx="2" fill="#9E1622" stroke="#090C11" strokeWidth="2.1" />
-          <rect x="3" y="3" width="17" height="5" fill="#FF5555" />
-          <rect x="3" y="11" width="8" height="10" fill="#161C24" />
-          <line x1="13" y1="12" x2="19" y2="12" stroke="#F2F4F5" strokeWidth="1.6" />
-          <line x1="13" y1="16" x2="18" y2="16" stroke="#F2F4F5" strokeWidth="1.4" />
-          <line x1="3" y1="25" x2="19" y2="25" stroke="#FFD6D9" strokeWidth="1.2" strokeDasharray="2 1" />
-        </g>
-
-        {/* Scientific Tablet held by right gloved hand */}
-        <g transform="translate(152, 224) rotate(8)">
-          <rect x="0" y="0" width="46" height="36" rx="3" fill="#0B1017" stroke="#05070A" strokeWidth="2.4" />
-          <rect x="4" y="4" width="38" height="28" rx="1" fill="#0B1B27" stroke="#54C8FF" strokeWidth="1.2" />
-          <polyline
-            points="7,20 14,20 18,12 22,25 27,15 32,20 39,20"
-            fill="none"
-            stroke="#54C8FF"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <line x1="8" y1="9" x2="26" y2="9" stroke="#FF5555" strokeWidth="1.6" />
-          {/* Black gloved fingers gripping tablet edge */}
-          <path
-            d="M 41 9 L 52 11 C 55 12 55 24 51 27 L 39 29 C 37 25 38 14 41 9 Z"
-            fill="#151B22"
-            stroke="#06080C"
-            strokeWidth="2.3"
-          />
-        </g>
-
-        {/* Head & Facial Ink Layer */}
+        {/* Head, 3/4 Angular Jaw, Natural Scruffy Beard, Glasses & Wild Curly Hair */}
         <motion.g
-          style={{ originX: "129px", originY: "126px" }}
+          style={{ originX: "120px", originY: "130px" }}
           animate={
             reducedMotion
               ? undefined
               : {
                   rotate: isSpeaking
-                    ? [-1.6, 0.8, -1.2]
+                    ? [-1.2, 0.7, -0.9]
                     : normalizedExpr === "suspicious"
-                    ? -2.8
-                    : [-0.8, 0.9, -0.8]
+                    ? -2.1
+                    : [-0.5, 0.7, -0.5]
                 }
           }
           transition={
             reducedMotion
               ? undefined
               : {
-                  duration: isSpeaking ? 1.5 : 4.4,
+                  duration: isSpeaking ? 1.6 : 4.5,
                   repeat: Infinity,
                   ease: "easeInOut"
                 }
           }
         >
-          {/* Ears */}
-          <path d="M 94 82 C 88 81 88 99 95 101" fill="#CFA08C" stroke="#090C11" strokeWidth="2.4" />
-          <path d="M 164 82 C 170 81 170 99 163 101" fill="#C4917D" stroke="#090C11" strokeWidth="2.4" />
+          {/* Detailed Right Ear tucked beside sideburn */}
+          <path d="M 147 84 C 155 82 158 101 148 106" fill="#B57E62" stroke="#0A0D11" strokeWidth="2" />
+          <path d="M 149 89 C 152 90 152 98 148 100" stroke="#57372C" strokeWidth="1.2" fill="none" />
 
-          {/* Jaw & Face Contour */}
+          {/* Sharp 3/4 Angular Skull, Cheekbones & Jaw */}
           <path
-            d="M 94 64 C 94 42 164 42 164 64 L 163 97 C 161 114 143 130 129 131 C 115 130 97 114 95 97 Z"
-            fill="#E3B9A6"
-            stroke="#090C11"
-            strokeWidth="2.8"
+            d="M 83 68 C 84 41 149 39 150 68 L 149 101 C 147 119 129 137 114 138 C 98 137 86 123 84 104 Z"
+            fill={`url(#${skinGradId})`}
+            stroke="#0A0D11"
+            strokeWidth="2.2"
             strokeLinejoin="round"
           />
 
-          {/* Graphic-novel cel shading along right cheek & jaw */}
+          {/* Chiaroscuro Facial Cel Shadow Plane */}
           <path
-            d="M 149 62 L 162 66 L 160 98 C 157 113 142 127 129 128 C 139 119 147 107 149 92 Z"
-            fill="#BF8D7A"
-            opacity="0.72"
+            d="M 131 61 L 148 66 L 147 101 C 145 117 129 133 115 135 C 125 122 132 107 132 89 Z"
+            fill="#7D5140"
+            opacity="0.62"
           />
+          <path d="M 132 66 L 148 70 L 145 106 L 128 128 Z" fill={`url(#${halftoneId})`} />
+
+          {/* Cheekbone & temple ink hatching */}
+          <path d="M 88 99 L 96 105" stroke="#784F41" strokeWidth="1.2" strokeLinecap="round" />
+          <path d="M 139 100 L 129 107" stroke="#59392E" strokeWidth="1.3" strokeLinecap="round" />
+          <path d="M 93 61 Q 110 57 132 61" stroke="#7A4F40" strokeWidth="0.9" fill="none" opacity="0.55" />
+
+          {/* Natural Scruffy Textured Beard blending up into sideburns */}
           <path
-            d="M 149 66 L 161 70 L 158 104 L 143 122 Z"
-            fill={`url(#${halftoneId})`}
+            d="M 147 86 L 142 96 C 140 107 136 116 129 120 L 125 112 C 117 110 108 110 100 113 L 94 119 C 89 114 86 107 85 99 L 84 111 C 87 128 100 140 114 141 C 130 140 144 127 148 108 Z"
+            fill="#11161C"
+            stroke="#080B0F"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
           />
-
-          {/* Subtle cheekbone lines */}
-          <path d="M 101 99 L 107 104" stroke="#9B6E5E" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M 157 99 L 151 104" stroke="#855849" strokeWidth="1.5" strokeLinecap="round" />
-
-          {/* Sharp comic nose */}
+          {/* Fine dark beard bristle ink strokes along edge & jaw */}
           <path
-            d="M 128 83 L 125 99 L 132 101"
+            d="M 87 104 L 89 114 M 93 122 L 96 129 M 101 127 L 104 134 M 111 129 L 112 137 M 120 128 L 119 136 M 131 122 L 128 131 M 140 112 L 137 122"
+            stroke="#29323C"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+          <ellipse cx="113.5" cy="123" rx="5" ry="2.2" fill="#BE8669" opacity="0.72" />
+
+          {/* Aquiline Realistic Nose with Warm Highlight Plane */}
+          <path
+            d="M 112 82 L 108 102 L 116 105 L 120 102"
             fill="none"
-            stroke="#090C11"
-            strokeWidth="2.2"
+            stroke="#0A0D11"
+            strokeWidth="1.9"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <path d="M 129 85 L 134 99 L 128 101 Z" fill="#C4917D" opacity="0.55" />
+          <path d="M 112 84 L 109 101 L 118 103 L 115 85 Z" fill="#A66D56" opacity="0.45" />
+          <path d="M 110 83 L 107 99" stroke="#F5D5B8" strokeWidth="1.1" opacity="0.65" />
 
-          {/* Subtle goatee / 5 o'clock shadow hatching for late-30s character depth */}
-          <path d="M 118 122 Q 129 125 140 122" stroke="#6E524A" strokeWidth="1.4" opacity="0.65" fill="none" />
+          {/* Facial Expressions */}
+          {renderRealisticEyebrows(normalizedExpr)}
+          {renderRealisticEyes(normalizedExpr, isBlinking)}
+          {renderRealisticMouth(normalizedExpr, speakPhase)}
 
-          {/* Facial Expression Layers */}
-          {renderEyebrows(normalizedExpr)}
-          {renderEyes(normalizedExpr, isBlinking)}
-          {renderMouth(normalizedExpr, speakPhase)}
-
-          {/* Messy Dark Scientist Hair with Cyan & Crimson Edge Rim */}
+          {/* Mustache Framing */}
           <path
-            d="M 91 79 C 87 58 95 36 116 28 C 123 21 139 20 150 29 C 167 35 172 56 167 79 L 161 64 L 154 47 L 143 58 L 145 43 L 127 59 L 131 44 L 114 60 L 115 47 L 101 63 Z"
+            d="M 98 113 C 104 108 122 108 128 114 C 124 112 117 111 113 112 C 108 111 102 112 98 113 Z"
+            fill="#12171D"
+            stroke="#080B0F"
+            strokeWidth="1.3"
+          />
+
+          {/* Rectangular Dark-Framed Glasses with Monitor Glare */}
+          <g>
+            <path
+              d="M 83 77 L 110 78 L 108 94 C 102 96 89 95 84 92 Z"
+              fill={`url(#${lensGradId})`}
+              stroke="#0B1016"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 120 78 L 148 77 L 147 92 C 141 95 128 96 122 94 Z"
+              fill={`url(#${lensGradId})`}
+              stroke="#0B1016"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            <path d="M 110 80 Q 115 78 120 80" stroke="#0B1016" strokeWidth="2.5" fill="none" />
+            <path d="M 147 81 L 153 82" stroke="#0B1016" strokeWidth="2.3" />
+            <path d="M 86 80 L 94 92 M 124 80 L 132 92" stroke="#A8F5FF" strokeWidth="1.2" opacity="0.52" />
+            <path d="M 84 77 L 110 78 M 120 78 L 148 77" stroke="#54C8FF" strokeWidth="0.8" opacity="0.45" />
+          </g>
+
+          {/* Dense Wild Curly Dark Hair matching screenshot silhouette */}
+          <path
+            d="M 80 80 C 71 62 76 41 94 27 C 106 14 134 14 149 26 C 165 34 170 57 163 80 L 152 89 L 151 73 C 147 61 139 54 131 55 L 124 47 L 116 58 L 108 48 L 101 60 L 93 52 L 86 67 Z"
             fill={`url(#${hairGradId})`}
-            stroke="#080A0D"
-            strokeWidth="2.8"
+            stroke="#06080B"
+            strokeWidth="2.2"
             strokeLinejoin="round"
           />
-          {/* Loose messy front lock falling slightly over forehead */}
+          {/* Wild curls falling forward over brow */}
           <path
-            d="M 117 44 C 113 55 116 64 123 69 C 121 59 122 50 127 44 Z"
-            fill="#141B24"
-            stroke="#080A0D"
-            strokeWidth="2"
+            d="M 92 45 C 83 56 84 66 91 73 C 88 64 90 54 96 47 Z"
+            fill="#12181F"
+            stroke="#07090C"
+            strokeWidth="1.6"
           />
-          {/* Subtle comic hair rim light */}
-          <path d="M 101 38 Q 116 26 135 27" stroke="#54C8FF" strokeWidth="1.5" fill="none" opacity="0.65" />
-          <path d="M 149 32 Q 163 40 165 56" stroke="#FF5555" strokeWidth="1.4" fill="none" opacity="0.55" />
+          <path
+            d="M 107 41 C 102 53 104 65 111 70 C 108 60 110 50 115 43 Z"
+            fill="#10151B"
+            stroke="#07090C"
+            strokeWidth="1.6"
+          />
+          <path
+            d="M 127 43 C 132 53 137 61 144 65 C 139 56 135 48 132 41 Z"
+            fill="#10151B"
+            stroke="#07090C"
+            strokeWidth="1.4"
+          />
+          <path d="M 78 48 Q 74 40 83 36 M 97 23 Q 110 13 124 18 M 144 24 Q 158 27 162 40" stroke="#080A0D" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M 84 37 Q 106 20 133 22" stroke="#65D6A4" strokeWidth="1.1" fill="none" opacity="0.5" />
+          <path d="M 146 28 Q 160 39 161 59" stroke="#54C8FF" strokeWidth="1.1" fill="none" opacity="0.4" />
 
           {/* Comic Visual Emphasis Spark (on surprises or 4th-wall breaks) */}
           {showEmphasis && (
-            <g stroke="#FF5555" strokeWidth="2.5" strokeLinecap="round">
-              <line x1="173" y1="42" x2="184" y2="34" />
-              <line x1="177" y1="53" x2="190" y2="51" />
-              <line x1="173" y1="64" x2="183" y2="69" stroke="#54C8FF" />
+            <g stroke="#FF5555" strokeWidth="2.2" strokeLinecap="round">
+              <line x1="166" y1="37" x2="178" y2="28" />
+              <line x1="171" y1="49" x2="184" y2="47" />
+              <line x1="166" y1="61" x2="177" y2="66" stroke="#54C8FF" />
             </g>
           )}
         </motion.g>
