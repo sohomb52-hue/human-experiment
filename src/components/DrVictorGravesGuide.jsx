@@ -518,7 +518,7 @@ export function DrVictorGravesGuide({
 
         {/* Illustrated Transparent Character + Compact Nameplate */}
         <div className="pointer-events-auto flex flex-col items-end shrink-0">
-          <div className="relative w-32 h-36 sm:w-40 sm:h-44 md:w-48 md:h-52 -mb-2">
+          <div className="relative w-40 h-[170px] sm:w-48 sm:h-[204px] md:w-56 md:h-[238px] -mb-3">
             {/* Click character to reopen dismissed bubble cleanly */}
             <button
               type="button"
@@ -541,7 +541,7 @@ export function DrVictorGravesGuide({
                   activeMessage.isFourthWall || activeMessage.expression === "surprised"
                 }
                 reducedMotion={reducedMotion}
-                className="w-full h-full drop-shadow-[0_10px_18px_rgba(0,0,0,0.85)]"
+                className="w-full h-full graves-portrait-stage"
               />
             </button>
           </div>

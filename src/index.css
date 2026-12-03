@@ -225,3 +225,12 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #2C3846;
 }
+
+/* Grounded atmospheric comic portrait blending (eliminates paper-cutout sticker edge) */
+.graves-portrait-stage {
+  filter: contrast(1.04) saturate(0.92) drop-shadow(-8px 10px 22px rgba(3, 7, 12, 0.65));
+  -webkit-mask-image: linear-gradient(to bottom, #000000 0%, #000000 84%, rgba(0, 0, 0, 0.55) 95%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000000 0%, #000000 84%, rgba(0, 0, 0, 0.55) 95%, transparent 100%);
+  transform: translateZ(0);
+}
+
