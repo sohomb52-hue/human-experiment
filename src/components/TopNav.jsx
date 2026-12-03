@@ -1,7 +1,7 @@
 import { Menu, X, Play, ShieldAlert } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { MinimalAudioControl } from "./MinimalAudioControl.jsx";
+import { AudioController } from "./AudioController.jsx";
 import { ComicStamp } from "./ComicChrome.jsx";
 
 const EVE_STATE_TONE = {
@@ -344,7 +344,7 @@ function FacilityShell({
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
-              <MinimalAudioControl
+              <AudioController
                 soundEnabled={profile.soundEnabled}
                 onToggleSound={onToggleSound}
                 variant="shell"

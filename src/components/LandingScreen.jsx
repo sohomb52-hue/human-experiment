@@ -12,7 +12,7 @@ import { animateLandingReveal } from "../animations/facilityTimelines.js";
 import styles from "../styles/facility.module.css";
 import { KineticSignalStrip } from "../visualizers/KineticSignalStrip.jsx";
 import { DynamicChamberHero } from "./DynamicChamberHero.jsx";
-import { MinimalAudioControl } from "./MinimalAudioControl.jsx";
+import { AudioController } from "./AudioController.jsx";
 import { SubjectZeroComic } from "./SubjectZeroComic.jsx";
 const CHAMBER_IMAGE_PATH = "/assets/aistudio/3fc8edca5e4b390573e6387e611a8cb8_ff47393f.jpg";
 const PROTOCOL_STEPS = [
@@ -134,7 +134,7 @@ function LandingScreen({
     /* Zone 3: Audio Preference & Primary Entry */
   }
           <div className="flex items-center gap-3 shrink-0">
-            <MinimalAudioControl
+            <AudioController
     soundEnabled={soundEnabled}
     onToggleSound={onToggleSound}
     variant="landing"

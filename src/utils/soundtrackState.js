@@ -64,19 +64,54 @@ function computeTargetMusicGain({
 }
 const DEFAULT_AUDIO_PREFERENCES = {
   musicEnabled: true,
-  musicVolume: DEFAULT_MUSIC_VOLUME
+  musicVolume: DEFAULT_MUSIC_VOLUME,
+  ambientLabNoiseEnabled: false,
+  eveVoiceSynthEnabled: true
 };
 function parseAudioPreferences(raw) {
   if (!raw) return { ...DEFAULT_AUDIO_PREFERENCES };
   try {
     const parsed = JSON.parse(raw);
     return {
-      musicEnabled: typeof parsed.musicEnabled === "boolean" ? parsed.musicEnabled : DEFAULT_AUDIO_PREFERENCES.musicEnabled,
-      musicVolume: typeof parsed.musicVolume === "number" ? clampVolume(parsed.musicVolume) : DEFAULT_AUDIO_PREFERENCES.musicVolume
+      musicEnabled:
+        typeof parsed.musicEnabled === "boolean"
+          ? parsed.musicEnabled
+          : DEFAULT_AUDIO_PREFERENCES.musicEnabled,
+      musicVolume:
+        typeof parsed.musicVolume === "number"
+          ? clampVolume(parsed.musicVolume)
+          : DEFAULT_AUDIO_PREFERENCES.musicVolume,
+      ambientLabNoiseEnabled:
+        typeof parsed.ambientLabNoiseEnabled === "boolean"
+          ? parsed.ambientLabNoiseEnabled
+          : DEFAULT_AUDIO_PREFERENCES.ambientLabNoiseEnabled,
+      eveVoiceSynthEnabled:
+        typeof parsed.eveVoiceSynthEnabled === "boolean"
+          ? parsed.eveVoiceSynthEnabled
+          : DEFAULT_AUDIO_PREFERENCES.eveVoiceSynthEnabled
     };
   } catch {
     return { ...DEFAULT_AUDIO_PREFERENCES };
   }
+}
+function summarizeAudioChannels(prefs, sfxEnabled) {
+  const safePrefs = prefs || DEFAULT_AUDIO_PREFERENCES;
+  const musicActive = Boolean(safePrefs.musicEnabled && safePrefs.musicVolume > 0);
+  const ambientActive = Boolean(safePrefs.ambientLabNoiseEnabled);
+  const voiceSynthActive = Boolean(safePrefs.eveVoiceSynthEnabled);
+  const sfxActive = Boolean(sfxEnabled);
+  const activeCount =
+    (ambientActive ? 1 : 0) +
+    (voiceSynthActive ? 1 : 0) +
+    (musicActive ? 1 : 0) +
+    (sfxActive ? 1 : 0);
+  return {
+    activeCount,
+    ambientActive,
+    voiceSynthActive,
+    musicActive,
+    sfxActive
+  };
 }
 export {
   DEFAULT_AUDIO_PREFERENCES,
@@ -87,5 +122,6 @@ export {
   clampVolume,
   computeTargetMusicGain,
   deriveMusicalStage,
-  parseAudioPreferences
+  parseAudioPreferences,
+  summarizeAudioChannels
 };

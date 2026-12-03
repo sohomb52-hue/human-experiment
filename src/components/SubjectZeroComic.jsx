@@ -23,7 +23,7 @@ import {
   CoverArtwork,
   FinalReferenceArtwork
 } from "./ComicPanelArtwork.jsx";
-import { MinimalAudioControl } from "./MinimalAudioControl.jsx";
+import { AudioController } from "./AudioController.jsx";
 
 function TypewriterCaption({ text, panelKey, isTriggered, reducedMotion }) {
   const [visibleCount, setVisibleCount] = useState(reducedMotion ? text.length : 0);
@@ -566,7 +566,7 @@ export function SubjectZeroComic({
               </button>
             )}
 
-            <MinimalAudioControl
+            <AudioController
               soundEnabled={soundEnabled}
               onToggleSound={onToggleSound}
               variant="theater"

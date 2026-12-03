@@ -8,7 +8,8 @@ import {
   DUCKED_MULTIPLIER,
   MUSIC_CEILING_GAIN,
   parseAudioPreferences,
-  SOUNDTRACK_TRACKS
+  SOUNDTRACK_TRACKS,
+  summarizeAudioChannels
 } from "./soundtrackState.js";
 test("deriveMusicalStage maps non-experiment facility screens to Stage 1", () => {
   for (const screen of [
@@ -60,11 +61,66 @@ test("parseAudioPreferences handles invalid JSON and preserves valid user settin
   assert.deepEqual(parseAudioPreferences("{not-json"), DEFAULT_AUDIO_PREFERENCES);
   assert.deepEqual(
     parseAudioPreferences(JSON.stringify({ musicEnabled: false, musicVolume: 0.25 })),
-    { musicEnabled: false, musicVolume: 0.25 }
+    {
+      musicEnabled: false,
+      musicVolume: 0.25,
+      ambientLabNoiseEnabled: DEFAULT_AUDIO_PREFERENCES.ambientLabNoiseEnabled,
+      eveVoiceSynthEnabled: DEFAULT_AUDIO_PREFERENCES.eveVoiceSynthEnabled
+    }
   );
   assert.deepEqual(
-    parseAudioPreferences(JSON.stringify({ musicEnabled: true, musicVolume: 4.5 })),
-    { musicEnabled: true, musicVolume: 1 }
+    parseAudioPreferences(
+      JSON.stringify({
+        musicEnabled: true,
+        musicVolume: 4.5,
+        ambientLabNoiseEnabled: true,
+        eveVoiceSynthEnabled: false
+      })
+    ),
+    {
+      musicEnabled: true,
+      musicVolume: 1,
+      ambientLabNoiseEnabled: true,
+      eveVoiceSynthEnabled: false
+    }
+  );
+});
+test("summarizeAudioChannels counts active atmosphere and synth channels accurately", () => {
+  assert.deepEqual(
+    summarizeAudioChannels(
+      {
+        musicEnabled: false,
+        musicVolume: 0.5,
+        ambientLabNoiseEnabled: false,
+        eveVoiceSynthEnabled: false
+      },
+      false
+    ),
+    {
+      activeCount: 0,
+      ambientActive: false,
+      voiceSynthActive: false,
+      musicActive: false,
+      sfxActive: false
+    }
+  );
+  assert.deepEqual(
+    summarizeAudioChannels(
+      {
+        musicEnabled: true,
+        musicVolume: 0.6,
+        ambientLabNoiseEnabled: true,
+        eveVoiceSynthEnabled: true
+      },
+      true
+    ),
+    {
+      activeCount: 4,
+      ambientActive: true,
+      voiceSynthActive: true,
+      musicActive: true,
+      sfxActive: true
+    }
   );
 });
 test("all 4 musical stage tracks point to static MP3 assets", () => {

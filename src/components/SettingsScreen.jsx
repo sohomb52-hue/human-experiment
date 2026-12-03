@@ -251,6 +251,26 @@ function SettingsScreen({
               </label>
 
               <label className="flex items-center justify-between py-3 cursor-pointer">
+                <span className="text-sm text-[#DEE3EA]">Ambient Laboratory Noise</span>
+                <input
+                  type="checkbox"
+                  checked={musicPrefs.ambientLabNoiseEnabled}
+                  onChange={(e) => labAudio.setAmbientLabNoiseEnabled(e.target.checked)}
+                  className="w-4 h-4 accent-[#54C8FF]"
+                />
+              </label>
+
+              <label className="flex items-center justify-between py-3 cursor-pointer">
+                <span className="text-sm text-[#DEE3EA]">E.V.E. Voice Synth</span>
+                <input
+                  type="checkbox"
+                  checked={musicPrefs.eveVoiceSynthEnabled}
+                  onChange={(e) => labAudio.setEveVoiceSynthEnabled(e.target.checked)}
+                  className="w-4 h-4 accent-[#FF5555]"
+                />
+              </label>
+
+              <label className="flex items-center justify-between py-3 cursor-pointer">
                 <span className="text-sm text-[#DEE3EA]">Laboratory Sound Effects</span>
                 <input
                   type="checkbox"

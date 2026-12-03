@@ -16,6 +16,11 @@ function getScopedAudioKey(uid) {
 class LabAudioEngine {
   ctx = null;
   sfxGain = null;
+  voiceSynthGain = null;
+  ambientGain = null;
+  ambientNodes = null;
+  ambientPingTimer = null;
+  ambientStopTimer = null;
   analyser = null;
   freqBuffer = null;
   // Dedicated music bus: stageGain -> musicBus -> musicDuckGain -> musicFadeGain -> destination
@@ -63,6 +68,12 @@ class LabAudioEngine {
     if (!this.prefs.musicEnabled && this.activeVoice) {
       this.fadeOutAndStopMusic(0.35);
     }
+    if (this.prefs.ambientLabNoiseEnabled) {
+      void this.startAmbientLabNoise(0.5);
+    } else {
+      this.stopAmbientLabNoise(0.35);
+    }
+    this.syncVoiceSynthGain(0.08);
     this.emitChange();
   }
   subscribe(listener) {
@@ -135,6 +146,37 @@ class LabAudioEngine {
     }
     this.emitChange();
   }
+  setAmbientLabNoiseEnabled(enabled) {
+    const nextEnabled = Boolean(enabled);
+    if (this.prefs.ambientLabNoiseEnabled === nextEnabled) return;
+    this.prefs = { ...this.prefs, ambientLabNoiseEnabled: nextEnabled };
+    this.persistPreferences();
+    this.emitChange();
+    if (nextEnabled) {
+      void this.startAmbientLabNoise(0.65);
+    } else {
+      this.stopAmbientLabNoise(0.4);
+    }
+  }
+  setEveVoiceSynthEnabled(enabled) {
+    const nextEnabled = Boolean(enabled);
+    if (this.prefs.eveVoiceSynthEnabled === nextEnabled) return;
+    this.prefs = { ...this.prefs, eveVoiceSynthEnabled: nextEnabled };
+    this.persistPreferences();
+    this.syncVoiceSynthGain(0.08);
+    this.emitChange();
+    if (nextEnabled) {
+      this.playEveVoiceSynthPreview();
+    }
+  }
+  syncVoiceSynthGain(rampSec = 0.08) {
+    if (!this.ctx || !this.voiceSynthGain) return;
+    const now = this.ctx.currentTime;
+    const target = this.prefs.eveVoiceSynthEnabled ? 1 : 0;
+    this.voiceSynthGain.gain.cancelScheduledValues(now);
+    this.voiceSynthGain.gain.setValueAtTime(this.voiceSynthGain.gain.value, now);
+    this.voiceSynthGain.gain.linearRampToValueAtTime(target, now + rampSec);
+  }
   setMusicalStage(stage) {
     if (this.currentStage === stage) return;
     this.currentStage = stage;
@@ -197,12 +239,18 @@ class LabAudioEngine {
       this.ctx = new AudioCtx();
       this.sfxGain = this.ctx.createGain();
       this.sfxGain.gain.value = this.sfxEnabled ? 1 : 0;
+      this.voiceSynthGain = this.ctx.createGain();
+      this.voiceSynthGain.gain.value = this.prefs.eveVoiceSynthEnabled ? 1 : 0;
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 64;
       this.analyser.smoothingTimeConstant = 0.72;
       this.freqBuffer = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount));
       this.sfxGain.connect(this.analyser);
+      this.voiceSynthGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
+      this.ambientGain = this.ctx.createGain();
+      this.ambientGain.gain.value = 0;
+      this.ambientGain.connect(this.ctx.destination);
       this.musicBus = this.ctx.createGain();
       this.musicBus.gain.value = 1;
       this.musicDuckGain = this.ctx.createGain();
@@ -221,7 +269,7 @@ class LabAudioEngine {
     this.disposed = false;
     if (!this.autoplayArmed) {
       this.autoplayArmed = true;
-      if (this.prefs.musicEnabled) {
+      if (this.prefs.musicEnabled || this.prefs.ambientLabNoiseEnabled) {
         this.attachUnlockListeners();
         void this.tryImmediateAutoplay();
       }
@@ -243,8 +291,13 @@ class LabAudioEngine {
         return;
       }
     }
-    if (ctx.state === "running" && this.prefs.musicEnabled) {
-      await this.ensureStartedWithFadeIn(1.6);
+    if (ctx.state === "running") {
+      if (this.prefs.musicEnabled) {
+        await this.ensureStartedWithFadeIn(1.6);
+      }
+      if (this.prefs.ambientLabNoiseEnabled) {
+        await this.startAmbientLabNoise(1.2);
+      }
     }
   }
   handleUserGestureUnlock = () => {
@@ -252,6 +305,9 @@ class LabAudioEngine {
     this.removeUnlockListeners();
     if (this.prefs.musicEnabled) {
       void this.ensureStartedWithFadeIn(1.5);
+    }
+    if (this.prefs.ambientLabNoiseEnabled) {
+      void this.startAmbientLabNoise(1.2);
     }
   };
   attachUnlockListeners() {
@@ -404,6 +460,185 @@ class LabAudioEngine {
       }, Math.ceil((fadeSec + 0.1) * 1e3));
     }
   }
+  // ---- Procedural Ambient Laboratory Noise Bus ----
+  async startAmbientLabNoise(fadeSec = 0.65) {
+    if (this.disposed || !this.prefs.ambientLabNoiseEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.ambientGain) return;
+    if (ctx.state === "suspended") {
+      try {
+        await ctx.resume();
+      } catch {
+        return;
+      }
+    }
+    if (this.disposed || !this.prefs.ambientLabNoiseEnabled) return;
+    if (this.ambientStopTimer !== null && typeof window !== "undefined") {
+      window.clearTimeout(this.ambientStopTimer);
+      this.ambientStopTimer = null;
+    }
+
+    const now = ctx.currentTime;
+    if (!this.ambientNodes) {
+      // Layer 1: Sub-chamber filtered brown/pink ventilation air noise
+      const loopSec = 4;
+      const frameCount = Math.floor(ctx.sampleRate * loopSec);
+      const buffer = ctx.createBuffer(1, frameCount, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < frameCount; i += 1) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + 0.03 * white) / 1.03;
+        data[i] = lastOut * 2.4;
+      }
+      // Smooth crossfade seam on loop boundaries
+      const seamFrames = Math.min(2048, Math.floor(frameCount * 0.04));
+      for (let i = 0; i < seamFrames; i += 1) {
+        const t = i / seamFrames;
+        data[i] = data[i] * t + data[frameCount - seamFrames + i] * (1 - t);
+      }
+
+      const noiseSource = ctx.createBufferSource();
+      noiseSource.buffer = buffer;
+      noiseSource.loop = true;
+
+      const airFilter = ctx.createBiquadFilter();
+      airFilter.type = "lowpass";
+      airFilter.frequency.setValueAtTime(210, now);
+      airFilter.Q.value = 0.65;
+
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.type = "sine";
+      lfo.frequency.setValueAtTime(0.14, now);
+      lfoGain.gain.setValueAtTime(55, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(airFilter.frequency);
+
+      const airGain = ctx.createGain();
+      airGain.gain.setValueAtTime(0.42, now);
+
+      noiseSource.connect(airFilter);
+      airFilter.connect(airGain);
+      airGain.connect(this.ambientGain);
+
+      // Layer 2: Cryo/electrical lab containment hum (58Hz + 116Hz harmonic)
+      const humOsc = ctx.createOscillator();
+      humOsc.type = "sine";
+      humOsc.frequency.setValueAtTime(58, now);
+      const humGain = ctx.createGain();
+      humGain.gain.setValueAtTime(0.022, now);
+      humOsc.connect(humGain);
+      humGain.connect(this.ambientGain);
+
+      const harmonicOsc = ctx.createOscillator();
+      harmonicOsc.type = "triangle";
+      harmonicOsc.frequency.setValueAtTime(116, now);
+      const harmonicGain = ctx.createGain();
+      harmonicGain.gain.setValueAtTime(0.008, now);
+      harmonicOsc.connect(harmonicGain);
+      harmonicGain.connect(this.ambientGain);
+
+      noiseSource.start(now);
+      lfo.start(now);
+      humOsc.start(now);
+      harmonicOsc.start(now);
+
+      this.ambientNodes = {
+        noiseSource,
+        airFilter,
+        lfo,
+        lfoGain,
+        airGain,
+        humOsc,
+        humGain,
+        harmonicOsc,
+        harmonicGain
+      };
+
+      // Layer 3: Subtle facility sensor sonar / relay telemetry micro-ticks
+      if (typeof window !== "undefined" && this.ambientPingTimer === null) {
+        this.ambientPingTimer = window.setInterval(() => {
+          this.playAmbientTelemetryPing();
+        }, 5200);
+      }
+    }
+
+    this.ambientGain.gain.cancelScheduledValues(now);
+    this.ambientGain.gain.setValueAtTime(Math.max(1e-4, this.ambientGain.gain.value), now);
+    this.ambientGain.gain.linearRampToValueAtTime(0.32, now + fadeSec);
+  }
+  playAmbientTelemetryPing() {
+    if (this.disposed || !this.prefs.ambientLabNoiseEnabled || !this.ctx || !this.ambientGain || this.ctx.state !== "running") {
+      return;
+    }
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1180, now);
+    osc.frequency.exponentialRampToValueAtTime(840, now + 0.12);
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1020, now);
+    filter.Q.value = 3.2;
+    gain.gain.setValueAtTime(1e-4, now);
+    gain.gain.linearRampToValueAtTime(0.016, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(1e-4, now + 0.24);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ambientGain);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
+  stopAmbientLabNoise(fadeSec = 0.4) {
+    if (typeof window !== "undefined" && this.ambientPingTimer !== null) {
+      window.clearInterval(this.ambientPingTimer);
+      this.ambientPingTimer = null;
+    }
+    if (!this.ctx || !this.ambientGain) {
+      this.teardownAmbientNodes();
+      return;
+    }
+    const now = this.ctx.currentTime;
+    this.ambientGain.gain.cancelScheduledValues(now);
+    this.ambientGain.gain.setValueAtTime(this.ambientGain.gain.value, now);
+    this.ambientGain.gain.linearRampToValueAtTime(1e-4, now + fadeSec);
+    if (typeof window !== "undefined") {
+      if (this.ambientStopTimer !== null) {
+        window.clearTimeout(this.ambientStopTimer);
+      }
+      this.ambientStopTimer = window.setTimeout(() => {
+        this.ambientStopTimer = null;
+        if (!this.prefs.ambientLabNoiseEnabled) {
+          this.teardownAmbientNodes();
+        }
+      }, Math.ceil((fadeSec + 0.08) * 1e3));
+    } else {
+      this.teardownAmbientNodes();
+    }
+  }
+  teardownAmbientNodes() {
+    if (!this.ambientNodes) return;
+    const nodes = this.ambientNodes;
+    this.ambientNodes = null;
+    for (const src of [nodes.noiseSource, nodes.lfo, nodes.humOsc, nodes.harmonicOsc]) {
+      try {
+        src.stop();
+      } catch {
+      }
+      try {
+        src.disconnect();
+      } catch {
+      }
+    }
+    for (const node of [nodes.airFilter, nodes.lfoGain, nodes.airGain, nodes.humGain, nodes.harmonicGain]) {
+      try {
+        node.disconnect();
+      } catch {
+      }
+    }
+  }
   // ---- SFX & E.V.E. Voice Synthesis ----
   getSfxDestination() {
     if (!this.sfxEnabled || this.disposed) return null;
@@ -415,12 +650,22 @@ class LabAudioEngine {
     }
     return { ctx, destination: this.sfxGain };
   }
+  getVoiceSynthDestination() {
+    if (!this.prefs.eveVoiceSynthEnabled || this.disposed) return null;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.voiceSynthGain) return null;
+    if (ctx.state === "suspended") {
+      void ctx.resume().catch(() => {
+      });
+    }
+    return { ctx, destination: this.voiceSynthGain };
+  }
   /**
    * Returns normalized 0..1 amplitude from the active E.V.E. SFX/Voice AnalyserNode.
-   * Returns 0 immediately if SFX audio is disabled or idle.
+   * Returns 0 immediately if both SFX and Voice Synth are disabled or idle.
    */
   getAudioAmplitude() {
-    if (!this.sfxEnabled || !this.ctx || this.ctx.state !== "running" || !this.analyser || !this.freqBuffer) {
+    if ((!this.sfxEnabled && !this.prefs.eveVoiceSynthEnabled) || !this.ctx || this.ctx.state !== "running" || !this.analyser || !this.freqBuffer) {
       return 0;
     }
     this.analyser.getByteFrequencyData(this.freqBuffer);
@@ -487,22 +732,63 @@ class LabAudioEngine {
   }
   playEveVoicePulse(intensity = 0.7) {
     this.triggerTemporaryVoiceDuck(1550);
-    const audio = this.getSfxDestination();
+    const audio = this.getVoiceSynthDestination();
     if (!audio) return;
     const { ctx, destination } = audio;
     const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(195 + intensity * 65, now);
-    osc.frequency.exponentialRampToValueAtTime(260, now + 0.14);
-    gain.gain.setValueAtTime(1e-3, now);
-    gain.gain.linearRampToValueAtTime(0.028 * Math.max(0.4, intensity), now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(1e-3, now + 0.22);
-    osc.connect(gain);
-    gain.connect(destination);
-    osc.start(now);
-    osc.stop(now + 0.24);
+    const syllables = [
+      { offset: 0, baseFreq: 178 + intensity * 26, formant: 760, dur: 0.11 },
+      { offset: 0.12, baseFreq: 214 + intensity * 32, formant: 1120, dur: 0.13 },
+      { offset: 0.27, baseFreq: 162 + intensity * 18, formant: 680, dur: 0.16 }
+    ];
+    const peakGain = 0.042 * Math.max(0.45, Math.min(1.15, intensity));
+
+    syllables.forEach((syl) => {
+      const start = now + syl.offset;
+      const carrier = ctx.createOscillator();
+      const subOsc = ctx.createOscillator();
+      const modOsc = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const formantFilter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      carrier.type = "triangle";
+      carrier.frequency.setValueAtTime(syl.baseFreq, start);
+      carrier.frequency.exponentialRampToValueAtTime(syl.baseFreq * 1.14, start + syl.dur);
+
+      subOsc.type = "sine";
+      subOsc.frequency.setValueAtTime(syl.baseFreq * 0.5, start);
+
+      modOsc.type = "sine";
+      modOsc.frequency.setValueAtTime(26, start);
+      modGain.gain.setValueAtTime(14, start);
+      modOsc.connect(modGain);
+      modGain.connect(carrier.frequency);
+
+      formantFilter.type = "bandpass";
+      formantFilter.frequency.setValueAtTime(syl.formant, start);
+      formantFilter.frequency.exponentialRampToValueAtTime(syl.formant * 1.25, start + syl.dur);
+      formantFilter.Q.value = 2.4;
+
+      gain.gain.setValueAtTime(1e-4, start);
+      gain.gain.linearRampToValueAtTime(peakGain, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(1e-4, start + syl.dur);
+
+      carrier.connect(formantFilter);
+      subOsc.connect(formantFilter);
+      formantFilter.connect(gain);
+      gain.connect(destination);
+
+      carrier.start(start);
+      subOsc.start(start);
+      modOsc.start(start);
+      carrier.stop(start + syl.dur + 0.03);
+      subOsc.stop(start + syl.dur + 0.03);
+      modOsc.stop(start + syl.dur + 0.03);
+    });
+  }
+  playEveVoiceSynthPreview() {
+    this.playEveVoicePulse(0.85);
   }
   playReportComplete() {
     const audio = this.getSfxDestination();
@@ -645,6 +931,9 @@ class LabAudioEngine {
     sub.stop(now + 0.75);
   }
   speakComicLine(text, onFinished) {
+    if (this.prefs.eveVoiceSynthEnabled) {
+      this.playEveVoicePulse(0.55);
+    }
     if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance !== "function") {
       return false;
     }
@@ -693,11 +982,20 @@ class LabAudioEngine {
         window.clearTimeout(this.fadeOutStopTimer);
         this.fadeOutStopTimer = null;
       }
+      if (this.ambientPingTimer !== null) {
+        window.clearInterval(this.ambientPingTimer);
+        this.ambientPingTimer = null;
+      }
+      if (this.ambientStopTimer !== null) {
+        window.clearTimeout(this.ambientStopTimer);
+        this.ambientStopTimer = null;
+      }
       for (const id of this.crossfadeCleanupTimers) {
         window.clearTimeout(id);
       }
       this.crossfadeCleanupTimers.clear();
     }
+    this.teardownAmbientNodes();
     if (this.activeVoice) {
       try {
         this.activeVoice.source.stop();
