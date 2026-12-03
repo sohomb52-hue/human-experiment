@@ -53,22 +53,24 @@ function ControlRoomScreen({
   return (
     <main ref={rootRef} className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
       {/* Chamber Issue Overview Header */}
-      <ComicIssueHeader
-        dataGsap="section-reveal"
-        issueTag={`CHAMBER 04 // ${eveState} · ${eveStatusLabel}`}
-        title="Experiment Control Room"
-        accent="cyan"
-        rightSlot={
-          aiConfigured === false ? (
-            <ComicStamp tone="amber">AI Key Missing · Offline Calibration Active</ComicStamp>
-          ) : (
-            <ComicStamp tone="lime">OBSERVATION TERMINAL ACTIVE</ComicStamp>
-          )
-        }
-      />
+      <div data-tour-id="tour-welcome">
+        <ComicIssueHeader
+          dataGsap="section-reveal"
+          issueTag={`CHAMBER 04 // ${eveState} · ${eveStatusLabel}`}
+          title="Experiment Control Room"
+          accent="cyan"
+          rightSlot={
+            aiConfigured === false ? (
+              <ComicStamp tone="amber">AI Key Missing · Offline Calibration Active</ComicStamp>
+            ) : (
+              <ComicStamp tone="lime">OBSERVATION TERMINAL ACTIVE</ComicStamp>
+            )
+          }
+        />
+      </div>
 
       {/* E.V.E. Graphic-Novel Observer Transmission */}
-      <section data-gsap="section-reveal">
+      <section data-gsap="section-reveal" data-tour-id="tour-eve">
         <ComicSpeechPlate
           speaker="E.V.E. // EXPERIMENTAL VARIABLE EVALUATOR"
           tag={`SUBJECT: ${profile.subjectId}`}
@@ -148,7 +150,7 @@ function ControlRoomScreen({
           </div>
         </ComicPanel>
 
-        <ComicPanel caption="04 // REVISIONS" badge="STAGE 02" badgeTone="crimson">
+        <ComicPanel data-tour-id="tour-decisions" caption="04 // REVISIONS" badge="STAGE 02" badgeTone="crimson">
           <div className="p-4 flex items-end justify-between gap-2">
             <div>
               <div className="font-mono text-2xl font-bold text-[#F2F4F5] tabular-nums">
@@ -172,6 +174,7 @@ function ControlRoomScreen({
         <div className="lg:col-span-8 space-y-6">
           <ComicPanel
             data-gsap="section-reveal"
+            data-tour-id="tour-about"
             tone="lime"
             caption="ACTIVE SIMULATION STANDBY"
             badge={`NEXT: ${nextRecommendedCategory}`}
@@ -193,6 +196,7 @@ function ControlRoomScreen({
               <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
                 <motion.button
                   type="button"
+                  data-tour-id="tour-begin"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => onStartCategory(nextRecommendedCategory)}
@@ -214,7 +218,7 @@ function ControlRoomScreen({
           </ComicPanel>
 
           {/* 01. Six Divisions Launch Matrix */}
-          <section data-gsap="section-reveal" className="space-y-3">
+          <section data-gsap="section-reveal" data-tour-id="tour-categories" className="space-y-3">
             <div className="flex items-center justify-between gap-4 border-b-2 border-[#1E2731] pb-2">
               <h2 className="font-display text-lg font-bold text-[#F2F4F5] uppercase tracking-wide">
                 01. Experiment Divisions Matrix
@@ -252,6 +256,7 @@ function ControlRoomScreen({
           {/* 02. Previous Experiment Logs Table */}
           <ComicPanel
             data-gsap="section-reveal"
+            data-tour-id="tour-history"
             caption="02. PREVIOUS EXPERIMENT LOGS"
             badge={`${sessions.length} FILED`}
             badgeTone="default"

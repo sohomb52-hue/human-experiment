@@ -808,6 +808,24 @@ class LabAudioEngine {
       osc.stop(now + i * 0.09 + 0.38);
     });
   }
+  playGravesNoteCue() {
+    const audio = this.getSfxDestination();
+    if (!audio) return;
+    const { ctx, destination } = audio;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(510, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.075);
+    gain.gain.setValueAtTime(1e-4, now);
+    gain.gain.linearRampToValueAtTime(0.024, now + 0.014);
+    gain.gain.exponentialRampToValueAtTime(1e-4, now + 0.09);
+    osc.connect(gain);
+    gain.connect(destination);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
   playPaperRustle() {
     const audio = this.getSfxDestination();
     if (!audio) return;

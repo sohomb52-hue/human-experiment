@@ -53,6 +53,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'subjectId', 'intensity', 'preferredCategories',
           'timedDecisions', 'followUpEnabled', 'soundEnabled',
+          'tutorialCompleted', 'gravesHidden',
           'exp', 'classification', 'completedCount', 'achievements',
           'unlockedSecrets', 'createdAt', 'updatedAt'
         ])
@@ -70,6 +71,8 @@ service cloud.firestore {
         && data.timedDecisions is bool
         && data.followUpEnabled is bool
         && data.soundEnabled is bool
+        && (!('tutorialCompleted' in data) || data.tutorialCompleted is bool)
+        && (!('gravesHidden' in data) || data.gravesHidden is bool)
         && data.exp is int
         && data.exp >= 0
         && data.exp <= 1000000
@@ -333,7 +336,8 @@ service cloud.firestore {
         && (
           incoming().diff(existing()).affectedKeys().hasOnly([
             'subjectId', 'intensity', 'preferredCategories',
-            'timedDecisions', 'followUpEnabled', 'soundEnabled', 'updatedAt'
+            'timedDecisions', 'followUpEnabled', 'soundEnabled',
+            'tutorialCompleted', 'gravesHidden', 'updatedAt'
           ])
           || incoming().diff(existing()).affectedKeys().hasOnly([
             'exp', 'classification', 'completedCount',

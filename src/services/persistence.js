@@ -133,6 +133,8 @@ function buildUserProfilePayload(uid, profile) {
     timedDecisions: Boolean(profile.timedDecisions),
     followUpEnabled: profile.followUpEnabled !== false,
     soundEnabled: Boolean(profile.soundEnabled),
+    tutorialCompleted: Boolean(profile.tutorialCompleted),
+    gravesHidden: Boolean(profile.gravesHidden),
     exp: Math.max(0, Math.min(1e6, Math.round(Number(profile.exp || 0)))),
     classification: deriveClassification(Number(profile.exp || 0)),
     completedCount: Math.max(0, Math.min(1e4, Math.round(Number(profile.completedCount || 0)))),
@@ -182,6 +184,8 @@ function mapUserProfileSnap(uid, snap) {
     timedDecisions: Boolean(d.timedDecisions),
     followUpEnabled: d.followUpEnabled !== false,
     soundEnabled: Boolean(d.soundEnabled),
+    tutorialCompleted: Boolean(d.tutorialCompleted),
+    gravesHidden: Boolean(d.gravesHidden),
     exp: Number(d.exp || 0),
     classification: d.classification || "OBSERVER",
     completedCount: Number(d.completedCount || 0),
@@ -427,6 +431,8 @@ async function createOrUpdateCloudProfile(uid, profile, mode = "preferences", ex
         timedDecisions: Boolean(profile.timedDecisions),
         followUpEnabled: Boolean(profile.followUpEnabled),
         soundEnabled: Boolean(profile.soundEnabled),
+        tutorialCompleted: Boolean(profile.tutorialCompleted),
+        gravesHidden: Boolean(profile.gravesHidden),
         updatedAt: serverTimestamp()
       });
     } else {

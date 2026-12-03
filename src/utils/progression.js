@@ -394,6 +394,8 @@ function createDefaultProfile(ownerId = "guest") {
     timedDecisions: false,
     followUpEnabled: true,
     soundEnabled: false,
+    tutorialCompleted: false,
+    gravesHidden: false,
     exp: 0,
     classification: "OBSERVER",
     completedCount: 0,

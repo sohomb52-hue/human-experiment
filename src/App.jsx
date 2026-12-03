@@ -50,6 +50,7 @@ import { ExperimentWorkspace } from "./components/ExperimentWorkspace.jsx";
 import { ArchiveScreen } from "./components/ArchiveScreen.jsx";
 import { ClassificationsScreen } from "./components/ClassificationsScreen.jsx";
 import { SettingsScreen } from "./components/SettingsScreen.jsx";
+import { DrVictorGravesGuide } from "./components/DrVictorGravesGuide.jsx";
 
 const FacilityCanvas = lazy(() => import("./scenes/FacilityCanvas.jsx"));
 
@@ -101,6 +102,17 @@ function App() {
   const [requestedStage, setRequestedStage] = useState(null);
   const [workspaceTelemetry, setWorkspaceTelemetry] = useState(INITIAL_TELEMETRY);
   const [completionBanner, setCompletionBanner] = useState(null);
+  const [comicIntroOpen, setComicIntroOpen] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return !isAutostart && params.get("skipComic") !== "1";
+    } catch {
+      return false;
+    }
+  });
+  const [leavingCue, setLeavingCue] = useState(false);
+  const [manualTourNonce, setManualTourNonce] = useState(0);
 
   const authEpochRef = useRef(0);
   const activeUidRef = useRef(null);
@@ -927,6 +939,7 @@ function App() {
               labAudio.playClick();
               setScreen("archive");
             }}
+            onComicVisibilityChange={setComicIntroOpen}
             completedCount={sessions.length}
           />
         )}
@@ -1003,6 +1016,7 @@ function App() {
               setPendingLaunch(null);
               setActiveStage(1);
               setWorkspaceTelemetry(INITIAL_TELEMETRY);
+              setLeavingCue(true);
               setScreen("control-room");
             }}
             onFinishSession={handleFinishSession}
@@ -1046,6 +1060,19 @@ function App() {
               }
               resetToGuestWorkspace({ navigateToLanding: true });
               await signOutUser();
+            }}
+            onReplayTutorial={() => {
+              void updateProfileState(
+                {
+                  ...profileRef.current,
+                  gravesHidden: false,
+                  updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+                },
+                "preferences"
+              );
+              setLeavingCue(false);
+              setScreen("control-room");
+              setManualTourNonce((n) => n + 1);
             }}
             onResetLocal={() => {
               const scope = activeUidRef.current || "guest";
@@ -1102,6 +1129,7 @@ function App() {
           hasActiveExperiment={Boolean(activeScenario)}
           onNavigate={(next) => {
             setCompletionBanner(null);
+            setLeavingCue(false);
             setScreen(next);
           }}
           onJumpToStage={(st) => setRequestedStage(st)}
@@ -1113,6 +1141,7 @@ function App() {
             setPendingLaunch(null);
             setActiveStage(1);
             setWorkspaceTelemetry(INITIAL_TELEMETRY);
+            setLeavingCue(true);
             setScreen("control-room");
           }}
         >
@@ -1120,6 +1149,35 @@ function App() {
         </FacilityShell>
       ) : (
         <div className="relative z-10 min-h-screen">{screenContent}</div>
+      )}
+
+      {!authGateActive && (
+        <DrVictorGravesGuide
+          screen={screen}
+          activeStage={activeStage}
+          hasScenario={Boolean(activeScenario)}
+          loadingScenario={loadingScenario}
+          busy={workspaceTelemetry.busy}
+          timedDecisions={profile.timedDecisions}
+          soundEnabled={profile.soundEnabled}
+          reducedMotion={reducedMotion}
+          tutorialCompleted={Boolean(profile.tutorialCompleted)}
+          gravesHidden={Boolean(profile.gravesHidden)}
+          comicIntroOpen={screen === "landing" && comicIntroOpen}
+          leavingCue={leavingCue}
+          manualTourNonce={manualTourNonce}
+          onDismissLeavingCue={() => setLeavingCue(false)}
+          onCompleteTour={() => {
+            void updateProfileState(
+              {
+                ...profileRef.current,
+                tutorialCompleted: true,
+                updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+              },
+              "preferences"
+            );
+          }}
+        />
       )}
     </div>
   );

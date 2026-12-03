@@ -11,7 +11,8 @@ function SettingsScreen({
   onSaveProfile,
   onSignInGoogle,
   onSignOut,
-  onResetLocal
+  onResetLocal,
+  onReplayTutorial
 }) {
   const [subjectId, setSubjectId] = useState(profile.subjectId);
   const [intensity, setIntensity] = useState(profile.intensity);
@@ -19,6 +20,7 @@ function SettingsScreen({
   const [timedDecisions, setTimedDecisions] = useState(profile.timedDecisions);
   const [followUpEnabled, setFollowUpEnabled] = useState(profile.followUpEnabled);
   const [soundEnabled, setSoundEnabled] = useState(profile.soundEnabled);
+  const [gravesHidden, setGravesHidden] = useState(Boolean(profile.gravesHidden));
   const [musicPrefs, setMusicPrefs] = useState(() => labAudio.getAudioPreferences());
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState(null);
@@ -33,6 +35,7 @@ function SettingsScreen({
     setTimedDecisions(profile.timedDecisions);
     setFollowUpEnabled(profile.followUpEnabled);
     setSoundEnabled(profile.soundEnabled);
+    setGravesHidden(Boolean(profile.gravesHidden));
   }, [profile]);
 
   useEffect(() => {
@@ -67,6 +70,7 @@ function SettingsScreen({
       timedDecisions,
       followUpEnabled,
       soundEnabled,
+      gravesHidden,
       updatedAt: new Date().toISOString()
     });
     setSavedNotice(true);
@@ -289,6 +293,32 @@ function SettingsScreen({
                   className="w-4 h-4 accent-[#54C8FF]"
                 />
               </label>
+
+              <label className="flex items-center justify-between py-3 cursor-pointer">
+                <span className="text-sm text-[#DEE3EA]">Show Dr. Victor Graves Guide</span>
+                <input
+                  type="checkbox"
+                  checked={!gravesHidden}
+                  onChange={(e) => setGravesHidden(!e.target.checked)}
+                  className="w-4 h-4 accent-[#FF5555]"
+                />
+              </label>
+
+              {onReplayTutorial && (
+                <div className="flex items-center justify-between py-3 gap-4">
+                  <span className="text-sm text-[#DEE3EA]">Facility Guided Introduction</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGravesHidden(false);
+                      onReplayTutorial();
+                    }}
+                    className="comic-btn-ink px-3 py-1.5 text-xs font-mono uppercase bg-[#0E151E] border-[#54C8FF]/60 text-[#54C8FF] rounded-sm hover:bg-[#54C8FF] hover:text-[#04141D]"
+                  >
+                    Replay Tutorial
+                  </button>
+                </div>
+              )}
 
               <div className="py-3 space-y-2">
                 <div className="flex items-center justify-between text-sm text-[#DEE3EA]">

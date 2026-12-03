@@ -45,6 +45,7 @@ function LandingScreen({
   onToggleSound,
   onBeginExperiment,
   onExploreArchive,
+  onComicVisibilityChange,
   completedCount
 }) {
   const rootRef = useRef(null);
@@ -61,6 +62,9 @@ function LandingScreen({
   const dismissComicIntro = () => {
     setShowComicIntro(false);
   };
+  useEffect(() => {
+    onComicVisibilityChange?.(showComicIntro);
+  }, [showComicIntro, onComicVisibilityChange]);
   useEffect(() => {
     if (showComicIntro) return undefined;
     return animateLandingReveal(rootRef.current, reducedMotion);
@@ -170,6 +174,7 @@ function LandingScreen({
   }
           <div
     data-gsap="hero-reveal"
+    data-tour-id="tour-welcome"
     className="order-1 lg:col-span-5 glass-panel rounded-xl p-6 sm:p-7 space-y-6"
   >
             <div className="space-y-3">
@@ -204,6 +209,7 @@ function LandingScreen({
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
               <motion.button
     type="button"
+    data-tour-id="tour-begin"
     whileHover={{ scale: 1.02 }}
     whileTap={{ scale: 0.98 }}
     onClick={onBeginExperiment}
@@ -266,6 +272,7 @@ function LandingScreen({
   }
           <div
     data-gsap="hero-reveal"
+    data-tour-id="tour-eve"
     className={`order-2 lg:col-span-7 glass-panel ${styles.hudCornerFrame} rounded-xl p-3 sm:p-4`}
   >
             <DynamicChamberHero
@@ -279,7 +286,7 @@ function LandingScreen({
         {
     /* Facility Details & Protocol Breakdown */
   }
-        <section id="facility-details" className="space-y-6 pt-2">
+        <section id="facility-details" data-tour-id="tour-about" className="space-y-6 pt-2">
           <div
     data-gsap="metric-reveal"
     className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#1E2731] pb-4"
@@ -305,6 +312,7 @@ function LandingScreen({
   }
             <div
     data-gsap="metric-reveal"
+    data-tour-id="tour-decisions"
     className="lg:col-span-7 glass-panel rounded-xl p-6 flex flex-col justify-between gap-5"
   >
               <div className="space-y-1">
@@ -335,6 +343,7 @@ function LandingScreen({
             <div className="lg:col-span-5 flex flex-col gap-5">
               <div
     data-gsap="metric-reveal"
+    data-tour-id="tour-categories"
     className="glass-panel rounded-xl p-5 space-y-2 flex-1"
   >
                 <div className="flex items-center justify-between text-xs font-mono text-[#54C8FF]">
@@ -369,6 +378,7 @@ function LandingScreen({
 
               <div
     data-gsap="metric-reveal"
+    data-tour-id="tour-history"
     className="glass-panel rounded-xl p-5 flex items-center justify-between gap-4"
   >
                 <div className="space-y-1">

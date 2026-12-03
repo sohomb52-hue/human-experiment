@@ -39,6 +39,14 @@
           "type": "boolean",
           "description": "Audio synthesis preference."
         },
+        "tutorialCompleted": {
+          "type": "boolean",
+          "description": "Whether the subject has completed Dr. Victor Graves's first-visit tour."
+        },
+        "gravesHidden": {
+          "type": "boolean",
+          "description": "Whether Dr. Victor Graves assistant overlay is hidden in settings."
+        },
         "exp": {
           "type": "integer",
           "description": "Accumulated experience points."
