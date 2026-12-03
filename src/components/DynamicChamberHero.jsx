@@ -188,38 +188,32 @@ function DynamicChamberHero({
     transition={{ duration: 6.4, repeat: Infinity, ease: "easeInOut" }}
   />
 
-              {
-    /* 2D Anime 4-Point Diamond Glints inside Surgical Light Cone */
-  }
-              {beamMotes.map((mote, idx) => <motion.svg
-    key={mote.id}
-    viewBox="0 0 24 24"
-    aria-hidden="true"
-    className="pointer-events-none absolute"
-    style={{
-      left: mote.left,
-      top: mote.top,
-      width: mote.size * 3.4,
-      height: mote.size * 3.4
-    }}
-    animate={{
-      x: [0, mote.dx, 0],
-      y: [0, mote.dy, 0],
-      opacity: [0.15, 0.92, 0.15],
-      scale: [0.7, 1.25, 0.7]
-    }}
-    transition={{
-      duration: mote.duration,
-      delay: mote.delay,
-      repeat: Infinity,
-      ease: "easeInOut"
-    }}
-  >
-                  <path
-    d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z"
-    fill={idx % 2 === 0 ? "#E6F7FF" : "#B5FF55"}
-  />
-                </motion.svg>)}
+              {/* Soft Airborne Dust Motes drifting through Overhead Surgical Cone */}
+              {beamMotes.map((mote, idx) => (
+                <motion.span
+                  key={mote.id}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute rounded-full blur-[0.5px]"
+                  style={{
+                    left: mote.left,
+                    top: mote.top,
+                    width: mote.size * 1.45,
+                    height: mote.size * 1.45,
+                    backgroundColor: idx % 2 === 0 ? "rgba(218, 228, 236, 0.7)" : "rgba(181, 255, 85, 0.45)"
+                  }}
+                  animate={{
+                    x: [0, mote.dx, 0],
+                    y: [0, mote.dy, 0],
+                    opacity: [0.1, 0.55, 0.1]
+                  }}
+                  transition={{
+                    duration: mote.duration,
+                    delay: mote.delay,
+                    repeat: Infinity,
+                    ease: "easeInOut"
+                  }}
+                />
+              ))}
 
               {
     /* 3. Subtle Horizontal Optical Scan Line Across Chamber (compositor translateY only) */
@@ -347,7 +341,7 @@ function DynamicChamberHero({
       role="tab"
       aria-selected={isActive}
       onClick={() => setActiveId(spot.id)}
-      className={`text-left px-4 py-3 rounded-lg border transition-colors ${isActive ? "bg-[#10151A]/85 border-[#54C8FF]/65 text-[#F2F4F5]" : "bg-[#080A0D]/45 border-[#1E2731] text-[#89939D] hover:text-[#F2F4F5] hover:border-[#54C8FF]/35"}`}
+      className={`text-left px-4 py-3 rounded-lg border backdrop-blur-sm transition-colors ${isActive ? "bg-[#10151A]/52 border-[#54C8FF]/65 text-[#F2F4F5]" : "bg-[#080A0D]/30 border-[#1E2731] text-[#89939D] hover:text-[#F2F4F5] hover:border-[#54C8FF]/35"}`}
     >
               <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
                 <span className={isActive ? "text-[#B5FF55] font-semibold" : "text-[#54C8FF]"}>

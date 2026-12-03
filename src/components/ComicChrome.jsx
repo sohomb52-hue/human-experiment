@@ -9,11 +9,11 @@ const TONE_CLASSES = {
 };
 
 const CAPTION_BAR_TONES = {
-  default: "border-[#1E2731] bg-[#080B10]/90 text-[#89939D]",
-  cyan: "border-[#54C8FF]/30 bg-[#071018]/90 text-[#54C8FF]",
-  lime: "border-[#B5FF55]/30 bg-[#0B1209]/90 text-[#B5FF55]",
-  crimson: "border-[#FF5555]/35 bg-[#16090D]/90 text-[#FF5555]",
-  amber: "border-[#FFB547]/35 bg-[#141008]/90 text-[#FFB547]"
+  default: "border-[#2A3644]/80 bg-[#080B10]/48 text-[#A9B4BF]",
+  cyan: "border-[#54C8FF]/35 bg-[#071018]/48 text-[#54C8FF]",
+  lime: "border-[#B5FF55]/35 bg-[#0B1209]/48 text-[#B5FF55]",
+  crimson: "border-[#FF5555]/40 bg-[#16090D]/50 text-[#FF5555]",
+  amber: "border-[#FFB547]/40 bg-[#141008]/48 text-[#FFB547]"
 };
 
 const STAMP_TONES = {
@@ -134,10 +134,10 @@ export function ComicSpeechPlate({
 }) {
   const borderClass =
     tone === "lime"
-      ? "border-[#B5FF55]/55 bg-[#0A1109]/88"
+      ? "border-[#B5FF55]/55 bg-[#0A1109]/45"
       : tone === "cyan"
-      ? "border-[#54C8FF]/55 bg-[#081018]/88"
-      : "border-[#FF5555]/60 bg-[#14090C]/88";
+      ? "border-[#54C8FF]/55 bg-[#081018]/45"
+      : "border-[#FF5555]/60 bg-[#14090C]/48";
 
   const speakerChipClass =
     tone === "lime"
@@ -148,7 +148,7 @@ export function ComicSpeechPlate({
 
   return (
     <div
-      className={`relative rounded-md border-2 p-4 shadow-[4px_4px_0_rgba(0,0,0,0.92)] comic-halftone ${borderClass} ${className}`}
+      className={`relative rounded-md border-2 p-4 shadow-[4px_4px_0_rgba(0,0,0,0.82)] backdrop-blur-sm comic-halftone ${borderClass} ${className}`}
     >
       <div
         className={`flex items-center justify-between gap-2 mb-2.5 ${align === "right" ? "flex-row-reverse" : ""}`}

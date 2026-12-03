@@ -9,7 +9,7 @@
     "start": "node server.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "eslint src api server server.mjs vite.config.js scripts"
+    "lint": "eslint src api server server.mjs vite.config.js scripts firestore.rules"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

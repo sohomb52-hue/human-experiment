@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw, ShieldAlert, ArrowRight, Cloud } from "lucide-react";
 import { motion } from "motion/react";
 import {
@@ -46,6 +46,18 @@ function OnboardingScreen({
   const [error, setError] = useState(null);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState(null);
+
+  useEffect(() => {
+    setSubjectId(profile.subjectId);
+    setIntensity(profile.intensity);
+    setCategories(
+      profile.preferredCategories.length > 0
+        ? profile.preferredCategories
+        : ["MORALITY", "SURVIVAL", "TRUST", "POWER", "IDENTITY", "THE UNKNOWN"]
+    );
+    setTimedDecisions(profile.timedDecisions);
+    setFollowUpEnabled(profile.followUpEnabled);
+  }, [profile.ownerId, profile.subjectId, profile.intensity, profile.preferredCategories, profile.timedDecisions, profile.followUpEnabled]);
 
   const toggleCategory = (cat) => {
     setCategories((prev) => {

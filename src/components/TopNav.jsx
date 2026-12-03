@@ -181,7 +181,7 @@ function FacilityShell({
         <button
           type="button"
           onClick={() => handleRowClick(() => onNavigate("control-room"))}
-          className="h-20 px-4 flex items-center gap-3 bg-[#070A0F]/90 border-b-2 border-[#25313E] text-left hover:bg-[#10161E] transition-colors shrink-0"
+          className="h-20 px-4 flex items-center gap-3 bg-[#070A0F]/45 border-b-2 border-[#25313E]/80 text-left hover:bg-[#10161E]/65 transition-colors shrink-0"
         >
           <div className="w-10 h-10 rounded-sm overflow-hidden border-2 border-[#FF5555]/70 shrink-0 bg-[#080A0D] shadow-[2px_2px_0_rgba(0,0,0,0.9)]">
             <img
@@ -202,7 +202,7 @@ function FacilityShell({
         </button>
 
         {/* Sector Matrix Indicator */}
-        <div className="px-4 py-2 bg-[#06090D]/90 border-b-2 border-[#1E2731] flex items-center justify-between shrink-0">
+        <div className="px-4 py-2 bg-[#06090D]/45 border-b-2 border-[#1E2731]/80 flex items-center justify-between shrink-0">
           <span className="font-mono text-[9px] tracking-[0.14em] text-[#89939D] uppercase">
             CHAPTER FEED
           </span>
@@ -256,8 +256,8 @@ function FacilityShell({
       </div>
 
       {/* E.V.E. Core System Status Footer Widget */}
-      <div className="p-3 bg-[#06090D]/90 border-t-2 border-[#25313E] shrink-0">
-        <div className="p-3 rounded-sm bg-[#0A0F16] border-2 border-[#FF5555]/45 shadow-[3px_3px_0_rgba(0,0,0,0.9)] flex flex-col gap-1.5">
+      <div className="p-3 bg-[#06090D]/45 border-t-2 border-[#25313E]/80 shrink-0">
+        <div className="p-3 rounded-sm bg-[#0A0F16]/55 border-2 border-[#FF5555]/45 shadow-[3px_3px_0_rgba(0,0,0,0.85)] flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[9px] tracking-[0.14em] text-[#89939D] uppercase font-semibold">
               E.V.E. CORE STATE
@@ -280,7 +280,7 @@ function FacilityShell({
   return (
     <div className="min-h-screen bg-transparent text-[#F2F4F5] relative">
       {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 z-50 bg-[#080C12]/94 border-r-2 border-[#25313E] shadow-[4px_0_0_rgba(0,0,0,0.85)] flex-col">
+      <aside className="hidden lg:flex fixed left-0 top-0 bottom-0 w-72 z-50 bg-[#080C12]/58 backdrop-blur-md border-r-2 border-[#25313E]/85 shadow-[4px_0_0_rgba(0,0,0,0.75)] flex-col">
         {sidebarContent}
       </aside>
 
@@ -309,7 +309,7 @@ function FacilityShell({
       {/* Main Content Shell */}
       <div className="relative z-10 lg:pl-72 flex flex-col min-h-screen">
         {/* Top Comic Dossier Telemetry Header */}
-        <header className="sticky top-0 z-40 h-16 sm:h-20 bg-[#080B10]/96 border-b-2 border-[#25313E] shadow-[0_4px_0_rgba(0,0,0,0.75)]">
+        <header className="sticky top-0 z-40 h-16 sm:h-20 bg-[#080B10]/58 backdrop-blur-md border-b-2 border-[#25313E]/85 shadow-[0_4px_0_rgba(0,0,0,0.65)]">
           <div className="h-full w-full px-4 sm:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 sm:gap-5 min-w-0">
               <button
@@ -393,7 +393,7 @@ function FacilityShell({
         <div className="flex-1 w-full pb-8 lg:pb-24">{children}</div>
 
         {/* Bottom Live Telemetry Footer (Desktop lg+) */}
-        <footer className="hidden lg:block fixed bottom-0 left-72 right-0 h-14 bg-[#070A0F]/96 border-t-2 border-[#25313E] z-40">
+        <footer className="hidden lg:block fixed bottom-0 left-72 right-0 h-14 bg-[#070A0F]/62 backdrop-blur-md border-t-2 border-[#25313E]/85 z-40">
           <div className="h-full w-full px-4 sm:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 overflow-hidden min-w-0">
               <ComicStamp tone="crimson">LIVE TELEMETRY</ComicStamp>

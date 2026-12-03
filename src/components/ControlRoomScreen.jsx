@@ -232,7 +232,7 @@ function ControlRoomScreen({
                   whileHover={reducedMotion ? undefined : { y: -3 }}
                   whileTap={{ scale: 0.99 }}
                   onClick={() => onStartCategory(cat.id)}
-                  className="group comic-panel comic-halftone rounded-md p-4 sm:p-5 text-left space-y-2.5 hover:border-[#B5FF55] hover:bg-[#101821] transition-colors"
+                  className="group comic-panel comic-halftone rounded-md p-4 sm:p-5 text-left space-y-2.5 hover:border-[#B5FF55] hover:bg-[#101821]/60 transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
                     <ComicStamp tone="cyan">{cat.code}</ComicStamp>
@@ -397,7 +397,7 @@ function ControlRoomScreen({
               <button
                 type="button"
                 onClick={() => onNavigate("classifications")}
-                className="comic-btn-ink w-full py-2.5 px-3 rounded-sm bg-[#0A0F16] hover:bg-[#141C26] font-mono text-xs text-[#F2F4F5] flex items-center justify-between"
+                className="comic-btn-ink w-full py-2.5 px-3 rounded-sm bg-[#0A0F16]/48 hover:bg-[#141C26]/70 font-mono text-xs text-[#F2F4F5] flex items-center justify-between"
               >
                 <span className="flex items-center gap-2">
                   <Sparkles className="w-3.5 h-3.5 text-[#B5FF55]" />
@@ -408,7 +408,7 @@ function ControlRoomScreen({
               <button
                 type="button"
                 onClick={() => onNavigate("settings")}
-                className="comic-btn-ink w-full py-2.5 px-3 rounded-sm bg-[#0A0F16] hover:bg-[#141C26] font-mono text-xs text-[#F2F4F5] flex items-center justify-between"
+                className="comic-btn-ink w-full py-2.5 px-3 rounded-sm bg-[#0A0F16]/48 hover:bg-[#141C26]/70 font-mono text-xs text-[#F2F4F5] flex items-center justify-between"
               >
                 <span className="flex items-center gap-2">
                   <Terminal className="w-3.5 h-3.5 text-[#54C8FF]" />

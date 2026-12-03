@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Anonymous subject profile, experiment preferences, progression EXP, and classification.",
+      "description": "Subject profile, experiment preferences, and summary progression isolated per Firebase UID.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -37,7 +37,7 @@
         },
         "soundEnabled": {
           "type": "boolean",
-          "description": "Audio synthesis preference (off by default)."
+          "description": "Audio synthesis preference."
         },
         "exp": {
           "type": "integer",
@@ -53,7 +53,7 @@
             "ETHICIST",
             "UNKNOWN VARIABLE"
           ],
-          "description": "Current playful subject classification."
+          "description": "Current subject classification."
         },
         "completedCount": {
           "type": "integer",
@@ -93,9 +93,289 @@
         "updatedAt"
       ]
     },
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Canonical UID-isolated progression state, statistics, and active experiment snapshot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "totalExperiments": {
+          "type": "integer"
+        },
+        "totalDecisions": {
+          "type": "integer"
+        },
+        "currentLevel": {
+          "type": "integer"
+        },
+        "experiencePoints": {
+          "type": "integer"
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "OBSERVER",
+            "ANALYST",
+            "STRATEGIST",
+            "CONTRARIAN",
+            "ETHICIST",
+            "UNKNOWN VARIABLE"
+          ]
+        },
+        "completedExperiments": {
+          "type": "array",
+          "description": "List of completed experiment record IDs (max 500)."
+        },
+        "achievements": {
+          "type": "array",
+          "description": "List of earned achievement IDs (max 24)."
+        },
+        "unlockedSecrets": {
+          "type": "array",
+          "description": "List of unlocked secret IDs (max 10)."
+        },
+        "statistics": {
+          "type": "object",
+          "description": "Aggregated user decision statistics."
+        },
+        "activeExperiment": {
+          "type": "object",
+          "description": "Current in-progress experiment state, or null when idle."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "totalExperiments",
+        "totalDecisions",
+        "currentLevel",
+        "experiencePoints",
+        "classification",
+        "completedExperiments",
+        "achievements",
+        "unlockedSecrets",
+        "statistics",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserExperiment": {
+      "title": "UserExperiment",
+      "description": "Recorded user experiment run, decisions, consequences, analysis, and notes under users/{uid}/experiments.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "experimentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "experimentTitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": ["MORALITY", "SURVIVAL", "TRUST", "POWER", "IDENTITY", "THE UNKNOWN", "SECRET"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["STANDARD", "ELEVATED", "CRITICAL"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed"]
+        },
+        "decisions": {
+          "type": "array",
+          "description": "Ordered decision records (max 10)."
+        },
+        "reasoning": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "confidence": {
+          "type": "integer"
+        },
+        "revised": {
+          "type": "boolean"
+        },
+        "consequences": {
+          "type": "object"
+        },
+        "interrogation": {
+          "type": "array"
+        },
+        "analysis": {
+          "type": "object"
+        },
+        "personalNotes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "expEarned": {
+          "type": "integer"
+        },
+        "conversationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "sessionId",
+        "experimentId",
+        "experimentTitle",
+        "category",
+        "difficulty",
+        "status",
+        "decisions",
+        "reasoning",
+        "confidence",
+        "revised",
+        "consequences",
+        "interrogation",
+        "analysis",
+        "personalNotes",
+        "expEarned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserConversation": {
+      "title": "UserConversation",
+      "description": "E.V.E. cross-examination conversation history owned by a single Firebase UID.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "experimentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "experimentTitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "messages": {
+          "type": "array",
+          "description": "Ordered transcript turns between E.V.E. and Subject (max 60)."
+        },
+        "turnCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "conversationId",
+        "experimentId",
+        "sessionId",
+        "experimentTitle",
+        "messages",
+        "turnCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserAchievement": {
+      "title": "UserAchievement",
+      "description": "Unlocked achievement badge record owned by a single Firebase UID.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "achievementId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "expBonus": {
+          "type": "integer"
+        },
+        "experimentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "unlockedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "achievementId",
+        "title",
+        "expBonus",
+        "experimentId",
+        "unlockedAt"
+      ]
+    },
     "ExperimentTemplate": {
       "title": "ExperimentTemplate",
-      "description": "Generated or archived experiment definition.",
+      "description": "Shared generated or archived experiment definition without user PII.",
       "type": "object",
       "properties": {
         "experimentId": {
@@ -151,7 +431,7 @@
     },
     "ExperimentSession": {
       "title": "ExperimentSession",
-      "description": "Recorded user experiment run with decisions, reasoning, consequences, interrogation, and analysis.",
+      "description": "Legacy top-level session collection strictly scoped by userId.",
       "type": "object",
       "properties": {
         "sessionId": {
@@ -253,15 +533,31 @@
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Subject profile, progression, achievements, and preferences isolated per authenticated user."
+      "description": "Subject profile and preferences isolated per authenticated user."
+    },
+    "/users/{userId}/progress/{progressId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Canonical user progression state, statistics, and active experiment stored at progress/current."
+    },
+    "/users/{userId}/experiments/{experimentId}": {
+      "schema": { "$ref": "#/entities/UserExperiment" },
+      "description": "Private completed and active experiment runs owned by the authenticated user."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/UserConversation" },
+      "description": "Private E.V.E. interrogation conversations owned by the authenticated user."
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/UserAchievement" },
+      "description": "Private unlocked achievement records owned by the authenticated user."
     },
     "/experiments/{experimentId}": {
       "schema": { "$ref": "#/entities/ExperimentTemplate" },
-      "description": "Archived dynamically generated experiment definitions."
+      "description": "Shared public/generated experiment scenario templates separate from private user data."
     },
     "/sessions/{sessionId}": {
       "schema": { "$ref": "#/entities/ExperimentSession" },
-      "description": "Completed and active experiment sessions owned by the subject."
+      "description": "Legacy top-level session records strictly owned by userId."
     }
   }
 }

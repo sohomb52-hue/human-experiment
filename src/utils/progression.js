@@ -284,7 +284,107 @@ function evaluateNewAchievements(existing, session, allSessions, timedMode) {
   }
   return Array.from(earned);
 }
-function createDefaultProfile(ownerId = "local-subject") {
+function deriveLevel(exp) {
+  const safeExp = Math.max(0, Number(exp || 0));
+  let level = 1;
+  for (let i = 0; i < CLASSIFICATION_TIERS.length; i += 1) {
+    if (safeExp >= CLASSIFICATION_TIERS[i].minExp) {
+      level = i + 1;
+    }
+  }
+  return level;
+}
+function computeUserStatistics(sessions) {
+  const list = Array.isArray(sessions) ? sessions : [];
+  if (list.length === 0) {
+    return {
+      avgConfidence: 0,
+      revisionCount: 0,
+      holdCount: 0,
+      distinctDivisions: 0,
+      categoryCounts: {}
+    };
+  }
+  let confSum = 0;
+  let revisionCount = 0;
+  let holdCount = 0;
+  const divisions = /* @__PURE__ */ new Set();
+  const categoryCounts = {};
+  for (const s of list) {
+    confSum += Number(s?.confidence ?? 0);
+    if (s?.revised) {
+      revisionCount += 1;
+    } else {
+      holdCount += 1;
+    }
+    if (s?.category) {
+      divisions.add(s.category);
+      categoryCounts[s.category] = (categoryCounts[s.category] || 0) + 1;
+    }
+  }
+  return {
+    avgConfidence: Math.round(confSum / list.length),
+    revisionCount,
+    holdCount,
+    distinctDivisions: divisions.size,
+    categoryCounts
+  };
+}
+function createZeroProgressState(ownerId = "guest") {
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  return {
+    ownerId,
+    totalExperiments: 0,
+    totalDecisions: 0,
+    currentLevel: 1,
+    experiencePoints: 0,
+    classification: "OBSERVER",
+    completedExperiments: [],
+    achievements: [],
+    unlockedSecrets: [],
+    statistics: {
+      avgConfidence: 0,
+      revisionCount: 0,
+      holdCount: 0,
+      distinctDivisions: 0,
+      categoryCounts: {}
+    },
+    activeExperiment: null,
+    createdAt: now,
+    updatedAt: now
+  };
+}
+function computeProgressSnapshot({ uid, profile, sessions, activeExperiment = null, createdAt }) {
+  const list = Array.isArray(sessions) ? sessions : [];
+  const exp = Math.max(0, Math.round(Number(profile?.exp ?? 0)));
+  const totalExperiments = Math.max(list.length, Math.round(Number(profile?.completedCount ?? list.length)));
+  const totalDecisions = list.reduce(
+    (sum, s) => sum + (Array.isArray(s?.decisions) ? s.decisions.length : 0),
+    0
+  );
+  const completedExperiments = list
+    .map((s) => s?.sessionId)
+    .filter((id) => typeof id === "string" && id.length > 0)
+    .slice(0, 500);
+  return {
+    ownerId: uid,
+    totalExperiments,
+    totalDecisions,
+    currentLevel: deriveLevel(exp),
+    experiencePoints: exp,
+    classification: deriveClassification(exp),
+    completedExperiments,
+    achievements: Array.isArray(profile?.achievements) ? profile.achievements.slice(0, 24) : [],
+    unlockedSecrets: Array.isArray(profile?.unlockedSecrets)
+      ? profile.unlockedSecrets.slice(0, 10)
+      : computeUnlockedSecrets(totalExperiments),
+    statistics: computeUserStatistics(list),
+    activeExperiment: activeExperiment ?? null,
+    createdAt: createdAt || profile?.createdAt || (/* @__PURE__ */ new Date()).toISOString(),
+    updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+function createDefaultProfile(ownerId = "guest") {
   const now = (/* @__PURE__ */ new Date()).toISOString();
   return {
     ownerId,
@@ -310,9 +410,13 @@ export {
   SECRET_EXPERIMENTS,
   STANDARD_CATEGORIES,
   calculateSessionExp,
+  computeProgressSnapshot,
   computeUnlockedSecrets,
+  computeUserStatistics,
   createDefaultProfile,
+  createZeroProgressState,
   deriveClassification,
+  deriveLevel,
   evaluateNewAchievements,
   generateRandomSubjectId,
   getNextClassificationTier,

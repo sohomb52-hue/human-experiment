@@ -21,6 +21,28 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
+    function isParentUserOwner(userId) {
+      return isVerifiedUser()
+        && request.auth.uid == userId
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function isParentUserOwnerOrAtomicCreate(userId) {
+      return isVerifiedUser()
+        && request.auth.uid == userId
+        && (
+          (
+            exists(/databases/$(database)/documents/users/$(userId))
+            && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid
+          )
+          || (
+            existsAfter(/databases/$(database)/documents/users/$(userId))
+            && getAfter(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid
+          )
+        );
+    }
+
     function isValidUserProfile(data) {
       return data.keys().hasAll([
           'ownerId', 'subjectId', 'intensity', 'preferredCategories',
@@ -63,6 +85,150 @@ service cloud.firestore {
         && (data.unlockedSecrets.size() == 0 || (data.unlockedSecrets[0] is string && data.unlockedSecrets[0].size() <= 64))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProgress(data) {
+      return data.keys().hasAll([
+          'ownerId', 'totalExperiments', 'totalDecisions', 'currentLevel',
+          'experiencePoints', 'classification', 'completedExperiments',
+          'achievements', 'unlockedSecrets', 'statistics', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'totalExperiments', 'totalDecisions', 'currentLevel',
+          'experiencePoints', 'classification', 'completedExperiments',
+          'achievements', 'unlockedSecrets', 'statistics', 'activeExperiment',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.totalExperiments is int
+        && data.totalExperiments >= 0
+        && data.totalExperiments <= 10000
+        && data.totalDecisions is int
+        && data.totalDecisions >= 0
+        && data.totalDecisions <= 50000
+        && data.currentLevel is int
+        && data.currentLevel >= 1
+        && data.currentLevel <= 10
+        && data.experiencePoints is int
+        && data.experiencePoints >= 0
+        && data.experiencePoints <= 1000000
+        && data.classification in ['OBSERVER', 'ANALYST', 'STRATEGIST', 'CONTRARIAN', 'ETHICIST', 'UNKNOWN VARIABLE']
+        && data.completedExperiments is list
+        && data.completedExperiments.size() <= 500
+        && (data.completedExperiments.size() == 0 || (data.completedExperiments[0] is string && data.completedExperiments[0].size() <= 128))
+        && data.achievements is list
+        && data.achievements.size() <= 24
+        && (data.achievements.size() == 0 || (data.achievements[0] is string && data.achievements[0].size() <= 64))
+        && data.unlockedSecrets is list
+        && data.unlockedSecrets.size() <= 10
+        && (data.unlockedSecrets.size() == 0 || (data.unlockedSecrets[0] is string && data.unlockedSecrets[0].size() <= 64))
+        && data.statistics is map
+        && data.statistics.keys().size() <= 20
+        && (!('activeExperiment' in data) || data.activeExperiment == null || (data.activeExperiment is map && data.activeExperiment.keys().size() <= 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserExperiment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'sessionId', 'experimentId', 'experimentTitle',
+          'category', 'difficulty', 'status', 'decisions', 'reasoning',
+          'confidence', 'revised', 'consequences', 'interrogation',
+          'analysis', 'personalNotes', 'expEarned', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'sessionId', 'experimentId', 'experimentTitle',
+          'category', 'difficulty', 'status', 'decisions', 'reasoning',
+          'confidence', 'revised', 'consequences', 'interrogation',
+          'analysis', 'personalNotes', 'expEarned', 'conversationId',
+          'createdAt', 'updatedAt', 'completedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.sessionId)
+        && isValidId(data.experimentId)
+        && data.experimentTitle is string
+        && data.experimentTitle.size() >= 1
+        && data.experimentTitle.size() <= 180
+        && data.category in ['MORALITY', 'SURVIVAL', 'TRUST', 'POWER', 'IDENTITY', 'THE UNKNOWN', 'SECRET']
+        && data.difficulty in ['STANDARD', 'ELEVATED', 'CRITICAL']
+        && data.status in ['in_progress', 'completed']
+        && data.decisions is list
+        && data.decisions.size() <= 10
+        && (data.decisions.size() == 0 || data.decisions[0] is map)
+        && data.reasoning is string
+        && data.reasoning.size() <= 4000
+        && data.confidence is int
+        && data.confidence >= 0
+        && data.confidence <= 100
+        && data.revised is bool
+        && data.consequences is map
+        && data.interrogation is list
+        && data.interrogation.size() <= 60
+        && (data.interrogation.size() == 0 || data.interrogation[0] is map)
+        && data.analysis is map
+        && data.personalNotes is string
+        && data.personalNotes.size() <= 4000
+        && data.expEarned is int
+        && data.expEarned >= 0
+        && data.expEarned <= 2000
+        && (!('conversationId' in data) || isValidId(data.conversationId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('completedAt' in data) || data.completedAt is timestamp);
+    }
+
+    function isValidUserConversation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'conversationId', 'experimentId', 'sessionId',
+          'experimentTitle', 'messages', 'turnCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'conversationId', 'experimentId', 'sessionId',
+          'experimentTitle', 'messages', 'turnCount', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.conversationId)
+        && isValidId(data.experimentId)
+        && isValidId(data.sessionId)
+        && data.experimentTitle is string
+        && data.experimentTitle.size() >= 1
+        && data.experimentTitle.size() <= 180
+        && data.messages is list
+        && data.messages.size() <= 60
+        && (data.messages.size() == 0 || data.messages[0] is map)
+        && data.turnCount is int
+        && data.turnCount >= 0
+        && data.turnCount <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserAchievement(data) {
+      return data.keys().hasAll([
+          'ownerId', 'achievementId', 'title', 'expBonus', 'experimentId', 'unlockedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'achievementId', 'title', 'expBonus', 'experimentId', 'unlockedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.achievementId)
+        && data.achievementId.size() <= 64
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.expBonus is int
+        && data.expBonus >= 0
+        && data.expBonus <= 1000
+        && isValidId(data.experimentId)
+        && data.unlockedAt is timestamp;
     }
 
     function isValidExperimentTemplate(data) {
@@ -175,11 +341,109 @@ service cloud.firestore {
           ])
         );
       allow delete: if false;
+
+      match /progress/{progressId} {
+        allow get: if isParentUserOwner(userId) && progressId == 'current';
+        allow list: if false;
+        allow create: if isParentUserOwnerOrAtomicCreate(userId)
+          && progressId == 'current'
+          && isValidUserProgress(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isParentUserOwner(userId)
+          && progressId == 'current'
+          && isValidUserProgress(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalExperiments', 'totalDecisions', 'currentLevel',
+              'experiencePoints', 'classification', 'completedExperiments',
+              'achievements', 'unlockedSecrets', 'statistics',
+              'activeExperiment', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'activeExperiment', 'updatedAt'
+            ])
+          );
+        allow delete: if false;
+      }
+
+      match /experiments/{experimentId} {
+        allow get: if isParentUserOwner(userId) && isValidId(experimentId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow create: if isParentUserOwner(userId)
+          && isValidId(experimentId)
+          && isValidUserExperiment(incoming())
+          && incoming().sessionId == experimentId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isParentUserOwner(userId)
+          && isValidId(experimentId)
+          && isValidUserExperiment(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().sessionId == existing().sessionId
+          && incoming().experimentId == existing().experimentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (
+              existing().status == 'completed'
+              && incoming().status == 'completed'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['personalNotes', 'updatedAt'])
+            )
+            || (
+              existing().status == 'in_progress'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'decisions', 'reasoning', 'confidence', 'revised',
+                'consequences', 'interrogation', 'analysis', 'personalNotes',
+                'expEarned', 'conversationId', 'updatedAt', 'completedAt'
+              ])
+            )
+          );
+        allow delete: if isParentUserOwner(userId) && isValidId(experimentId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /conversations/{conversationId} {
+        allow get: if isParentUserOwner(userId) && isValidId(conversationId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow create: if isParentUserOwner(userId)
+          && isValidId(conversationId)
+          && isValidUserConversation(incoming())
+          && incoming().conversationId == conversationId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isParentUserOwner(userId)
+          && isValidId(conversationId)
+          && isValidUserConversation(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().conversationId == existing().conversationId
+          && incoming().experimentId == existing().experimentId
+          && incoming().sessionId == existing().sessionId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['messages', 'turnCount', 'updatedAt']);
+        allow delete: if isParentUserOwner(userId) && isValidId(conversationId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /achievements/{achievementId} {
+        allow get: if isParentUserOwner(userId) && isValidId(achievementId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+        allow create: if isParentUserOwner(userId)
+          && isValidId(achievementId)
+          && isValidUserAchievement(incoming())
+          && incoming().achievementId == achievementId
+          && incoming().unlockedAt == request.time;
+        allow update, delete: if false;
+      }
     }
 
     match /experiments/{experimentId} {
-      allow get: if isVerifiedUser() && isValidId(experimentId) && existing().createdBy == request.auth.uid;
-      allow list: if isVerifiedUser() && existing().createdBy == request.auth.uid;
+      allow get: if isValidId(experimentId);
+      allow list: if true;
       allow create: if isVerifiedUser()
         && isValidId(experimentId)
         && isValidExperimentTemplate(incoming())

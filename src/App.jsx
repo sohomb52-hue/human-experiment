@@ -1,26 +1,35 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { motion } from "motion/react";
 import { auth, signInWithGoogle, signOutUser } from "./firebase.js";
 import {
+  clearLegacySharedStorage,
   clearLocalData,
   createOrUpdateCloudProfile,
   deleteSessionFromCloud,
-  fetchUserProfileFromCloud,
-  fetchUserSessionsFromCloud,
-  loadLocalProfile,
-  loadLocalSessions,
+  hydrateCloudWorkspaceForUid,
+  saveActiveExperimentToCloud,
   saveCompletedSessionToCloud,
   saveExperimentTemplateToCloud,
-  saveLocalProfile,
-  saveLocalSessions,
+  saveScopedWorkspaceCache,
+  subscribeToUserWorkspace,
   updateSessionNotesInCloud
 } from "./services/persistence.js";
-import { checkApiHealth, generateExperimentScenario } from "./services/apiClient.js";
+import {
+  loadScopedWorkspaceCache,
+  mergeUserSessionsDeduplicated
+} from "./services/userIsolation.js";
+import {
+  checkApiHealth,
+  generateExperimentScenario,
+  scenarioRetryQueue
+} from "./services/apiClient.js";
 import { CALIBRATION_SCENARIOS, SECRET_BLUEPRINTS } from "./data/experimentsSeed.js";
 import {
+  computeProgressSnapshot,
   computeUnlockedSecrets,
   createDefaultProfile,
+  createZeroProgressState,
   deriveClassification,
   evaluateNewAchievements
 } from "./utils/progression.js";
@@ -41,19 +50,48 @@ import { ExperimentWorkspace } from "./components/ExperimentWorkspace.jsx";
 import { ArchiveScreen } from "./components/ArchiveScreen.jsx";
 import { ClassificationsScreen } from "./components/ClassificationsScreen.jsx";
 import { SettingsScreen } from "./components/SettingsScreen.jsx";
+
 const FacilityCanvas = lazy(() => import("./scenes/FacilityCanvas.jsx"));
+
+const INITIAL_TELEMETRY = {
+  busy: false,
+  hasError: false,
+  secondsRemaining: 60,
+  isTyping: false
+};
+
+function getInitialGuestState(isAutostart) {
+  clearLegacySharedStorage();
+  const cached = loadScopedWorkspaceCache("guest");
+  const guestProfile = isAutostart && !cached.profile.onboarded
+    ? { ...cached.profile, onboarded: true }
+    : cached.profile;
+  return {
+    ...cached,
+    profile: guestProfile
+  };
+}
+
 function App() {
-  const isAutostart = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("autostart") === "1";
-  const [profile, setProfile] = useState(() => {
-    const local = loadLocalProfile();
-    if (isAutostart && !local.onboarded) {
-      return { ...local, onboarded: true };
-    }
-    return local;
-  });
-  const [sessions, setSessions] = useState(() => loadLocalSessions());
+  const isAutostart =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("autostart") === "1";
+
+  const initialGuest = useMemo(() => getInitialGuestState(isAutostart), [isAutostart]);
+
+  const [profile, setProfile] = useState(initialGuest.profile);
+  const [_progress, setProgress] = useState(initialGuest.progress);
+  const [sessions, setSessions] = useState(initialGuest.sessions);
+  const [conversations, setConversations] = useState(initialGuest.conversations);
+  const [achievementRecords, setAchievementRecords] = useState(initialGuest.achievementRecords);
+  const [resumedExperiment, setResumedExperiment] = useState(initialGuest.activeExperiment);
+
   const [screen, setScreen] = useState(isAutostart ? "control-room" : "landing");
   const [authUser, setAuthUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [hydratingAccount, setHydratingAccount] = useState(false);
+  const [syncNotice, setSyncNotice] = useState(null);
+
   const [aiConfigured, setAiConfigured] = useState(null);
   const [activeScenario, setActiveScenario] = useState(null);
   const [loadingScenario, setLoadingScenario] = useState(false);
@@ -61,16 +99,39 @@ function App() {
   const [pendingLaunch, setPendingLaunch] = useState(null);
   const [activeStage, setActiveStage] = useState(1);
   const [requestedStage, setRequestedStage] = useState(null);
-  const [workspaceTelemetry, setWorkspaceTelemetry] = useState({
-    busy: false,
-    hasError: false,
-    secondsRemaining: 60,
-    isTyping: false
-  });
+  const [workspaceTelemetry, setWorkspaceTelemetry] = useState(INITIAL_TELEMETRY);
   const [completionBanner, setCompletionBanner] = useState(null);
+
+  const authEpochRef = useRef(0);
+  const activeUidRef = useRef(null);
+  const unsubscribeCloudRef = useRef(null);
+  const initialAuthSettledRef = useRef(false);
+  const screenRef = useRef(screen);
+  const profileRef = useRef(profile);
+  const sessionsRef = useRef(sessions);
+  const conversationsRef = useRef(conversations);
+  const achievementRecordsRef = useRef(achievementRecords);
+
+  useEffect(() => {
+    screenRef.current = screen;
+  }, [screen]);
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+  useEffect(() => {
+    sessionsRef.current = sessions;
+  }, [sessions]);
+  useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
+  useEffect(() => {
+    achievementRecordsRef.current = achievementRecords;
+  }, [achievementRecords]);
+
   const reducedMotion = useReducedMotion();
   const tabHidden = useTabVisibility();
   useLenisScroll(!reducedMotion, screen);
+
   const { state: eveState, profile: eveProfile } = useEveVisualState({
     screen,
     stage: activeStage,
@@ -82,12 +143,59 @@ function App() {
     isTyping: workspaceTelemetry.isTyping,
     soundEnabled: profile.soundEnabled
   });
+
   const handleWorkspaceTelemetry = useCallback((next) => {
     setWorkspaceTelemetry(next);
   }, []);
+
+  const cleanupCloudSubscription = useCallback(() => {
+    if (unsubscribeCloudRef.current) {
+      try {
+        unsubscribeCloudRef.current();
+      } catch {
+      }
+      unsubscribeCloudRef.current = null;
+    }
+  }, []);
+
+  const resetTransientExperimentState = useCallback(() => {
+    scenarioRetryQueue.clearPending();
+    setActiveScenario(null);
+    setPendingLaunch(null);
+    setLoadingScenario(false);
+    setScenarioError(null);
+    setActiveStage(1);
+    setRequestedStage(null);
+    setCompletionBanner(null);
+    setWorkspaceTelemetry(INITIAL_TELEMETRY);
+  }, []);
+
+  const resetToGuestWorkspace = useCallback(
+    ({ navigateToLanding = false } = {}) => {
+      labAudio.setUserScope(null);
+      const guest = getInitialGuestState(isAutostart);
+      setProfile(guest.profile);
+      setProgress(guest.progress);
+      setSessions(guest.sessions);
+      setConversations(guest.conversations);
+      setAchievementRecords(guest.achievementRecords);
+      setResumedExperiment(guest.activeExperiment);
+      resetTransientExperimentState();
+      if (navigateToLanding && !isAutostart) {
+        setScreen("landing");
+      }
+    },
+    [isAutostart, resetTransientExperimentState]
+  );
+
+  const isScopeCurrent = useCallback((opEpoch, opUid) => {
+    return authEpochRef.current === opEpoch && activeUidRef.current === opUid;
+  }, []);
+
   useEffect(() => {
     labAudio.setEnabled(profile.soundEnabled);
   }, [profile.soundEnabled]);
+
   useEffect(() => {
     labAudio.armAutoplayUnlock();
     const handleUnload = () => labAudio.dispose();
@@ -97,102 +205,220 @@ function App() {
       labAudio.dispose();
     };
   }, []);
+
   const musicalStage = useMemo(
-    () => deriveMusicalStage({
-      screen,
-      stage: activeStage,
-      isSecret: activeScenario?.isSecret,
-      loadingScenario
-    }),
+    () =>
+      deriveMusicalStage({
+        screen,
+        stage: activeStage,
+        isSecret: activeScenario?.isSecret,
+        loadingScenario
+      }),
     [screen, activeStage, activeScenario?.isSecret, loadingScenario]
   );
+
   useEffect(() => {
     labAudio.setMusicalStage(musicalStage);
   }, [musicalStage]);
+
   useEffect(() => {
     labAudio.setDialogueDucked(eveState === "SPEAKING" || workspaceTelemetry.isTyping);
   }, [eveState, workspaceTelemetry.isTyping]);
+
   useEffect(() => {
-    checkApiHealth().then((res) => setAiConfigured(res.aiConfigured)).catch(() => setAiConfigured(false));
+    checkApiHealth()
+      .then((res) => setAiConfigured(res.aiConfigured))
+      .catch(() => setAiConfigured(false));
   }, []);
+
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
+    const unsubAuth = onAuthStateChanged(auth, async (user) => {
+      authEpochRef.current += 1;
+      const opEpoch = authEpochRef.current;
+
+      cleanupCloudSubscription();
+      resetTransientExperimentState();
+      setSyncNotice(null);
       setAuthUser(user);
-      if (user && user.emailVerified) {
-        try {
-          const localProfile = loadLocalProfile();
-          const localSessions = loadLocalSessions();
-          let activeProfile = await fetchUserProfileFromCloud(user.uid);
-          if (!activeProfile) {
-            activeProfile = {
-              ...localProfile,
-              ownerId: user.uid,
-              onboarded: true,
-              updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-            };
-            await createOrUpdateCloudProfile(user.uid, activeProfile, "create");
+
+      // Signed out -> clear cloud listeners and isolate strictly to local guest scope.
+      if (!user) {
+        const hadSettledBefore = initialAuthSettledRef.current;
+        activeUidRef.current = null;
+        setHydratingAccount(false);
+        resetToGuestWorkspace({ navigateToLanding: hadSettledBefore });
+        initialAuthSettledRef.current = true;
+        setAuthReady(true);
+        return;
+      }
+
+      // Signed in but unverified email -> refuse to cross-pollinate guest cache or write Firestore.
+      if (!user.emailVerified) {
+        activeUidRef.current = null;
+        labAudio.setUserScope(user.uid);
+        const isolatedProfile = createDefaultProfile(user.uid);
+        setProfile(isolatedProfile);
+        setProgress(createZeroProgressState(user.uid));
+        setSessions([]);
+        setConversations([]);
+        setAchievementRecords([]);
+        setResumedExperiment(null);
+        setHydratingAccount(false);
+        setSyncNotice(
+          "Email verification is required for cloud sync. Your workspace is isolated locally until verified."
+        );
+        initialAuthSettledRef.current = true;
+        setAuthReady(true);
+        return;
+      }
+
+      const uid = user.uid;
+      activeUidRef.current = uid;
+      labAudio.setUserScope(uid);
+      clearLegacySharedStorage();
+
+      // Immediately clear previous user's React state before hydrating from Firestore.
+      setProfile(createDefaultProfile(uid));
+      setProgress(createZeroProgressState(uid));
+      setSessions([]);
+      setConversations([]);
+      setAchievementRecords([]);
+      setResumedExperiment(null);
+      setHydratingAccount(true);
+
+      const isCurrent = () => authEpochRef.current === opEpoch && activeUidRef.current === uid;
+
+      try {
+        const hydrated = await hydrateCloudWorkspaceForUid(uid, isCurrent);
+        if (!hydrated || !isCurrent()) return;
+
+        setProfile(hydrated.profile);
+        setProgress(hydrated.progress);
+        setSessions(hydrated.sessions);
+        setConversations(hydrated.conversations);
+        setAchievementRecords(hydrated.achievementRecords);
+        setResumedExperiment(hydrated.activeExperiment || null);
+
+        if (screenRef.current === "onboarding" && !hydrated.isNewUser) {
+          setScreen("control-room");
+        }
+
+        unsubscribeCloudRef.current = subscribeToUserWorkspace(uid, {
+          isCurrent,
+          onProfile: (cloudProfile) => {
+            if (!isCurrent()) return;
+            const mergedProfile = { ...cloudProfile, ownerId: uid, onboarded: true };
+            setProfile(mergedProfile);
+            saveScopedWorkspaceCache(uid, { profile: mergedProfile });
+          },
+          onProgress: (cloudProgress) => {
+            if (!isCurrent()) return;
+            setProgress(cloudProgress);
+            setResumedExperiment((prev) => cloudProgress.activeExperiment || prev || null);
+            saveScopedWorkspaceCache(uid, {
+              progress: cloudProgress,
+              activeExperiment: cloudProgress.activeExperiment || null
+            });
+          },
+          onExperiments: (cloudExperiments) => {
+            if (!isCurrent()) return;
+            const merged = mergeUserSessionsDeduplicated(uid, cloudExperiments, []);
+            setSessions(merged);
+            saveScopedWorkspaceCache(uid, { sessions: merged });
+          },
+          onConversations: (cloudConversations) => {
+            if (!isCurrent()) return;
+            setConversations(cloudConversations);
+            saveScopedWorkspaceCache(uid, { conversations: cloudConversations });
+          },
+          onAchievements: (cloudAchievements) => {
+            if (!isCurrent()) return;
+            setAchievementRecords(cloudAchievements);
+            saveScopedWorkspaceCache(uid, { achievementRecords: cloudAchievements });
+          },
+          onError: (err) => {
+            if (!isCurrent()) return;
+            console.error("Realtime workspace listener error:", err);
+            setSyncNotice("Cloud listener paused due to network or permissions. Changes remain safe locally.");
           }
-          const cloudSessions = await fetchUserSessionsFromCloud(user.uid);
-          const cloudIds = new Set(cloudSessions.map((s) => s.sessionId));
-          const unsyncedLocal = localSessions.filter((s) => !cloudIds.has(s.sessionId));
-          if (unsyncedLocal.length > 0) {
-            for (const localSess of unsyncedLocal) {
-              try {
-                await saveCompletedSessionToCloud(user.uid, localSess);
-              } catch (syncErr) {
-                console.error("Failed to sync local session:", syncErr);
-              }
-            }
-          }
-          const mergedSessions = [...unsyncedLocal, ...cloudSessions].sort(
-            (a, b) => b.createdAt.localeCompare(a.createdAt)
-          );
-          if (mergedSessions.length > activeProfile.completedCount) {
-            const addedExp = unsyncedLocal.reduce((acc, s) => acc + (s.expEarned || 0), 0);
-            const nextExp = activeProfile.exp + addedExp;
-            const nextCompleted = mergedSessions.length;
-            activeProfile = {
-              ...activeProfile,
-              exp: nextExp,
-              classification: deriveClassification(nextExp),
-              completedCount: nextCompleted,
-              unlockedSecrets: computeUnlockedSecrets(nextCompleted),
-              updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-            };
-            await createOrUpdateCloudProfile(user.uid, activeProfile, "progression");
-          }
-          setProfile(activeProfile);
-          saveLocalProfile(activeProfile);
-          setSessions(mergedSessions);
-          saveLocalSessions(mergedSessions);
-        } catch (err) {
-          console.error("Cloud sync error:", err);
+        });
+      } catch (err) {
+        if (!isCurrent()) return;
+        console.error("Cloud account hydration error:", err);
+        const scopedFallback = loadScopedWorkspaceCache(uid);
+        setProfile(scopedFallback.profile);
+        setProgress(scopedFallback.progress);
+        setSessions(scopedFallback.sessions);
+        setConversations(scopedFallback.conversations);
+        setAchievementRecords(scopedFallback.achievementRecords);
+        setResumedExperiment(scopedFallback.activeExperiment);
+        setSyncNotice(
+          "Unable to reach cloud archive right now. Operating inside this account's isolated local cache."
+        );
+      } finally {
+        if (authEpochRef.current === opEpoch) {
+          setHydratingAccount(false);
+          initialAuthSettledRef.current = true;
+          setAuthReady(true);
         }
       }
     });
-    return () => unsub();
-  }, []);
+
+    return () => {
+      authEpochRef.current += 1;
+      cleanupCloudSubscription();
+      unsubAuth();
+    };
+  }, [cleanupCloudSubscription, resetToGuestWorkspace, resetTransientExperimentState]);
+
   const existingCategoriesSet = useMemo(
     () => new Set(sessions.map((s) => s.category)),
     [sessions]
   );
+
   const historySummary = useMemo(
-    () => sessions.slice(0, 6).map(
-      (s) => `${s.category} (${s.experimentTitle}): chose "${s.decisions[s.decisions.length - 1]?.choiceLabel || "N/A"}"${s.revised ? " after revising" : ""}; reasoning: "${s.reasoning.slice(0, 120)}"`
-    ),
+    () =>
+      sessions.slice(0, 6).map(
+        (s) =>
+          `${s.category} (${s.experimentTitle}): chose "${
+            s.decisions[s.decisions.length - 1]?.choiceLabel || "N/A"
+          }"${s.revised ? " after revising" : ""}; reasoning: "${s.reasoning.slice(0, 120)}"`
+      ),
     [sessions]
   );
+
   const updateProfileState = async (next, cloudMode = "preferences") => {
-    setProfile(next);
-    saveLocalProfile(next);
-    if (authUser && authUser.emailVerified) {
+    const opEpoch = authEpochRef.current;
+    const opUid = activeUidRef.current;
+    const scope = opUid || "guest";
+    const scopedProfile = { ...next, ownerId: opUid || next.ownerId || "guest" };
+
+    setProfile(scopedProfile);
+    const nextProgress = computeProgressSnapshot({
+      uid: scope,
+      profile: scopedProfile,
+      sessions: sessionsRef.current,
+      activeExperiment: resumedExperiment,
+      createdAt: scopedProfile.createdAt
+    });
+    setProgress(nextProgress);
+    saveScopedWorkspaceCache(scope, {
+      profile: scopedProfile,
+      progress: nextProgress
+    });
+
+    if (opUid && authUser?.emailVerified) {
       try {
-        await createOrUpdateCloudProfile(authUser.uid, next, cloudMode);
+        await createOrUpdateCloudProfile(opUid, scopedProfile, cloudMode, nextProgress);
       } catch (err) {
-        console.error("Cloud profile sync error:", err);
+        if (isScopeCurrent(opEpoch, opUid)) {
+          console.error("Cloud profile sync error:", err);
+          setSyncNotice("Preferences updated locally; cloud sync will retry on next write.");
+        }
       }
     }
   };
+
   const handleToggleSound = () => {
     const nextEnabled = !profile.soundEnabled;
     labAudio.setEnabled(nextEnabled);
@@ -200,10 +426,15 @@ function App() {
       labAudio.playBootActivation();
     }
     void updateProfileState(
-      { ...profile, soundEnabled: nextEnabled, updatedAt: (/* @__PURE__ */ new Date()).toISOString() },
+      {
+        ...profile,
+        soundEnabled: nextEnabled,
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      },
       "preferences"
     );
   };
+
   const handleBeginFromLanding = () => {
     labAudio.playClick();
     if (profile.onboarded) {
@@ -212,7 +443,12 @@ function App() {
       setScreen("onboarding");
     }
   };
+
   const launchCategory = async (category) => {
+    const opEpoch = authEpochRef.current;
+    const opUid = activeUidRef.current;
+    const scope = opUid || "guest";
+
     labAudio.playClick();
     setPendingLaunch({ type: "category", category });
     setScreen("experiment");
@@ -220,60 +456,86 @@ function App() {
     setLoadingScenario(true);
     setScenarioError(null);
     setActiveScenario(null);
+    setResumedExperiment(null);
+    saveScopedWorkspaceCache(scope, { activeExperiment: null });
+    if (opUid && authUser?.emailVerified) {
+      void saveActiveExperimentToCloud(opUid, null).catch(() => {});
+    }
+
     try {
       const generated = await generateExperimentScenario({
         category,
-        intensity: profile.intensity,
-        subjectId: profile.subjectId,
+        intensity: profileRef.current.intensity,
+        subjectId: profileRef.current.subjectId,
         historySummary
       });
+      if (!isScopeCurrent(opEpoch, opUid)) return;
       setActiveScenario(generated);
-      if (authUser && authUser.emailVerified) {
-        void saveExperimentTemplateToCloud(authUser.uid, generated);
+      if (opUid && authUser?.emailVerified) {
+        void saveExperimentTemplateToCloud(opUid, generated).catch(() => {});
       }
     } catch (err) {
+      if (!isScopeCurrent(opEpoch, opUid)) return;
       setScenarioError(
         err instanceof Error ? err.message : "Unable to generate scenario from E.V.E."
       );
     } finally {
-      setLoadingScenario(false);
+      if (isScopeCurrent(opEpoch, opUid)) {
+        setLoadingScenario(false);
+      }
     }
   };
+
   const launchSecret = async (secret) => {
-    labAudio.playClick();
+    const opEpoch = authEpochRef.current;
+    const opUid = activeUidRef.current;
+    const scope = opUid || "guest";
     const bp = SECRET_BLUEPRINTS[secret.secretId];
+
+    labAudio.playClick();
     setPendingLaunch({ type: "secret", secret });
     setScreen("experiment");
     setActiveStage(1);
     setLoadingScenario(true);
     setScenarioError(null);
     setActiveScenario(null);
+    setResumedExperiment(null);
+    saveScopedWorkspaceCache(scope, { activeExperiment: null });
+    if (opUid && authUser?.emailVerified) {
+      void saveActiveExperimentToCloud(opUid, null).catch(() => {});
+    }
+
     try {
       const generated = await generateExperimentScenario({
         category: "SECRET",
         intensity: "extreme",
-        subjectId: profile.subjectId,
+        subjectId: profileRef.current.subjectId,
         historySummary,
         secretId: secret.secretId,
         secretTitle: bp?.title || secret.title,
         secretPremise: bp?.premise || secret.description
       });
+      if (!isScopeCurrent(opEpoch, opUid)) return;
       setActiveScenario({
         ...generated,
         isSecret: true,
         secretNumber: secret.secretNumber
       });
-      if (authUser && authUser.emailVerified) {
-        void saveExperimentTemplateToCloud(authUser.uid, generated);
+      if (opUid && authUser?.emailVerified) {
+        void saveExperimentTemplateToCloud(opUid, generated).catch(() => {});
       }
     } catch (err) {
+      if (!isScopeCurrent(opEpoch, opUid)) return;
       setScenarioError(
         err instanceof Error ? err.message : "Unable to initialize secret protocol."
       );
     } finally {
-      setLoadingScenario(false);
+      if (isScopeCurrent(opEpoch, opUid)) {
+        setLoadingScenario(false);
+      }
     }
   };
+
   const handleUseCalibrationScenario = () => {
     setScenarioError(null);
     if (pendingLaunch?.type === "secret") {
@@ -293,30 +555,87 @@ function App() {
       });
       return;
     }
-    const cat = pendingLaunch?.type === "category" ? pendingLaunch.category : profile.preferredCategories[0] || "MORALITY";
+    const cat =
+      pendingLaunch?.type === "category"
+        ? pendingLaunch.category
+        : profile.preferredCategories[0] || "MORALITY";
     setActiveScenario({
       ...CALIBRATION_SCENARIOS[cat],
       experimentId: `cal-${cat.toLowerCase().replace(/\s+/g, "-")}-${Date.now()}`,
       sourceMode: "calibration"
     });
   };
+
+  const handleDraftChange = useCallback(
+    (draft) => {
+      const opEpoch = authEpochRef.current;
+      const opUid = activeUidRef.current;
+      const scope = opUid || "guest";
+      if (!isScopeCurrent(opEpoch, opUid)) return;
+
+      const scopedDraft = draft ? { ...draft, ownerId: scope } : null;
+      setResumedExperiment(scopedDraft);
+      saveScopedWorkspaceCache(scope, { activeExperiment: scopedDraft });
+
+      if (opUid && authUser?.emailVerified) {
+        void saveActiveExperimentToCloud(opUid, scopedDraft).catch(() => {});
+      }
+    },
+    [authUser?.emailVerified, isScopeCurrent]
+  );
+
+  const handleResumeSavedExperiment = () => {
+    if (!resumedExperiment?.scenario) return;
+    labAudio.playClick();
+    setPendingLaunch(null);
+    setScenarioError(null);
+    setLoadingScenario(false);
+    setActiveScenario(resumedExperiment.scenario);
+    setActiveStage(resumedExperiment.stage || 1);
+    setScreen("experiment");
+  };
+
+  const handleDiscardSavedExperiment = () => {
+    const scope = activeUidRef.current || "guest";
+    setResumedExperiment(null);
+    saveScopedWorkspaceCache(scope, { activeExperiment: null });
+    if (activeUidRef.current && authUser?.emailVerified) {
+      void saveActiveExperimentToCloud(activeUidRef.current, null).catch(() => {});
+    }
+  };
+
   const handleFinishSession = async (session) => {
-    const nextSessions = [session, ...sessions];
-    setSessions(nextSessions);
-    saveLocalSessions(nextSessions);
-    const nextCompletedCount = profile.completedCount + 1;
+    const opEpoch = authEpochRef.current;
+    const opUid = activeUidRef.current;
+    const scope = opUid || "guest";
+    if (!isScopeCurrent(opEpoch, opUid)) return;
+
+    const currentProfile = profileRef.current;
+    const currentSessions = sessionsRef.current;
+    const ownedSession = {
+      ...session,
+      ownerId: scope,
+      userId: scope
+    };
+
+    const nextSessions = [ownedSession, ...currentSessions];
+    const nextCompletedCount = currentProfile.completedCount + 1;
     const nextAchievements = evaluateNewAchievements(
-      profile.achievements,
-      session,
-      sessions,
-      profile.timedDecisions
+      currentProfile.achievements,
+      ownedSession,
+      currentSessions,
+      currentProfile.timedDecisions
     );
-    const newlyEarnedCount = nextAchievements.length - profile.achievements.length;
-    const nextExp = profile.exp + session.expEarned;
+    const newlyEarnedIds = nextAchievements.filter(
+      (id) => !currentProfile.achievements.includes(id)
+    );
+    const nextExp = currentProfile.exp + ownedSession.expEarned;
     const nextClass = deriveClassification(nextExp);
     const nextSecrets = computeUnlockedSecrets(nextCompletedCount);
+
     const updatedProfile = {
-      ...profile,
+      ...currentProfile,
+      ownerId: scope,
       exp: nextExp,
       classification: nextClass,
       completedCount: nextCompletedCount,
@@ -324,257 +643,487 @@ function App() {
       unlockedSecrets: nextSecrets,
       updatedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
+
+    const nextProgress = computeProgressSnapshot({
+      uid: scope,
+      profile: updatedProfile,
+      sessions: nextSessions,
+      activeExperiment: null,
+      createdAt: updatedProfile.createdAt
+    });
+
+    const newConversation =
+      Array.isArray(ownedSession.interrogation) && ownedSession.interrogation.length > 0
+        ? {
+            ownerId: scope,
+            conversationId: `conv_${ownedSession.sessionId}`,
+            experimentId: ownedSession.experimentId,
+            sessionId: ownedSession.sessionId,
+            experimentTitle: ownedSession.experimentTitle,
+            messages: ownedSession.interrogation,
+            turnCount: ownedSession.interrogation.length,
+            createdAt: ownedSession.createdAt,
+            updatedAt: ownedSession.updatedAt
+          }
+        : null;
+
+    const nextConversations = newConversation
+      ? [newConversation, ...conversationsRef.current]
+      : conversationsRef.current;
+
+    const newAchEntries = newlyEarnedIds.map((id) => ({
+      ownerId: scope,
+      achievementId: id,
+      title: id,
+      expBonus: 0,
+      experimentId: ownedSession.experimentId,
+      unlockedAt: ownedSession.updatedAt
+    }));
+    const nextAchRecords =
+      newAchEntries.length > 0
+        ? [...achievementRecordsRef.current, ...newAchEntries]
+        : achievementRecordsRef.current;
+
+    setSessions(nextSessions);
+    setProfile(updatedProfile);
+    setProgress(nextProgress);
+    setConversations(nextConversations);
+    setAchievementRecords(nextAchRecords);
+    setResumedExperiment(null);
+
+    saveScopedWorkspaceCache(scope, {
+      profile: updatedProfile,
+      progress: nextProgress,
+      sessions: nextSessions,
+      conversations: nextConversations,
+      achievementRecords: nextAchRecords,
+      activeExperiment: null
+    });
+
     let cloudSyncFailed = false;
-    if (authUser && authUser.emailVerified) {
+    if (opUid && authUser?.emailVerified) {
       try {
-        await saveCompletedSessionToCloud(authUser.uid, session);
+        await saveCompletedSessionToCloud(
+          opUid,
+          ownedSession,
+          updatedProfile,
+          nextSessions,
+          newlyEarnedIds
+        );
       } catch (err) {
         console.error("Failed to archive session in Firestore:", err);
         cloudSyncFailed = true;
       }
     }
-    await updateProfileState(updatedProfile, "progression");
+
+    if (!isScopeCurrent(opEpoch, opUid)) return;
+
     setActiveScenario(null);
     setPendingLaunch(null);
     setActiveStage(1);
-    setWorkspaceTelemetry({ busy: false, hasError: false, secondsRemaining: 60, isTyping: false });
+    setWorkspaceTelemetry(INITIAL_TELEMETRY);
     setCompletionBanner(
-      `Trial archived (+${session.expEarned} EXP${newlyEarnedCount > 0 ? ` \xB7 ${newlyEarnedCount} achievement unlocked` : ""})${cloudSyncFailed ? " \xB7 Saved locally (cloud sync pending)" : "."}`
+      `Trial archived (+${ownedSession.expEarned} EXP${
+        newlyEarnedIds.length > 0 ? ` \xB7 ${newlyEarnedIds.length} achievement unlocked` : ""
+      })${cloudSyncFailed ? " \xB7 Saved locally (cloud sync pending)" : "."}`
     );
     setScreen("control-room");
   };
+
   const handleUpdateNotes = async (sessionId, notes) => {
-    const updated = sessions.map(
-      (s) => s.sessionId === sessionId ? { ...s, personalNotes: notes, updatedAt: (/* @__PURE__ */ new Date()).toISOString() } : s
+    const opEpoch = authEpochRef.current;
+    const opUid = activeUidRef.current;
+    const scope = opUid || "guest";
+    if (!isScopeCurrent(opEpoch, opUid)) return;
+
+    const updatedSessions = sessionsRef.current.map((s) =>
+      s.sessionId === sessionId
+        ? { ...s, personalNotes: notes, updatedAt: (/* @__PURE__ */ new Date()).toISOString() }
+        : s
     );
-    setSessions(updated);
-    saveLocalSessions(updated);
-    if (!profile.achievements.includes("archivist") && notes.trim().length > 0) {
-      await updateProfileState(
-        {
-          ...profile,
-          achievements: [...profile.achievements, "archivist"],
-          exp: profile.exp + 15,
-          classification: deriveClassification(profile.exp + 15),
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        },
-        "progression"
-      );
+    setSessions(updatedSessions);
+
+    const currentProfile = profileRef.current;
+    let archivistProfile = null;
+    if (!currentProfile.achievements.includes("archivist") && notes.trim().length > 0) {
+      archivistProfile = {
+        ...currentProfile,
+        ownerId: scope,
+        achievements: [...currentProfile.achievements, "archivist"],
+        exp: currentProfile.exp + 15,
+        classification: deriveClassification(currentProfile.exp + 15),
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      setProfile(archivistProfile);
     }
-    if (authUser && authUser.emailVerified) {
+
+    const nextProgress = computeProgressSnapshot({
+      uid: scope,
+      profile: archivistProfile || currentProfile,
+      sessions: updatedSessions,
+      activeExperiment: resumedExperiment
+    });
+    setProgress(nextProgress);
+
+    saveScopedWorkspaceCache(scope, {
+      profile: archivistProfile || currentProfile,
+      progress: nextProgress,
+      sessions: updatedSessions
+    });
+
+    if (opUid && authUser?.emailVerified) {
       try {
-        await updateSessionNotesInCloud(sessionId, notes);
+        await updateSessionNotesInCloud(
+          opUid,
+          sessionId,
+          notes,
+          archivistProfile,
+          updatedSessions
+        );
       } catch (err) {
-        console.error("Failed to update notes in Firestore:", err);
+        if (isScopeCurrent(opEpoch, opUid)) {
+          console.error("Failed to update notes in Firestore:", err);
+        }
       }
     }
   };
+
   const handleDeleteSession = async (sessionId) => {
-    const updated = sessions.filter((s) => s.sessionId !== sessionId);
-    setSessions(updated);
-    saveLocalSessions(updated);
-    if (authUser && authUser.emailVerified) {
+    const opEpoch = authEpochRef.current;
+    const opUid = activeUidRef.current;
+    const scope = opUid || "guest";
+    if (!isScopeCurrent(opEpoch, opUid)) return;
+
+    const updatedSessions = sessionsRef.current.filter((s) => s.sessionId !== sessionId);
+    const updatedConversations = conversationsRef.current.filter((c) => c.sessionId !== sessionId);
+    const nextProgress = computeProgressSnapshot({
+      uid: scope,
+      profile: profileRef.current,
+      sessions: updatedSessions,
+      activeExperiment: resumedExperiment
+    });
+
+    setSessions(updatedSessions);
+    setConversations(updatedConversations);
+    setProgress(nextProgress);
+    saveScopedWorkspaceCache(scope, {
+      sessions: updatedSessions,
+      conversations: updatedConversations,
+      progress: nextProgress
+    });
+
+    if (opUid && authUser?.emailVerified) {
       try {
-        await deleteSessionFromCloud(sessionId);
+        await deleteSessionFromCloud(opUid, sessionId, profileRef.current, updatedSessions);
       } catch (err) {
-        console.error("Failed to delete session in Firestore:", err);
+        if (isScopeCurrent(opEpoch, opUid)) {
+          console.error("Failed to delete session in Firestore:", err);
+        }
       }
     }
   };
+
   const handleQuickStart = () => {
-    const cat = profile.preferredCategories[sessions.length % Math.max(1, profile.preferredCategories.length)] || "MORALITY";
+    const cat =
+      profile.preferredCategories[
+        sessions.length % Math.max(1, profile.preferredCategories.length)
+      ] || "MORALITY";
     void launchCategory(cat);
   };
+
   const showShell = screen !== "landing" && screen !== "onboarding";
-  const screenContent = <>
-      {completionBanner && showShell && <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
-          <div className="glass-panel border border-[#B5FF55]/50 rounded-lg px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono text-[#B5FF55]">
-            <span>{completionBanner}</span>
+  const authGateActive = !authReady || hydratingAccount;
+
+  const screenContent = authGateActive ? (
+    <div className="min-h-[70vh] flex items-center justify-center px-6">
+      <div className="glass-panel border border-[#54C8FF]/40 rounded-lg px-8 py-6 max-w-md w-full text-center space-y-3">
+        <div className="font-mono text-xs uppercase tracking-[0.25em] text-[#54C8FF]">
+          FACILITY V-9 // ACCOUNT ISOLATION LOCK
+        </div>
+        <div className="text-base font-bold text-[#F2F4F5]">
+          {hydratingAccount ? "Synchronizing Subject Dossier..." : "Verifying Observation Session..."}
+        </div>
+        <p className="text-xs text-[#89939D] leading-relaxed">
+          Loading strictly scoped records for the active authenticated identity.
+        </p>
+      </div>
+    </div>
+  ) : (
+    <>
+      {syncNotice && showShell && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+          <div className="glass-panel border border-[#FFB547]/50 rounded-lg px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono text-[#FFB547]">
+            <span>{syncNotice}</span>
             <button
-    type="button"
-    onClick={() => setCompletionBanner(null)}
-    className="text-[#89939D] hover:text-[#F2F4F5]"
-  >
+              type="button"
+              onClick={() => setSyncNotice(null)}
+              className="text-[#89939D] hover:text-[#F2F4F5]"
+            >
               Dismiss
             </button>
           </div>
-        </div>}
+        </div>
+      )}
+
+      {resumedExperiment?.scenario && !activeScenario && screen === "control-room" && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+          <div className="glass-panel border border-[#54C8FF]/50 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+            <div className="space-y-0.5">
+              <div className="text-[#54C8FF] font-bold uppercase">
+                Unfinished Protocol Detected · Stage 0{resumedExperiment.stage || 1}
+              </div>
+              <div className="text-[#DEE3EA]">{resumedExperiment.scenario.title}</div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleResumeSavedExperiment}
+                className="px-3.5 py-1.5 bg-[#54C8FF] text-[#04141D] font-bold uppercase rounded-sm hover:bg-[#7bd6ff]"
+              >
+                Resume Protocol
+              </button>
+              <button
+                type="button"
+                onClick={handleDiscardSavedExperiment}
+                className="px-3 py-1.5 border border-[#27323F] text-[#C6CED6] uppercase rounded-sm hover:border-[#FF5555] hover:text-[#FF8A8A]"
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {completionBanner && showShell && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+          <div className="glass-panel border border-[#B5FF55]/50 rounded-lg px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono text-[#B5FF55]">
+            <span>{completionBanner}</span>
+            <button
+              type="button"
+              onClick={() => setCompletionBanner(null)}
+              className="text-[#89939D] hover:text-[#F2F4F5]"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       <motion.div
-    key={screen}
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    transition={{ duration: reducedMotion ? 0 : 0.18 }}
-  >
-        {screen === "landing" && <LandingScreen
-    soundEnabled={profile.soundEnabled}
-    eveState={eveState}
-    eveStatusLabel={eveProfile.label}
-    reducedMotion={reducedMotion}
-    onToggleSound={handleToggleSound}
-    onBeginExperiment={handleBeginFromLanding}
-    onExploreArchive={() => {
-      labAudio.playClick();
-      setScreen("archive");
-    }}
-    completedCount={sessions.length}
-  />}
+        key={screen}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: reducedMotion ? 0 : 0.18 }}
+      >
+        {screen === "landing" && (
+          <LandingScreen
+            soundEnabled={profile.soundEnabled}
+            eveState={eveState}
+            eveStatusLabel={eveProfile.label}
+            reducedMotion={reducedMotion}
+            onToggleSound={handleToggleSound}
+            onBeginExperiment={handleBeginFromLanding}
+            onExploreArchive={() => {
+              labAudio.playClick();
+              setScreen("archive");
+            }}
+            completedCount={sessions.length}
+          />
+        )}
 
-        {screen === "onboarding" && <OnboardingScreen
-    profile={profile}
-    userEmail={authUser?.email ?? null}
-    onSignInGoogle={async () => {
-      await signInWithGoogle();
-    }}
-    onComplete={async (updated) => {
-      labAudio.playBootActivation();
-      await updateProfileState(updated, "preferences");
-      setScreen("control-room");
-    }}
-    onBack={() => setScreen("landing")}
-  />}
+        {screen === "onboarding" && (
+          <OnboardingScreen
+            profile={profile}
+            userEmail={authUser?.email ?? null}
+            onSignInGoogle={async () => {
+              await signInWithGoogle();
+            }}
+            onComplete={async (updated) => {
+              labAudio.playBootActivation();
+              await updateProfileState(updated, "preferences");
+              setScreen("control-room");
+            }}
+            onBack={() => setScreen("landing")}
+          />
+        )}
 
-        {screen === "control-room" && <ControlRoomScreen
-    profile={profile}
-    sessions={sessions}
-    aiConfigured={aiConfigured}
-    eveState={eveState}
-    eveStatusLabel={eveProfile.label}
-    reducedMotion={reducedMotion}
-    onToggleSound={handleToggleSound}
-    onStartCategory={launchCategory}
-    onStartSecret={launchSecret}
-    onNavigate={setScreen}
-  />}
+        {screen === "control-room" && (
+          <ControlRoomScreen
+            profile={profile}
+            sessions={sessions}
+            aiConfigured={aiConfigured}
+            eveState={eveState}
+            eveStatusLabel={eveProfile.label}
+            reducedMotion={reducedMotion}
+            onToggleSound={handleToggleSound}
+            onStartCategory={launchCategory}
+            onStartSecret={launchSecret}
+            onNavigate={setScreen}
+          />
+        )}
 
-        {screen === "categories" && <CategoriesScreen
-    profile={profile}
-    reducedMotion={reducedMotion}
-    onStartCategory={launchCategory}
-    onStartSecret={launchSecret}
-  />}
+        {screen === "categories" && (
+          <CategoriesScreen
+            profile={profile}
+            reducedMotion={reducedMotion}
+            onStartCategory={launchCategory}
+            onStartSecret={launchSecret}
+          />
+        )}
 
-        {screen === "experiment" && <ExperimentWorkspace
-    profile={profile}
-    existingCategoriesCount={existingCategoriesSet}
-    scenario={activeScenario}
-    loadingScenario={loadingScenario}
-    scenarioError={scenarioError}
-    requestedStage={requestedStage}
-    eveState={eveState}
-    reducedMotion={reducedMotion}
-    onStageChange={(st) => {
-      setActiveStage(st);
-      setRequestedStage(null);
-    }}
-    onTelemetryChange={handleWorkspaceTelemetry}
-    onRetryScenario={() => {
-      if (pendingLaunch?.type === "secret") {
-        void launchSecret(pendingLaunch.secret);
-      } else {
-        const cat = pendingLaunch?.type === "category" ? pendingLaunch.category : "MORALITY";
-        void launchCategory(cat);
-      }
-    }}
-    onUseCalibrationScenario={handleUseCalibrationScenario}
-    onCancel={() => {
-      setActiveScenario(null);
-      setPendingLaunch(null);
-      setActiveStage(1);
-      setWorkspaceTelemetry({
-        busy: false,
-        hasError: false,
-        secondsRemaining: 60,
-        isTyping: false
-      });
-      setScreen("control-room");
-    }}
-    onFinishSession={handleFinishSession}
-    playClick={() => labAudio.playClick()}
-    playAlert={() => labAudio.playAlertShift()}
-    playReport={() => labAudio.playReportComplete()}
-  />}
+        {screen === "experiment" && (
+          <ExperimentWorkspace
+            profile={profile}
+            existingCategoriesCount={existingCategoriesSet}
+            scenario={activeScenario}
+            restoredDraft={resumedExperiment}
+            loadingScenario={loadingScenario}
+            scenarioError={scenarioError}
+            requestedStage={requestedStage}
+            eveState={eveState}
+            reducedMotion={reducedMotion}
+            onStageChange={(st) => {
+              setActiveStage(st);
+              setRequestedStage(null);
+            }}
+            onTelemetryChange={handleWorkspaceTelemetry}
+            onDraftChange={handleDraftChange}
+            onRetryScenario={() => {
+              if (pendingLaunch?.type === "secret") {
+                void launchSecret(pendingLaunch.secret);
+              } else {
+                const cat = pendingLaunch?.type === "category" ? pendingLaunch.category : "MORALITY";
+                void launchCategory(cat);
+              }
+            }}
+            onUseCalibrationScenario={handleUseCalibrationScenario}
+            onCancel={() => {
+              handleDiscardSavedExperiment();
+              setActiveScenario(null);
+              setPendingLaunch(null);
+              setActiveStage(1);
+              setWorkspaceTelemetry(INITIAL_TELEMETRY);
+              setScreen("control-room");
+            }}
+            onFinishSession={handleFinishSession}
+            playClick={() => labAudio.playClick()}
+            playAlert={() => labAudio.playAlertShift()}
+            playReport={() => labAudio.playReportComplete()}
+          />
+        )}
 
-        {screen === "archive" && <ArchiveScreen
-    sessions={sessions}
-    onUpdateNotes={handleUpdateNotes}
-    onDeleteSession={handleDeleteSession}
-    onStartFirst={handleQuickStart}
-  />}
+        {screen === "archive" && (
+          <ArchiveScreen
+            sessions={sessions}
+            onUpdateNotes={handleUpdateNotes}
+            onDeleteSession={handleDeleteSession}
+            onStartFirst={handleQuickStart}
+          />
+        )}
 
-        {screen === "classifications" && <ClassificationsScreen profile={profile} onStartSecret={launchSecret} />}
+        {screen === "classifications" && (
+          <ClassificationsScreen profile={profile} onStartSecret={launchSecret} />
+        )}
 
-        {screen === "settings" && <SettingsScreen
-    profile={profile}
-    userEmail={authUser?.email ?? null}
-    aiConfigured={aiConfigured}
-    onSaveProfile={async (updated) => {
-      await updateProfileState(updated, "preferences");
-    }}
-    onSignInGoogle={async () => {
-      await signInWithGoogle();
-    }}
-    onSignOut={async () => {
-      await signOutUser();
-      const fresh = loadLocalProfile();
-      setProfile(fresh);
-      setSessions(loadLocalSessions());
-    }}
-    onResetLocal={() => {
-      clearLocalData();
-      const fresh = createDefaultProfile(authUser?.uid || "local-subject");
-      setProfile({ ...fresh, onboarded: true });
-      setSessions([]);
-      saveLocalProfile({ ...fresh, onboarded: true });
-    }}
-  />}
+        {screen === "settings" && (
+          <SettingsScreen
+            profile={profile}
+            userEmail={authUser?.email ?? null}
+            aiConfigured={aiConfigured}
+            onSaveProfile={async (updated) => {
+              await updateProfileState(updated, "preferences");
+            }}
+            onSignInGoogle={async () => {
+              await signInWithGoogle();
+            }}
+            onSignOut={async () => {
+              const signedOutUid = activeUidRef.current;
+              authEpochRef.current += 1;
+              cleanupCloudSubscription();
+              activeUidRef.current = null;
+              if (signedOutUid) {
+                clearLocalData(signedOutUid);
+              }
+              resetToGuestWorkspace({ navigateToLanding: true });
+              await signOutUser();
+            }}
+            onResetLocal={() => {
+              const scope = activeUidRef.current || "guest";
+              clearLocalData(scope);
+              const fresh = {
+                ...createDefaultProfile(scope),
+                ownerId: scope,
+                onboarded: true
+              };
+              const zeroProg = createZeroProgressState(scope);
+              setProfile(fresh);
+              setProgress(zeroProg);
+              setSessions([]);
+              setConversations([]);
+              setAchievementRecords([]);
+              setResumedExperiment(null);
+              saveScopedWorkspaceCache(scope, {
+                profile: fresh,
+                progress: zeroProg,
+                sessions: [],
+                conversations: [],
+                achievementRecords: [],
+                activeExperiment: null
+              });
+            }}
+          />
+        )}
       </motion.div>
-    </>;
-  return <div className="relative min-h-screen bg-[#080A0D] text-[#F2F4F5]">
+    </>
+  );
+
+  return (
+    <div className="relative min-h-screen bg-[#080A0D] text-[#F2F4F5]">
       <ErrorBoundary fallback={<EveSvgFallback eveState={eveState} mode="fullscreen" />}>
         <Suspense fallback={<EveSvgFallback eveState={eveState} mode="fullscreen" />}>
           <FacilityCanvas
-    screen={screen}
-    stage={activeStage}
-    eveState={eveState}
-    reducedMotion={reducedMotion}
-    tabHidden={tabHidden}
-  />
+            screen={screen}
+            stage={activeStage}
+            eveState={eveState}
+            reducedMotion={reducedMotion}
+            tabHidden={tabHidden}
+          />
         </Suspense>
       </ErrorBoundary>
 
-      {showShell ? <FacilityShell
-    activeScreen={screen}
-    activeStage={activeStage}
-    profile={profile}
-    aiConfigured={aiConfigured}
-    eveState={eveState}
-    eveStatusLabel={eveProfile.label}
-    hasActiveExperiment={Boolean(activeScenario)}
-    onNavigate={(next) => {
-      setCompletionBanner(null);
-      setScreen(next);
-    }}
-    onJumpToStage={(st) => setRequestedStage(st)}
-    onQuickStart={handleQuickStart}
-    onToggleSound={handleToggleSound}
-    onAbortExperiment={() => {
-      setActiveScenario(null);
-      setPendingLaunch(null);
-      setActiveStage(1);
-      setWorkspaceTelemetry({
-        busy: false,
-        hasError: false,
-        secondsRemaining: 60,
-        isTyping: false
-      });
-      setScreen("control-room");
-    }}
-  >
+      {showShell ? (
+        <FacilityShell
+          activeScreen={screen}
+          activeStage={activeStage}
+          profile={profile}
+          aiConfigured={aiConfigured}
+          eveState={eveState}
+          eveStatusLabel={eveProfile.label}
+          hasActiveExperiment={Boolean(activeScenario)}
+          onNavigate={(next) => {
+            setCompletionBanner(null);
+            setScreen(next);
+          }}
+          onJumpToStage={(st) => setRequestedStage(st)}
+          onQuickStart={handleQuickStart}
+          onToggleSound={handleToggleSound}
+          onAbortExperiment={() => {
+            handleDiscardSavedExperiment();
+            setActiveScenario(null);
+            setPendingLaunch(null);
+            setActiveStage(1);
+            setWorkspaceTelemetry(INITIAL_TELEMETRY);
+            setScreen("control-room");
+          }}
+        >
           {screenContent}
-        </FacilityShell> : <div className="relative z-10 min-h-screen">{screenContent}</div>}
-    </div>;
+        </FacilityShell>
+      ) : (
+        <div className="relative z-10 min-h-screen">{screenContent}</div>
+      )}
+    </div>
+  );
 }
-export {
-  App as default
-};
+
+export { App as default };
+

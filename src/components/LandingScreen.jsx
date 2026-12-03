@@ -84,7 +84,7 @@ function LandingScreen({
       {
     /* Clean 3-Zone Top Navigation Bar */
   }
-      <header className="relative z-20 bg-[#080A0D]/75 border-b border-[#1E2731]">
+      <header className="relative z-20 bg-[#080A0D]/42 backdrop-blur-md border-b border-[#1E2731]/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           {
     /* Zone 1: Brand Wordmark */

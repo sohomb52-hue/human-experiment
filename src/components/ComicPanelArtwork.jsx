@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { Eye } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { EveAnimeCore } from "../visualizers/EveAnimeCore.jsx";
+import { EveOpticalCore } from "../visualizers/EveOpticalCore.jsx";
 
 function TerminalStreamArtwork({ reducedMotion, tilt }) {
   const streams = useMemo(
@@ -72,7 +72,7 @@ function TerminalStreamArtwork({ reducedMotion, tilt }) {
 
           <div className="hidden md:flex col-span-4 flex-col items-center justify-center relative">
             <div className="w-44 h-44 opacity-95">
-              <EveAnimeCore eveState="WARNING" mode="compact" reducedMotion={reducedMotion} />
+              <EveOpticalCore eveState="WARNING" mode="compact" reducedMotion={reducedMotion} />
             </div>
             <div className="font-mono text-xs text-[#FF5555] tracking-[0.14em] mt-2">
               Core Recursion
@@ -152,7 +152,7 @@ function CliffhangerMonitorArtwork({ reducedMotion, panel }) {
         className="relative z-10 flex flex-col items-center text-center max-w-3xl space-y-4 sm:space-y-5"
       >
         <div className="w-32 h-32 sm:w-44 sm:h-44">
-          <EveAnimeCore eveState="WARNING" mode="compact" reducedMotion={reducedMotion} />
+          <EveOpticalCore eveState="WARNING" mode="compact" reducedMotion={reducedMotion} />
         </div>
 
         <blockquote className="font-display text-2xl sm:text-4xl md:text-5xl font-bold text-[#F2F4F5] tracking-tight leading-[1.1] text-balance">

@@ -1,7 +1,7 @@
 .chamberStage {
   position: relative;
   min-height: 100vh;
-  background-color: #080a0d;
+  background-color: #06080b;
   color: #f2f4f5;
 }
 
@@ -12,8 +12,8 @@
   pointer-events: none;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 42%, rgba(84, 200, 255, 0.08) 0%, rgba(8, 10, 13, 0.92) 68%),
-    #080a0d;
+    radial-gradient(circle at 50% 42%, rgba(56, 74, 92, 0.28) 0%, rgba(8, 11, 15, 0.85) 75%),
+    #090c10;
 }
 
 .vignetteOverlay {
@@ -22,8 +22,8 @@
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at center, transparent 42%, rgba(8, 10, 13, 0.72) 100%),
-    linear-gradient(180deg, rgba(8, 10, 13, 0.36) 0%, transparent 18%, transparent 82%, rgba(8, 10, 13, 0.55) 100%);
+    radial-gradient(ellipse at center, transparent 48%, rgba(4, 6, 8, 0.44) 100%),
+    linear-gradient(180deg, rgba(4, 6, 8, 0.28) 0%, transparent 20%, transparent 82%, rgba(4, 6, 8, 0.38) 100%);
 }
 
 .hudCornerFrame {
@@ -37,7 +37,7 @@
   width: 10px;
   height: 10px;
   pointer-events: none;
-  border-color: rgba(84, 200, 255, 0.42);
+  border-color: rgba(137, 147, 157, 0.42);
 }
 
 .hudCornerFrame::before {
@@ -56,9 +56,9 @@
 
 .opticalViewport {
   position: relative;
-  border: 1px solid rgba(84, 200, 255, 0.22);
-  background: radial-gradient(circle at center, rgba(84, 200, 255, 0.06) 0%, rgba(8, 10, 13, 0.12) 72%);
-  box-shadow: inset 0 0 36px rgba(84, 200, 255, 0.08);
+  border: 1px solid rgba(137, 147, 157, 0.22);
+  background: radial-gradient(circle at center, rgba(36, 48, 60, 0.14) 0%, rgba(6, 8, 11, 0.28) 72%);
+  box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.75);
 }
 
 .scanSweep {
@@ -68,8 +68,8 @@
   height: 1px;
   z-index: 30;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(181, 255, 85, 0.45), transparent);
-  animation: labScanSweep 8s linear infinite;
+  background: linear-gradient(90deg, transparent, rgba(168, 192, 208, 0.18), transparent);
+  animation: labScanSweep 11s linear infinite;
 }
 
 @keyframes labScanSweep {
@@ -78,10 +78,10 @@
     opacity: 0;
   }
   12% {
-    opacity: 0.45;
+    opacity: 0.32;
   }
   88% {
-    opacity: 0.45;
+    opacity: 0.32;
   }
   100% {
     transform: translateY(105vh);

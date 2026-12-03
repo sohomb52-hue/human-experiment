@@ -6,7 +6,13 @@ import {
   parseAudioPreferences,
   SOUNDTRACK_TRACKS
 } from "./soundtrackState.js";
-const AUDIO_PREFS_STORAGE_KEY = "the_human_experiment_audio_v1";
+const LEGACY_AUDIO_PREFS_KEY = "the_human_experiment_audio_v1";
+function getScopedAudioKey(uid) {
+  const safeScope = typeof uid === "string" && uid.trim()
+    ? uid.trim().replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 128)
+    : "guest";
+  return `humanExperiment_audio_${safeScope}`;
+}
 class LabAudioEngine {
   ctx = null;
   sfxGain = null;
@@ -17,6 +23,7 @@ class LabAudioEngine {
   musicDuckGain = null;
   musicFadeGain = null;
   sfxEnabled = false;
+  userScope = null;
   prefs = { ...DEFAULT_AUDIO_PREFERENCES };
   currentStage = 1;
   dialogueDucked = false;
@@ -32,13 +39,31 @@ class LabAudioEngine {
   disposed = false;
   listeners = /* @__PURE__ */ new Set();
   constructor() {
-    if (typeof window !== "undefined") {
-      try {
-        this.prefs = parseAudioPreferences(window.localStorage.getItem(AUDIO_PREFS_STORAGE_KEY));
-      } catch {
-        this.prefs = { ...DEFAULT_AUDIO_PREFERENCES };
-      }
+    this.loadScopedPreferences(null);
+  }
+  loadScopedPreferences(uid) {
+    this.userScope = uid || null;
+    if (typeof window === "undefined") {
+      this.prefs = { ...DEFAULT_AUDIO_PREFERENCES };
+      return;
     }
+    try {
+      window.localStorage.removeItem(LEGACY_AUDIO_PREFS_KEY);
+      const raw = window.localStorage.getItem(getScopedAudioKey(this.userScope));
+      this.prefs = parseAudioPreferences(raw);
+    } catch {
+      this.prefs = { ...DEFAULT_AUDIO_PREFERENCES };
+    }
+  }
+  setUserScope(uid) {
+    const nextScope = uid || null;
+    if (this.userScope === nextScope) return;
+    this.loadScopedPreferences(nextScope);
+    this.syncMusicTargetGain(0.18);
+    if (!this.prefs.musicEnabled && this.activeVoice) {
+      this.fadeOutAndStopMusic(0.35);
+    }
+    this.emitChange();
   }
   subscribe(listener) {
     this.listeners.add(listener);
@@ -54,7 +79,7 @@ class LabAudioEngine {
   persistPreferences() {
     if (typeof window === "undefined") return;
     try {
-      window.localStorage.setItem(AUDIO_PREFS_STORAGE_KEY, JSON.stringify(this.prefs));
+      window.localStorage.setItem(getScopedAudioKey(this.userScope), JSON.stringify(this.prefs));
     } catch {
     }
   }

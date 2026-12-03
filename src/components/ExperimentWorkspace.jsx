@@ -53,6 +53,7 @@ function ExperimentWorkspace({
   profile,
   existingCategoriesCount,
   scenario,
+  restoredDraft = null,
   loadingScenario,
   scenarioError,
   requestedStage,
@@ -60,6 +61,7 @@ function ExperimentWorkspace({
   reducedMotion,
   onStageChange,
   onTelemetryChange,
+  onDraftChange,
   onRetryScenario,
   onUseCalibrationScenario,
   onCancel,
@@ -135,6 +137,40 @@ function ExperimentWorkspace({
 
   useEffect(() => {
     if (!scenario) return;
+    if (
+      restoredDraft &&
+      restoredDraft.scenario?.experimentId === scenario.experimentId &&
+      (!restoredDraft.ownerId || restoredDraft.ownerId === profile.ownerId)
+    ) {
+      setStage(Math.max(1, Math.min(5, Number(restoredDraft.stage || 1))));
+      setBusy(false);
+      setStageError(null);
+      setTimerPaused(false);
+      setDecisionMode("choice");
+      setSelectedChoiceId(scenario.choices?.[0]?.id ?? "");
+      setFreeFormAction("");
+      setReasoning(restoredDraft.reasoning || "");
+      setConfidence(Number(restoredDraft.confidence ?? 65));
+      setSecondsRemaining(60);
+      setElapsedSeconds(0);
+      stageStartRef.current = Date.now();
+      setTwist(restoredDraft.twist || null);
+      setReviseMode(restoredDraft.reviseMode || "hold");
+      setRevisedChoiceId(scenario.choices?.[0]?.id ?? "");
+      setRevisedFreeForm("");
+      setRevisedReasoning(restoredDraft.revisedReasoning || "");
+      setRevisedConfidence(Number(restoredDraft.revisedConfidence ?? 65));
+      setDecisions(Array.isArray(restoredDraft.decisions) ? restoredDraft.decisions : []);
+      setConsequence(restoredDraft.consequence || null);
+      setTranscript(Array.isArray(restoredDraft.interrogation) ? restoredDraft.interrogation : []);
+      setReplyInput("");
+      setLastSubmittedReply("");
+      setReadyForReport(Boolean(restoredDraft.interrogation?.filter((m) => m.role === "subject").length >= 2));
+      setReport(restoredDraft.report || null);
+      setPersonalNotes(restoredDraft.personalNotes || "");
+      setComputedExp(Number(restoredDraft.computedExp || 0));
+      return;
+    }
     setStage(1);
     setBusy(false);
     setStageError(null);
@@ -161,7 +197,53 @@ function ExperimentWorkspace({
     setReadyForReport(false);
     setReport(null);
     setPersonalNotes("");
-  }, [scenario?.experimentId]);
+    setComputedExp(0);
+  }, [scenario?.experimentId, profile.ownerId]);
+
+  useEffect(() => {
+    if (!scenario || loadingScenario || savingSession || !onDraftChange) return;
+    const timer = window.setTimeout(() => {
+      onDraftChange({
+        ownerId: profile.ownerId,
+        experimentId: scenario.experimentId,
+        stage,
+        scenario,
+        twist,
+        consequence,
+        decisions,
+        reasoning,
+        confidence,
+        reviseMode,
+        revisedReasoning,
+        revisedConfidence,
+        interrogation: transcript,
+        report,
+        personalNotes,
+        computedExp,
+        updatedAt: new Date().toISOString()
+      });
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [
+    scenario,
+    loadingScenario,
+    savingSession,
+    profile.ownerId,
+    stage,
+    twist,
+    consequence,
+    decisions,
+    reasoning,
+    confidence,
+    reviseMode,
+    revisedReasoning,
+    revisedConfidence,
+    transcript,
+    report,
+    personalNotes,
+    computedExp,
+    onDraftChange
+  ]);
 
   useEffect(() => {
     if (!scenario || loadingScenario || timerPaused) return;
