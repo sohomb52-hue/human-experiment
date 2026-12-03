@@ -290,9 +290,9 @@ class RetryQueue {
 }
 const scenarioRetryQueue = new RetryQueue({
   concurrency: 1,
-  defaultMaxRetries: 3,
-  defaultBaseDelayMs: 600,
-  defaultMaxDelayMs: 8e3
+  defaultMaxRetries: 2,
+  defaultBaseDelayMs: 400,
+  defaultMaxDelayMs: 4e3
 });
 function getScenarioQueueSnapshot() {
   return scenarioRetryQueue.getSnapshot();
@@ -310,7 +310,7 @@ async function postJson(url, body, options) {
   const timeout = globalThis.setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, options?.timeoutMs ?? 28e3);
+  }, options?.timeoutMs ?? 25e3);
   try {
     const res = await fetchImpl(url, {
       method: "POST",
@@ -369,24 +369,30 @@ async function postJson(url, body, options) {
   }
 }
 async function checkApiHealth() {
-  const res = await fetch("/api/health", { cache: "no-store" });
-  const rawText = await res.text();
-  let data = null;
-  if (rawText.trim()) {
-    try {
-      data = JSON.parse(rawText);
-    } catch {
-      data = null;
+  const controller = new AbortController();
+  const timeout = globalThis.setTimeout(() => controller.abort(), 8e3);
+  try {
+    const res = await fetch("/api/health", { cache: "no-store", signal: controller.signal });
+    const rawText = await res.text();
+    let data = null;
+    if (rawText.trim()) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        data = null;
+      }
     }
+    if (!res.ok || !data || typeof data.aiConfigured !== "boolean") {
+      throw new Error("Server health check failed or returned non-JSON response");
+    }
+    return {
+      ok: Boolean(data.ok),
+      aiConfigured: data.aiConfigured,
+      model: typeof data.model === "string" ? data.model : ""
+    };
+  } finally {
+    globalThis.clearTimeout(timeout);
   }
-  if (!res.ok || !data || typeof data.aiConfigured !== "boolean") {
-    throw new Error("Server health check failed or returned non-JSON response");
-  }
-  return {
-    ok: Boolean(data.ok),
-    aiConfigured: data.aiConfigured,
-    model: typeof data.model === "string" ? data.model : ""
-  };
 }
 async function generateExperimentScenario(params, options) {
   const queue = options?.queue ?? scenarioRetryQueue;

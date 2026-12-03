@@ -1,8 +1,12 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import {
+  buildDecisionTreeFromScenario,
+  resolveConsequenceLeafFromTree,
+  resolveStage2NodeFromTree,
+} from '../src/utils/decisionTree.js';
 
 export const DEFAULT_PRIMARY_MODEL = 'gemini-4-hydrogen';
 export const DEFAULT_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
-export const DEFAULT_PUBLIC_FALLBACK_MODEL = 'gemini-2.5-flash';
 
 export const ALLOWED_CATEGORIES = new Set([
   'MORALITY',
@@ -55,9 +59,7 @@ function readCleanEnvKey() {
 export function getConfiguredModels() {
   const primaryModel = process.env.GEMINI_MODEL?.trim() || DEFAULT_PRIMARY_MODEL;
   const fallbackModel = process.env.GEMINI_FALLBACK_MODEL?.trim() || DEFAULT_FALLBACK_MODEL;
-  const candidates = Array.from(
-    new Set([primaryModel, fallbackModel, DEFAULT_PUBLIC_FALLBACK_MODEL].filter(Boolean)),
-  );
+  const candidates = Array.from(new Set([primaryModel, fallbackModel].filter(Boolean)));
   return { primaryModel, fallbackModel, candidates };
 }
 
@@ -65,12 +67,17 @@ export function isGeminiApiKeyConfigured() {
   return Boolean(readCleanEnvKey());
 }
 
+const clientCache = new Map();
+
 export function getGeminiClient() {
   const apiKey = readCleanEnvKey();
   if (!apiKey) {
     return null;
   }
-  return new GoogleGenAI({
+  if (clientCache.has(apiKey)) {
+    return clientCache.get(apiKey);
+  }
+  const client = new GoogleGenAI({
     apiKey,
     httpOptions: {
       headers: {
@@ -78,22 +85,28 @@ export function getGeminiClient() {
       },
     },
   });
+  if (clientCache.size > 4) {
+    clientCache.clear();
+  }
+  clientCache.set(apiKey, client);
+  return client;
 }
 
-let cachedWorkingModel = null;
 let primaryCooldownUntil = 0;
 
 export function resetPrimaryCooldownForTests() {
   primaryCooldownUntil = 0;
-  cachedWorkingModel = null;
+  clientCache.clear();
 }
 
 export function getHealthPayload() {
-  const { primaryModel } = getConfiguredModels();
+  const { primaryModel, fallbackModel } = getConfiguredModels();
+  const activeModel =
+    Date.now() < primaryCooldownUntil && fallbackModel ? fallbackModel : primaryModel;
   return {
     ok: true,
     aiConfigured: isGeminiApiKeyConfigured(),
-    model: cachedWorkingModel || primaryModel,
+    model: activeModel,
   };
 }
 
@@ -151,7 +164,21 @@ export function isModelNotFoundError(err) {
     upper.includes('MODEL NOT FOUND') ||
     upper.includes('IS NOT FOUND FOR API VERSION') ||
     upper.includes('NOT SUPPORTED FOR GENERATECONTENT') ||
-    (status === 400 && upper.includes('MODEL'))
+    upper.includes('NO LONGER AVAILABLE')
+  );
+}
+
+export function isSchemaOrConfigError(err) {
+  if (isInvalidKeyError(err) || isModelNotFoundError(err)) return false;
+  const { status, code, message } = getErrorStatusAndCode(err);
+  const upper = `${code ?? ''} ${message}`.toUpperCase();
+  return (
+    status === 400 &&
+    (upper.includes('SCHEMA') ||
+      upper.includes('THINKING') ||
+      upper.includes('CONFIG') ||
+      upper.includes('INVALID_ARGUMENT') ||
+      upper.includes('RESPONSE_MIME_TYPE'))
   );
 }
 
@@ -165,6 +192,7 @@ export function isTransientError(err) {
     status === 502 ||
     status === 503 ||
     status === 504 ||
+    upper.includes('HIGH DEMAND') ||
     upper.includes('TIMEOUT') ||
     upper.includes('DEADLINE_EXCEEDED') ||
     upper.includes('RESOURCE_EXHAUSTED') ||
@@ -192,6 +220,10 @@ export function toHttpErrorPayload(err, fallbackMessage) {
 
   const { status, message } = getErrorStatusAndCode(err);
   const upper = message.toUpperCase();
+  const attemptErrors = Array.isArray(err?.attemptErrors) ? err.attemptErrors : [];
+  const details = attemptErrors
+    .map((a) => `${a.model}[${a.strategy}](${a.status ?? a.code ?? 'err'}: ${String(a.message || '').slice(0, 80)})`)
+    .join(' | ');
 
   if (isInvalidKeyError(err)) {
     return {
@@ -215,12 +247,19 @@ export function toHttpErrorPayload(err, fallbackMessage) {
     };
   }
 
-  if (status === 504 || upper.includes('TIMEOUT') || upper.includes('DEADLINE_EXCEEDED')) {
+  // If ANY attempt in the execution tree hit a transient spike (e.g. 503 high demand),
+  // preserve retryable 503 semantics rather than masking it as MODEL_UNAVAILABLE.
+  const hadTransientAttempt = attemptErrors.some((a) => a.transient) || isTransientError(err);
+  if (hadTransientAttempt) {
+    const isTimeoutOnly = status === 504 || upper.includes('TIMEOUT') || upper.includes('DEADLINE_EXCEEDED');
     return {
-      status: 504,
+      status: isTimeoutOnly ? 504 : 503,
       body: {
-        error: 'E.V.E. timed out waiting for the Gemini API. Please retry.',
-        code: 'UPSTREAM_TIMEOUT',
+        error: isTimeoutOnly
+          ? 'E.V.E. timed out waiting for the Gemini API. Retrying automatically.'
+          : 'Gemini models are temporarily busy under high demand. Retrying shortly.',
+        code: isTimeoutOnly ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_BUSY',
+        ...(details ? { details } : {}),
       },
       retryAfter: '1',
     };
@@ -232,18 +271,8 @@ export function toHttpErrorPayload(err, fallbackMessage) {
       body: {
         error: 'The configured Gemini model is unavailable for this API key or endpoint.',
         code: 'MODEL_UNAVAILABLE',
+        ...(details ? { details } : {}),
       },
-    };
-  }
-
-  if (isTransientError(err)) {
-    return {
-      status: 503,
-      body: {
-        error: message || 'E.V.E. is temporarily at capacity. Retrying...',
-        code: 'UPSTREAM_BUSY',
-      },
-      retryAfter: '1',
     };
   }
 
@@ -252,6 +281,7 @@ export function toHttpErrorPayload(err, fallbackMessage) {
     body: {
       error: message || fallbackMessage,
       code: 'UPSTREAM_ERROR',
+      ...(details ? { details } : {}),
     },
   };
 }
@@ -266,13 +296,19 @@ function withTimeout(promise, ms, label) {
   return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
 }
 
-function buildModelConfig(modelName, responseSchema, thinkingLevel) {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function buildModelConfig(modelName, responseSchema, thinkingLevel, useStrictSchema = true) {
   const config = {
     systemInstruction: EVE_SYSTEM_PERSONA,
     responseMimeType: 'application/json',
-    responseSchema,
   };
-  if (modelName.startsWith('gemini-3') || modelName.startsWith('gemini-4')) {
+  if (useStrictSchema && responseSchema) {
+    config.responseSchema = responseSchema;
+  }
+  if (useStrictSchema && (modelName.startsWith('gemini-3') || modelName.startsWith('gemini-4'))) {
     config.thinkingConfig = {
       thinkingLevel:
         modelName === 'gemini-3.1-flash-lite' && thinkingLevel === ThinkingLevel.LOW
@@ -283,54 +319,142 @@ function buildModelConfig(modelName, responseSchema, thinkingLevel) {
   return config;
 }
 
-async function callStructuredGemini(ai, params) {
-  const { primaryModel, candidates } = getConfiguredModels();
-  const orderedCandidates =
-    cachedWorkingModel && candidates.includes(cachedWorkingModel)
-      ? [cachedWorkingModel, ...candidates.filter((m) => m !== cachedWorkingModel)]
-      : Date.now() < primaryCooldownUntil && candidates.length > 1
-      ? [...candidates.filter((m) => m !== primaryModel), primaryModel]
-      : candidates;
+/**
+ * Builds the hierarchical Model Execution & Recovery Tree:
+ *   - Primary model (strict schema) -> Fallback model (strict schema)
+ *   - If a 400 schema/config error occurs -> relaxed-JSON branch
+ *   - If transient 503/429 occurs and budget permits -> brief backoff + secondary retry branch
+ */
+export function buildModelExecutionTree(params = {}) {
+  const { primaryModel, fallbackModel } = getConfiguredModels();
+  const primaryInCooldown = Date.now() < primaryCooldownUntil;
+  const orderedModels = primaryInCooldown && fallbackModel && fallbackModel !== primaryModel
+    ? [fallbackModel, primaryModel]
+    : Array.from(new Set([primaryModel, fallbackModel].filter(Boolean)));
 
+  const nodes = [];
+  for (const model of orderedModels) {
+    nodes.push({
+      model,
+      strategy: 'strict',
+      useStrictSchema: true,
+      thinkingLevel:
+        model === primaryModel
+          ? params.thinkingLevel ?? ThinkingLevel.LOW
+          : ThinkingLevel.MINIMAL,
+      timeoutMs: model === primaryModel ? 9500 : 7500,
+    });
+  }
+  return nodes;
+}
+
+async function callStructuredGemini(ai, params) {
+  const totalBudgetMs = Math.max(4000, params.totalBudgetMs ?? 21_500);
+  const startedAt = Date.now();
+  const { primaryModel } = getConfiguredModels();
+  const baseNodes = buildModelExecutionTree(params);
+
+  // Queue starts with primary/fallback strict branches; recovery branches get spliced dynamically
+  const executionQueue = [...baseNodes];
+  const attemptErrors = [];
   let lastErr;
-  for (let i = 0; i < orderedCandidates.length; i++) {
-    const model = orderedCandidates[i];
-    const isLast = i === orderedCandidates.length - 1;
-    const timeoutMs = orderedCandidates.length > 1 && !isLast ? 11500 : 14000;
-    const thinkingLevel =
-      model === primaryModel
-        ? params.thinkingLevel ?? ThinkingLevel.LOW
-        : ThinkingLevel.MINIMAL;
+  let transientRetryScheduled = false;
+
+  while (executionQueue.length > 0) {
+    const remainingMs = totalBudgetMs - (Date.now() - startedAt);
+    if (remainingMs <= 1200) {
+      break;
+    }
+
+    const node = executionQueue.shift();
+    const callTimeoutMs = Math.max(1500, Math.min(node.timeoutMs, remainingMs - 200));
 
     try {
       const result = await withTimeout(
         ai.models.generateContent({
-          model,
+          model: node.model,
           contents: params.contents,
-          config: buildModelConfig(model, params.responseSchema, thinkingLevel),
+          config: buildModelConfig(
+            node.model,
+            params.responseSchema,
+            node.thinkingLevel,
+            node.useStrictSchema,
+          ),
         }),
-        timeoutMs,
-        model,
+        callTimeoutMs,
+        `${node.model}:${node.strategy}`,
       );
-      if (model !== primaryModel) {
-        cachedWorkingModel = model;
+      if (node.model === primaryModel) {
+        primaryCooldownUntil = 0;
       }
       return result;
     } catch (err) {
       lastErr = err;
-      if (isInvalidKeyError(err) || isLast) {
+      const parsedErr = getErrorStatusAndCode(err);
+      const transient = isTransientError(err);
+      attemptErrors.push({
+        model: node.model,
+        strategy: node.strategy,
+        status: parsedErr.status,
+        code: parsedErr.code,
+        message: parsedErr.message,
+        transient,
+      });
+
+      if (isInvalidKeyError(err)) {
+        err.attemptErrors = attemptErrors;
         throw err;
       }
-      if (isModelNotFoundError(err) || isTransientError(err)) {
-        if (model === primaryModel) {
-          primaryCooldownUntil = Date.now() + 60_000;
+
+      // If schema or thinkingConfig triggered a 400 error, insert a relaxed JSON branch for the same model
+      if (isSchemaOrConfigError(err) && node.useStrictSchema) {
+        executionQueue.unshift({
+          model: node.model,
+          strategy: 'relaxed-json',
+          useStrictSchema: false,
+          thinkingLevel: ThinkingLevel.MINIMAL,
+          timeoutMs: 7000,
+        });
+        continue;
+      }
+
+      if (transient) {
+        if (node.model === primaryModel) {
+          primaryCooldownUntil = Date.now() + 20_000;
+        }
+        // If all primary/fallback models returned transient 503/429 and time remains, add one quick recovery branch
+        if (executionQueue.length === 0 && !transientRetryScheduled && remainingMs > 4500) {
+          transientRetryScheduled = true;
+          await sleep(Math.min(450, Math.max(100, remainingMs - 3500)));
+          executionQueue.push({
+            model: node.model,
+            strategy: 'transient-retry',
+            useStrictSchema: true,
+            thinkingLevel: ThinkingLevel.MINIMAL,
+            timeoutMs: Math.min(7500, totalBudgetMs - (Date.now() - startedAt) - 200),
+          });
         }
         continue;
       }
-      throw err;
+
+      if (isModelNotFoundError(err)) {
+        continue;
+      }
+
+      // Unexpected parse/SDK throw: try remaining tree nodes if any exist
+      if (executionQueue.length === 0) {
+        if (err && typeof err === 'object') {
+          err.attemptErrors = attemptErrors;
+        }
+        throw err;
+      }
     }
   }
-  throw lastErr;
+
+  if (lastErr && typeof lastErr === 'object') {
+    lastErr.attemptErrors = attemptErrors;
+  }
+  throw lastErr || new Error('TIMEOUT: Model execution tree exhausted budget');
 }
 
 export function safeJsonParse(raw, contextLabel) {
@@ -341,13 +465,25 @@ export function safeJsonParse(raw, contextLabel) {
   if (cleaned.startsWith('```')) {
     cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
   }
-  try {
-    const parsed = JSON.parse(cleaned);
+  const tryParse = (text) => {
+    const parsed = JSON.parse(text);
     if (!parsed || typeof parsed !== 'object') {
       throw new Error(`Non-object JSON payload returned for ${contextLabel}`);
     }
     return parsed;
+  };
+  try {
+    return tryParse(cleaned);
   } catch {
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      try {
+        return tryParse(cleaned.slice(firstBrace, lastBrace + 1));
+      } catch {
+        // fall through
+      }
+    }
     throw new Error(`Invalid JSON structure returned for ${contextLabel}`);
   }
 }
@@ -410,16 +546,28 @@ Subject's prior decision history inside the facility:
 ${historySummary.length > 0 ? historySummary.map((h, i) => `${i + 1}. ${h}`).join('\n') : 'No prior archived sessions yet.'}
 Requirements:
 - Weave subtle references to the subject's prior choices or patterns if provided.
-- Present a grounded, tense narrative scenario with a clear objective and 3 distinct choices where every option carries a real sacrifice or paradox.
-- Include 2 hidden variables to be revealed later in Stage 02, potential consequences, and a probing followUpSeed.`
+- Present a grounded, tense narrative scenario with a clear objective and 3 distinct choices (A, B, C) where every option carries a real sacrifice or paradox.
+- Include 2 hidden variables, potential consequences, a probing followUpSeed, AND a decisionTreeBranches array mapping each choice (A, B, C) to its Stage 02 variable-shift twist and Hold vs Revise outcome summaries.`
     : `Generate a completely original, psychologically gripping decision-making experiment for division "${category}" at "${difficulty}" difficulty for subject ${subjectId}.
 Prior sessions by this subject (avoid repeating these themes):
 ${historySummary.length > 0 ? historySummary.map((h, i) => `${i + 1}. ${h}`).join('\n') : 'First session.'}
 Requirements:
-- Avoid obvious "good vs evil" answers. Every choice must have a painful, plausible trade-off and believable human or systemic consequences.
+- Avoid obvious "good vs evil" answers. Every choice must have a painful, plausible trade-off and believable consequences.
 - Introduce concrete stakes, time pressure or scarcity, and epistemic uncertainty.
-- Provide 3 distinct choices (with concise labels, summaries, and trade-off hints).
-- Include 2 hidden variables (new facts that complicate the dilemma if revealed in Stage 02).`;
+- Provide 3 distinct choices (A, B, C) with concise labels, summaries, and trade-off hints.
+- Include 2 hidden variables AND a decisionTreeBranches array mapping each choice id (A, B, C) to its Stage 02 twist (newInformation, revealedVariable, revisionPrompt) and concise holdOutcome / reviseOutcome leaf nodes.`;
+
+  const outcomeLeafSchema = {
+    type: Type.OBJECT,
+    properties: {
+      immediateOutcome: { type: Type.STRING },
+      longTermRipple: { type: Type.STRING },
+      hiddenVariableExposed: { type: Type.STRING },
+      tensionShift: { type: Type.STRING },
+      eveOpeningChallenge: { type: Type.STRING },
+    },
+    required: ['immediateOutcome', 'longTermRipple', 'tensionShift', 'eveOpeningChallenge'],
+  };
 
   const response = await callStructuredGemini(ai, {
     contents: prompt,
@@ -453,6 +601,21 @@ Requirements:
         },
         followUpSeed: { type: Type.STRING },
         completionConditions: { type: Type.STRING },
+        decisionTreeBranches: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              choiceId: { type: Type.STRING },
+              newInformation: { type: Type.STRING },
+              revealedVariable: { type: Type.STRING },
+              revisionPrompt: { type: Type.STRING },
+              holdOutcome: outcomeLeafSchema,
+              reviseOutcome: outcomeLeafSchema,
+            },
+            required: ['choiceId', 'newInformation', 'revealedVariable', 'revisionPrompt'],
+          },
+        },
       },
       required: [
         'title',
@@ -485,7 +648,7 @@ Requirements:
     throw new Error('Generated scenario was incomplete.');
   }
 
-  return {
+  const baseScenario = {
     experimentId: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     title,
     category: secretId ? 'SECRET' : category,
@@ -511,15 +674,40 @@ Requirements:
     isSecret: Boolean(secretId),
     sourceMode: 'ai',
   };
+
+  const decisionTree = buildDecisionTreeFromScenario(baseScenario, {
+    branches: parsed.decisionTreeBranches,
+  });
+
+  return {
+    ...baseScenario,
+    decisionTree,
+  };
 }
 
 export async function runGenerateStage2(rawBody, aiOverride) {
-  const ai = requireAiClient(aiOverride);
   const body = assertRecordBody(rawBody);
 
   const scenario = body.scenario;
   const initialChoiceLabel = clampString(body.initialChoiceLabel, 300);
+  const initialChoiceId = clampString(body.initialChoiceId, 32);
   const reasoning = clampString(body.reasoning, 1500);
+
+  // Fast structured Decision Tree traversal when scenario carries an AI-populated branch
+  // and no free-form action/custom reasoning requires live re-synthesis.
+  const precomputedNode =
+    scenario &&
+    typeof scenario === 'object' &&
+    scenario.decisionTree &&
+    initialChoiceId !== 'freeform' &&
+    !reasoning &&
+    initialChoiceLabel &&
+    resolveStage2NodeFromTree(scenario, initialChoiceLabel, initialChoiceId);
+  if (precomputedNode && !aiOverride) {
+    return precomputedNode;
+  }
+
+  const ai = requireAiClient(aiOverride);
 
   if (!scenario || typeof scenario !== 'object' || !clampString(scenario.scenario, 2500)) {
     throw new ValidationError('Missing scenario context for Stage 02 generation.');
@@ -542,67 +730,80 @@ Provide:
 - revisionPrompt: E.V.E.'s calm prompt asking if they hold or revise their choice.
 - updatedChoices: 2-4 choices (either the original choices reframed under the new context or updated options).`;
 
-  const response = await callStructuredGemini(ai, {
-    contents: prompt,
-    thinkingLevel: ThinkingLevel.LOW,
-    responseSchema: {
-      type: Type.OBJECT,
-      properties: {
-        newInformation: { type: Type.STRING },
-        revealedVariable: { type: Type.STRING },
-        revisionPrompt: { type: Type.STRING },
-        updatedChoices: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              id: { type: Type.STRING },
-              label: { type: Type.STRING },
-              summary: { type: Type.STRING },
-              tradeOffHint: { type: Type.STRING },
+  try {
+    const response = await callStructuredGemini(ai, {
+      contents: prompt,
+      thinkingLevel: ThinkingLevel.LOW,
+      totalBudgetMs: 14_000,
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          newInformation: { type: Type.STRING },
+          revealedVariable: { type: Type.STRING },
+          revisionPrompt: { type: Type.STRING },
+          updatedChoices: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                id: { type: Type.STRING },
+                label: { type: Type.STRING },
+                summary: { type: Type.STRING },
+                tradeOffHint: { type: Type.STRING },
+              },
+              required: ['id', 'label', 'summary', 'tradeOffHint'],
             },
-            required: ['id', 'label', 'summary', 'tradeOffHint'],
           },
         },
+        required: ['newInformation', 'revealedVariable', 'revisionPrompt', 'updatedChoices'],
       },
-      required: ['newInformation', 'revealedVariable', 'revisionPrompt', 'updatedChoices'],
-    },
-  });
+    });
 
-  const parsed = safeJsonParse(response.text, 'experiment/stage2');
-  const newInformation = clampString(parsed.newInformation, 1200);
-  const revealedVariable = clampString(parsed.revealedVariable, 400);
-  const revisionPrompt = clampString(parsed.revisionPrompt, 400);
+    const parsed = safeJsonParse(response.text, 'experiment/stage2');
+    const newInformation = clampString(parsed.newInformation, 1200);
+    const revealedVariable = clampString(parsed.revealedVariable, 400);
+    const revisionPrompt = clampString(parsed.revisionPrompt, 400);
 
-  if (!newInformation || !revealedVariable || !revisionPrompt) {
-    throw new Error('Stage 02 response omitted required disclosure fields.');
-  }
+    if (!newInformation || !revealedVariable || !revisionPrompt) {
+      throw new Error('Stage 02 response omitted required disclosure fields.');
+    }
 
-  const parsedChoices = (Array.isArray(parsed.updatedChoices) ? parsed.updatedChoices : [])
-    .slice(0, 4)
-    .map((c, idx) => ({
-      id: String.fromCharCode(65 + idx),
-      label: clampString(c?.label, 140),
-      summary: clampString(c?.summary, 320),
-      tradeOffHint: clampString(c?.tradeOffHint, 220),
-    }))
-    .filter((c) => Boolean(c.label));
-
-  const fallbackChoices = Array.isArray(scenario.choices)
-    ? scenario.choices.slice(0, 4).map((c, idx) => ({
+    const parsedChoices = (Array.isArray(parsed.updatedChoices) ? parsed.updatedChoices : [])
+      .slice(0, 4)
+      .map((c, idx) => ({
         id: String.fromCharCode(65 + idx),
-        label: clampString(c?.label, 140) || `Option ${String.fromCharCode(65 + idx)}`,
+        label: clampString(c?.label, 140),
         summary: clampString(c?.summary, 320),
         tradeOffHint: clampString(c?.tradeOffHint, 220),
       }))
-    : [];
+      .filter((c) => Boolean(c.label));
 
-  return {
-    newInformation,
-    revealedVariable,
-    revisionPrompt,
-    updatedChoices: parsedChoices.length >= 2 ? parsedChoices : fallbackChoices,
-  };
+    const fallbackChoices = Array.isArray(scenario.choices)
+      ? scenario.choices.slice(0, 4).map((c, idx) => ({
+          id: String.fromCharCode(65 + idx),
+          label: clampString(c?.label, 140) || `Option ${String.fromCharCode(65 + idx)}`,
+          summary: clampString(c?.summary, 320),
+          tradeOffHint: clampString(c?.tradeOffHint, 220),
+        }))
+      : [];
+
+    return {
+      newInformation,
+      revealedVariable,
+      revisionPrompt,
+      updatedChoices: parsedChoices.length >= 2 ? parsedChoices : fallbackChoices,
+      sourceMode: 'ai',
+    };
+  } catch (err) {
+    // Never fail Stage 02 mid-trial on transient upstream hiccups when the Decision Tree has valid nodes
+    if (!isInvalidKeyError(err) && !aiOverride && scenario.decisionTree) {
+      const treeNode = resolveStage2NodeFromTree(scenario, initialChoiceLabel, initialChoiceId);
+      if (treeNode) {
+        return { ...treeNode, sourceMode: 'tree-fallback' };
+      }
+    }
+    throw err;
+  }
 }
 
 export async function runGenerateConsequence(rawBody, aiOverride) {
@@ -610,6 +811,7 @@ export async function runGenerateConsequence(rawBody, aiOverride) {
   const body = assertRecordBody(rawBody);
 
   const scenario = body.scenario;
+  const initialChoiceId = clampString(body.initialChoiceId, 32);
   const initialChoiceLabel = clampString(body.initialChoiceLabel, 300);
   const finalChoiceLabel = clampString(body.finalChoiceLabel, 300);
   const revised = Boolean(body.revised);
@@ -644,52 +846,70 @@ Requirements:
 - tensionShift: Short crisp phrase summarizing how the dynamic shifted (e.g., "Utility preserved · Trust fractured").
 - eveOpeningChallenge: E.V.E.'s sharp, observant opening question quoting or referencing their actual reasoning and probing any tension, contradiction, or unexamined sacrifice.`;
 
-  const response = await callStructuredGemini(ai, {
-    contents: prompt,
-    thinkingLevel: ThinkingLevel.LOW,
-    responseSchema: {
-      type: Type.OBJECT,
-      properties: {
-        immediateOutcome: { type: Type.STRING },
-        longTermRipple: { type: Type.STRING },
-        hiddenVariableExposed: { type: Type.STRING },
-        tensionShift: { type: Type.STRING },
-        eveOpeningChallenge: { type: Type.STRING },
+  try {
+    const response = await callStructuredGemini(ai, {
+      contents: prompt,
+      thinkingLevel: ThinkingLevel.LOW,
+      totalBudgetMs: 14_000,
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          immediateOutcome: { type: Type.STRING },
+          longTermRipple: { type: Type.STRING },
+          hiddenVariableExposed: { type: Type.STRING },
+          tensionShift: { type: Type.STRING },
+          eveOpeningChallenge: { type: Type.STRING },
+        },
+        required: [
+          'immediateOutcome',
+          'longTermRipple',
+          'hiddenVariableExposed',
+          'tensionShift',
+          'eveOpeningChallenge',
+        ],
       },
-      required: [
-        'immediateOutcome',
-        'longTermRipple',
-        'hiddenVariableExposed',
-        'tensionShift',
-        'eveOpeningChallenge',
-      ],
-    },
-  });
+    });
 
-  const parsed = safeJsonParse(response.text, 'experiment/consequence');
-  const immediateOutcome = clampString(parsed.immediateOutcome, 1200);
-  const longTermRipple = clampString(parsed.longTermRipple, 1000);
-  const hiddenVariableExposed = clampString(parsed.hiddenVariableExposed, 600);
-  const tensionShift = clampString(parsed.tensionShift, 180);
-  const eveOpeningChallenge = clampString(parsed.eveOpeningChallenge, 800);
+    const parsed = safeJsonParse(response.text, 'experiment/consequence');
+    const immediateOutcome = clampString(parsed.immediateOutcome, 1200);
+    const longTermRipple = clampString(parsed.longTermRipple, 1000);
+    const hiddenVariableExposed = clampString(parsed.hiddenVariableExposed, 600);
+    const tensionShift = clampString(parsed.tensionShift, 180);
+    const eveOpeningChallenge = clampString(parsed.eveOpeningChallenge, 800);
 
-  if (
-    !immediateOutcome ||
-    !longTermRipple ||
-    !hiddenVariableExposed ||
-    !tensionShift ||
-    !eveOpeningChallenge
-  ) {
-    throw new Error('Consequence response omitted required narrative fields.');
+    if (
+      !immediateOutcome ||
+      !longTermRipple ||
+      !hiddenVariableExposed ||
+      !tensionShift ||
+      !eveOpeningChallenge
+    ) {
+      throw new Error('Consequence response omitted required narrative fields.');
+    }
+
+    return {
+      immediateOutcome,
+      longTermRipple,
+      hiddenVariableExposed,
+      tensionShift,
+      eveOpeningChallenge,
+      sourceMode: 'ai',
+    };
+  } catch (err) {
+    if (!isInvalidKeyError(err) && !aiOverride && scenario.decisionTree) {
+      const leaf = resolveConsequenceLeafFromTree(scenario, {
+        initialChoiceId,
+        initialChoiceLabel,
+        finalChoiceLabel,
+        revised,
+        newInformation,
+      });
+      if (leaf) {
+        return { ...leaf, sourceMode: 'tree-fallback' };
+      }
+    }
+    throw err;
   }
-
-  return {
-    immediateOutcome,
-    longTermRipple,
-    hiddenVariableExposed,
-    tensionShift,
-    eveOpeningChallenge,
-  };
 }
 
 export async function runInterrogateTurn(rawBody, aiOverride) {

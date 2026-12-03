@@ -11,7 +11,8 @@ import {
   Pause,
   Play,
   Shield,
-  MessageSquare
+  MessageSquare,
+  GitBranch
 } from "lucide-react";
 import { motion } from "motion/react";
 import {
@@ -26,6 +27,7 @@ import {
   buildCalibrationStage2
 } from "../data/experimentsSeed.js";
 import { calculateSessionExp } from "../utils/progression.js";
+import { traceDecisionPath } from "../utils/decisionTree.js";
 import { labAudio } from "../utils/sound.js";
 import { animateStageTransition } from "../animations/facilityTimelines.js";
 import { EveSvgFallback } from "../visualizers/EveSvgFallback.jsx";
@@ -402,6 +404,7 @@ function ExperimentWorkspace({
       } else {
         const aiTwist = await generateStage2Twist({
           scenario,
+          initialChoiceId: decisionMode === "freeform" ? "freeform" : selectedChoiceId,
           initialChoiceLabel: label,
           reasoning: reasoning.trim()
         });
@@ -461,6 +464,7 @@ function ExperimentWorkspace({
       } else {
         cons = await generateConsequences({
           scenario,
+          initialChoiceId: decisions[0]?.choiceId || selectedChoiceId,
           initialChoiceLabel: initialLabel,
           finalChoiceLabel: finalLabel,
           revised,
@@ -674,8 +678,15 @@ function ExperimentWorkspace({
     elapsedSeconds % 60
   ).padStart(2, "0")}`;
 
+  const decisionTrace = traceDecisionPath(scenario, {
+    decisions,
+    revised: decisions.length > 1 && decisions[1].choiceLabel !== decisions[0]?.choiceLabel,
+    twist,
+    consequence
+  });
+
   return (
-    <main ref={workspaceRef} className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <main ref={workspaceRef} className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-28 space-y-6">
       {/* Top Chamber Telemetry & Comic Sequence Stepper */}
       <ComicPanel tone="cyan" caption="CHAMBER TELEMETRY // ACTIVE SEQUENCE">
         <div className="p-5 space-y-4">
@@ -1275,6 +1286,42 @@ function ExperimentWorkspace({
                 </div>
                 <p className="text-sm text-[#F2F4F5]">{consequence.hiddenVariableExposed}</p>
               </div>
+
+              {decisionTrace.nodes.length > 0 && (
+                <div className="p-4 rounded-sm bg-[#06090E] border-2 border-[#25313E] shadow-[3px_3px_0_rgba(0,0,0,0.88)] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1.5 text-[#54C8FF] font-bold">
+                      <GitBranch className="w-3.5 h-3.5" />
+                      DECISION TREE PATH // TRAVERSAL TRACE
+                    </span>
+                    <span className="text-[#89939D]">
+                      {decisionTrace.root.children.length} BRANCHES · POSTURE: {decisionTrace.posture.toUpperCase()}
+                    </span>
+                  </div>
+                  <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    {decisionTrace.nodes.map((node, idx) => (
+                      <li
+                        key={`${node.nodeId}-${idx}`}
+                        className={`p-3 rounded-sm border text-xs space-y-1 ${
+                          idx === decisionTrace.nodes.length - 1
+                            ? "bg-[#101A0B] border-[#B5FF55]/60"
+                            : "bg-[#0B1016] border-[#1E2731]"
+                        }`}
+                      >
+                        <div className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#54C8FF]">
+                          0{node.depth}. {node.kind}
+                        </div>
+                        <div className="font-semibold text-[#F2F4F5] line-clamp-2">
+                          {node.label}
+                        </div>
+                        <div className="font-mono text-[10px] text-[#89939D] truncate">
+                          {node.detail}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </div>
           </ComicPanel>
 
