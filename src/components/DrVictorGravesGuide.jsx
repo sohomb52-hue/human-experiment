@@ -518,7 +518,7 @@ export function DrVictorGravesGuide({
 
         {/* Illustrated Transparent Character + Compact Nameplate */}
         <div className="pointer-events-auto flex flex-col items-end shrink-0">
-          <div className="relative w-40 h-[170px] sm:w-48 sm:h-[204px] md:w-56 md:h-[238px] -mb-3">
+          <div className="relative w-44 h-[230px] sm:w-52 sm:h-[268px] md:w-60 md:h-[310px] -mb-3">
             {/* Click character to reopen dismissed bubble cleanly */}
             <button
               type="button"
