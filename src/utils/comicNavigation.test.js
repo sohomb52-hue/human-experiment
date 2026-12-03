@@ -100,6 +100,7 @@ describe("comicNavigation state machine", () => {
 
 import {
   computeComicScrollState,
+  detectActiveWebNovelSection,
   getComicPageTransform,
   getPageScrollTargetTop,
   getTotalComicPages,
@@ -149,5 +150,19 @@ describe("scroll-driven comic progression", () => {
     assert.equal(reducedActive.visible, true);
     assert.equal(reducedOther.visible, false);
   });
+
+  it("detects active web-novel chapter cleanly across continuous vertical scroll", () => {
+    const offsets = [
+      { index: 0, top: 0, height: 900 },
+      { index: 1, top: 1020, height: 820 },
+      { index: 2, top: 1960, height: 820 },
+      { index: 3, top: 2900, height: 900 }
+    ];
+    assert.equal(detectActiveWebNovelSection(offsets, 0, 900, 3800), 0);
+    assert.equal(detectActiveWebNovelSection(offsets, 950, 900, 3800), 1);
+    assert.equal(detectActiveWebNovelSection(offsets, 1850, 900, 3800), 2);
+    assert.equal(detectActiveWebNovelSection(offsets, 2900, 900, 3800), 3);
+  });
 });
+
 

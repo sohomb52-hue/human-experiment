@@ -173,3 +173,38 @@ export function getComicPageTransform(pageIndex, rawProgress, reducedMotion = fa
   };
 }
 
+export function detectActiveWebNovelSection(sectionOffsets, scrollTop, viewportHeight, scrollHeight = 0) {
+  if (!Array.isArray(sectionOffsets) || sectionOffsets.length === 0) {
+    return 0;
+  }
+  const safeTop = Math.max(0, Number(scrollTop) || 0);
+  const safeViewport = Math.max(1, Number(viewportHeight) || 1);
+  if (safeTop <= 16) {
+    return sectionOffsets[0].index ?? 0;
+  }
+  if (scrollHeight > 0 && safeTop + safeViewport >= scrollHeight - 24) {
+    return sectionOffsets[sectionOffsets.length - 1].index ?? sectionOffsets.length - 1;
+  }
+
+  const focalY = safeTop + safeViewport * 0.45;
+  let bestIndex = sectionOffsets[0].index ?? 0;
+  let bestDistance = Infinity;
+
+  for (const sec of sectionOffsets) {
+    const start = Number(sec.top) || 0;
+    const height = Math.max(1, Number(sec.height) || 1);
+    const end = start + height;
+    if (focalY >= start && focalY <= end) {
+      return sec.index;
+    }
+    const center = start + height * 0.5;
+    const dist = Math.abs(focalY - center);
+    if (dist < bestDistance) {
+      bestDistance = dist;
+      bestIndex = sec.index;
+    }
+  }
+  return bestIndex;
+}
+
+
