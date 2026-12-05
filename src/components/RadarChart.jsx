@@ -9,7 +9,7 @@ function RadarChart({ metrics }) {
   const size = 280;
   const cx = size / 2;
   const cy = size / 2;
-  const maxRadius = 92;
+  const maxRadius = 82;
   const levels = [0.25, 0.5, 0.75, 1];
   const getPoint = (index, valueRatio) => {
     const angle = Math.PI * 2 * index / AXES.length - Math.PI / 2;
@@ -25,8 +25,8 @@ function RadarChart({ metrics }) {
   const dataPolygon = dataPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
   return <div className="flex flex-col items-center">
       <svg
-    viewBox={`0 0 ${size} ${size}`}
-    className="w-full max-w-[280px] h-auto overflow-visible"
+    viewBox="-18 -6 316 292"
+    className="w-full max-w-[300px] h-auto"
     role="img"
     aria-label="Decision profile radar chart across five behavioral dimensions"
   >
@@ -86,9 +86,9 @@ function RadarChart({ metrics }) {
   />)}
       </svg>
 
-      <div className="w-full grid grid-cols-5 gap-1 pt-3 border-t-2 border-[#1E2731] text-center">
+      <div className="w-full grid grid-cols-2 min-[380px]:grid-cols-3 sm:grid-cols-5 gap-2 pt-3 border-t-2 border-[#1E2731] text-center">
         {AXES.map((axis) => <div key={axis.key} className="min-w-0">
-            <div className="text-[10px] tracking-tight text-[#89939D] leading-tight">
+            <div className="text-[10px] tracking-tight text-[#89939D] leading-tight truncate">
               {axis.label}
             </div>
             <div className="font-mono tabular-nums text-xs text-[#F2F4F5] font-bold mt-0.5">

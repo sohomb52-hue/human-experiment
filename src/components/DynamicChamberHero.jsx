@@ -75,7 +75,7 @@ function DynamicChamberHero({
     []
   );
   const handlePointerMove = (e) => {
-    if (reducedMotion) return;
+    if (reducedMotion || e.pointerType === "touch") return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
@@ -274,17 +274,32 @@ function DynamicChamberHero({
           </div>
 
           {
-    /* Clickable Invisible Coordinate Hotspots for Direct Image Exploration */
+    /* Clickable Coordinate Hotspots for Direct Image Exploration */
   }
-          {CHAMBER_HOTSPOTS.map((spot) => <button
-    key={spot.id}
-    type="button"
-    onClick={() => setActiveId(spot.id)}
-    aria-label={`Inspect ${spot.title}`}
-    aria-pressed={activeId === spot.id}
-    style={{ left: `${spot.targetX}%`, top: `${spot.targetY}%` }}
-    className="absolute -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-[#B5FF55] z-10"
-  />)}
+          {CHAMBER_HOTSPOTS.map((spot) => {
+            const isSelected = activeId === spot.id;
+            return (
+              <button
+                key={spot.id}
+                type="button"
+                onClick={() => setActiveId(spot.id)}
+                aria-label={`Inspect ${spot.title}`}
+                aria-pressed={isSelected}
+                style={{ left: `${spot.targetX}%`, top: `${spot.targetY}%` }}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 sm:w-12 sm:h-12 rounded-full cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-[#B5FF55] z-10 transition-colors ${
+                  isSelected
+                    ? "bg-transparent"
+                    : "border border-[#54C8FF]/45 bg-[#080A0D]/30 sm:border-transparent sm:bg-transparent"
+                }`}
+              >
+                {!isSelected && (
+                  <span className="sm:hidden font-mono text-[9px] font-bold text-[#54C8FF]">
+                    {spot.index}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </motion.div>
 
         {
@@ -341,7 +356,7 @@ function DynamicChamberHero({
       role="tab"
       aria-selected={isActive}
       onClick={() => setActiveId(spot.id)}
-      className={`text-left px-4 py-3 rounded-lg border backdrop-blur-sm transition-colors ${isActive ? "bg-[#10151A]/52 border-[#54C8FF]/65 text-[#F2F4F5]" : "bg-[#080A0D]/30 border-[#1E2731] text-[#89939D] hover:text-[#F2F4F5] hover:border-[#54C8FF]/35"}`}
+      className={`text-left px-3.5 sm:px-4 py-2.5 min-h-[52px] rounded-lg border backdrop-blur-sm transition-colors ${isActive ? "bg-[#10151A]/52 border-[#54C8FF]/65 text-[#F2F4F5]" : "bg-[#080A0D]/30 border-[#1E2731] text-[#89939D] hover:text-[#F2F4F5] hover:border-[#54C8FF]/35"}`}
     >
               <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
                 <span className={isActive ? "text-[#B5FF55] font-semibold" : "text-[#54C8FF]"}>

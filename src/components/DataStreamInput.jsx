@@ -105,7 +105,7 @@ function DataStreamInput({
     maxLength={maxLength}
     disabled={processing}
     placeholder={placeholder}
-    className={`w-full bg-transparent text-sm font-mono text-[#DEE3EA] placeholder:text-[#89939D]/75 focus:outline-none resize-none py-3 pr-3.5 transition-opacity ${leadingGlyph ? "pl-9" : "pl-3.5"} ${processing ? "opacity-0" : "opacity-100"}`}
+    className={`w-full bg-transparent text-base sm:text-sm font-mono text-[#DEE3EA] placeholder:text-[#89939D]/75 focus:outline-none resize-none py-3 pr-3.5 transition-opacity ${leadingGlyph ? "pl-9" : "pl-3.5"} ${processing ? "opacity-0" : "opacity-100"}`}
   />
 
           {

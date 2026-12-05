@@ -47,13 +47,21 @@ import { FacilityShell } from "./components/TopNav.jsx";
 import { LandingScreen } from "./components/LandingScreen.jsx";
 import { OnboardingScreen } from "./components/OnboardingScreen.jsx";
 import { ControlRoomScreen } from "./components/ControlRoomScreen.jsx";
-import { CategoriesScreen } from "./components/CategoriesScreen.jsx";
 import { ExperimentWorkspace } from "./components/ExperimentWorkspace.jsx";
-import { ArchiveScreen } from "./components/ArchiveScreen.jsx";
-import { ClassificationsScreen } from "./components/ClassificationsScreen.jsx";
-import { SettingsScreen } from "./components/SettingsScreen.jsx";
 import { DrVictorGravesGuide } from "./components/DrVictorGravesGuide.jsx";
 
+const CategoriesScreen = lazy(() =>
+  import("./components/CategoriesScreen.jsx").then((m) => ({ default: m.CategoriesScreen }))
+);
+const ArchiveScreen = lazy(() =>
+  import("./components/ArchiveScreen.jsx").then((m) => ({ default: m.ArchiveScreen }))
+);
+const ClassificationsScreen = lazy(() =>
+  import("./components/ClassificationsScreen.jsx").then((m) => ({ default: m.ClassificationsScreen }))
+);
+const SettingsScreen = lazy(() =>
+  import("./components/SettingsScreen.jsx").then((m) => ({ default: m.SettingsScreen }))
+);
 const FacilityCanvas = lazy(() => import("./scenes/FacilityCanvas.jsx"));
 
 const INITIAL_TELEMETRY = {
@@ -889,13 +897,13 @@ function App() {
   ) : (
     <>
       {syncNotice && showShell && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
-          <div className="glass-panel border border-[#FFB547]/50 rounded-lg px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono text-[#FFB547]">
-            <span>{syncNotice}</span>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4">
+          <div className="glass-panel border border-[#FFB547]/50 rounded-lg px-3.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#FFB547]">
+            <span className="min-w-0 flex-1 leading-relaxed">{syncNotice}</span>
             <button
               type="button"
               onClick={() => setSyncNotice(null)}
-              className="text-[#89939D] hover:text-[#F2F4F5]"
+              className="min-h-[40px] px-2.5 text-[#C6CED6] hover:text-[#F2F4F5] shrink-0"
             >
               Dismiss
             </button>
@@ -904,26 +912,26 @@ function App() {
       )}
 
       {resumedExperiment?.scenario && !activeScenario && screen === "control-room" && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
-          <div className="glass-panel border border-[#54C8FF]/50 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
-            <div className="space-y-0.5">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4">
+          <div className="glass-panel border border-[#54C8FF]/50 rounded-lg px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
+            <div className="space-y-0.5 min-w-0">
               <div className="text-[#54C8FF] font-bold uppercase">
                 Unfinished Protocol Detected · Stage 0{resumedExperiment.stage || 1}
               </div>
-              <div className="text-[#DEE3EA]">{resumedExperiment.scenario.title}</div>
+              <div className="text-[#DEE3EA] truncate">{resumedExperiment.scenario.title}</div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleResumeSavedExperiment}
-                className="px-3.5 py-1.5 bg-[#54C8FF] text-[#04141D] font-bold uppercase rounded-sm hover:bg-[#7bd6ff]"
+                className="min-h-[44px] flex-1 sm:flex-none px-3.5 py-2 bg-[#54C8FF] text-[#04141D] font-bold uppercase rounded-sm hover:bg-[#7bd6ff]"
               >
                 Resume Protocol
               </button>
               <button
                 type="button"
                 onClick={handleDiscardSavedExperiment}
-                className="px-3 py-1.5 border border-[#27323F] text-[#C6CED6] uppercase rounded-sm hover:border-[#FF5555] hover:text-[#FF8A8A]"
+                className="min-h-[44px] px-3 py-2 border border-[#27323F] text-[#C6CED6] uppercase rounded-sm hover:border-[#FF5555] hover:text-[#FF8A8A]"
               >
                 Discard
               </button>
@@ -933,13 +941,13 @@ function App() {
       )}
 
       {completionBanner && showShell && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
-          <div className="glass-panel border border-[#B5FF55]/50 rounded-lg px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono text-[#B5FF55]">
-            <span>{completionBanner}</span>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4">
+          <div className="glass-panel border border-[#B5FF55]/50 rounded-lg px-3.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#B5FF55]">
+            <span className="min-w-0 flex-1 leading-relaxed">{completionBanner}</span>
             <button
               type="button"
               onClick={() => setCompletionBanner(null)}
-              className="text-[#89939D] hover:text-[#F2F4F5]"
+              className="min-h-[40px] px-2.5 text-[#C6CED6] hover:text-[#F2F4F5] shrink-0"
             >
               Dismiss
             </button>
@@ -1001,15 +1009,6 @@ function App() {
           />
         )}
 
-        {screen === "categories" && (
-          <CategoriesScreen
-            profile={profile}
-            reducedMotion={reducedMotion}
-            onStartCategory={launchCategory}
-            onStartSecret={launchSecret}
-          />
-        )}
-
         {screen === "experiment" && (
           <ExperimentWorkspace
             profile={profile}
@@ -1059,83 +1058,102 @@ function App() {
           />
         )}
 
-        {screen === "archive" && (
-          <ArchiveScreen
-            sessions={sessions}
-            hasMore={hasMoreExperiments}
-            loadingMore={loadingMoreExperiments}
-            onLoadMore={handleLoadMoreExperiments}
-            onUpdateNotes={handleUpdateNotes}
-            onDeleteSession={handleDeleteSession}
-            onStartFirst={handleQuickStart}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="min-h-[45vh] flex items-center justify-center px-4">
+              <div className="font-mono text-xs uppercase tracking-widest text-[#54C8FF]">
+                SYNCHRONIZING FACILITY MODULE...
+              </div>
+            </div>
+          }
+        >
+          {screen === "categories" && (
+            <CategoriesScreen
+              profile={profile}
+              reducedMotion={reducedMotion}
+              onStartCategory={launchCategory}
+              onStartSecret={launchSecret}
+            />
+          )}
 
-        {screen === "classifications" && (
-          <ClassificationsScreen profile={profile} onStartSecret={launchSecret} />
-        )}
+          {screen === "archive" && (
+            <ArchiveScreen
+              sessions={sessions}
+              hasMore={hasMoreExperiments}
+              loadingMore={loadingMoreExperiments}
+              onLoadMore={handleLoadMoreExperiments}
+              onUpdateNotes={handleUpdateNotes}
+              onDeleteSession={handleDeleteSession}
+              onStartFirst={handleQuickStart}
+            />
+          )}
 
-        {screen === "settings" && (
-          <SettingsScreen
-            profile={profile}
-            userEmail={authUser?.email ?? null}
-            aiConfigured={aiConfigured}
-            onSaveProfile={async (updated) => {
-              await updateProfileState(updated, "preferences");
-            }}
-            onSignInGoogle={async () => {
-              await signInWithGoogle();
-            }}
-            onSignOut={async () => {
-              const signedOutUid = activeUidRef.current;
-              authEpochRef.current += 1;
-              cleanupCloudSubscription();
-              activeUidRef.current = null;
-              if (signedOutUid) {
-                clearLocalData(signedOutUid);
-              }
-              resetToGuestWorkspace({ navigateToLanding: true });
-              await signOutUser();
-            }}
-            onReplayTutorial={() => {
-              void updateProfileState(
-                {
-                  ...profileRef.current,
-                  gravesHidden: false,
-                  updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-                },
-                "preferences"
-              );
-              setLeavingCue(false);
-              setScreen("control-room");
-              setManualTourNonce((n) => n + 1);
-            }}
-            onResetLocal={() => {
-              const scope = activeUidRef.current || "guest";
-              clearLocalData(scope);
-              const fresh = {
-                ...createDefaultProfile(scope),
-                ownerId: scope,
-                onboarded: true
-              };
-              const zeroProg = createZeroProgressState(scope);
-              setProfile(fresh);
-              setProgress(zeroProg);
-              setSessions([]);
-              setConversations([]);
-              setAchievementRecords([]);
-              setResumedExperiment(null);
-              saveScopedWorkspaceCache(scope, {
-                profile: fresh,
-                progress: zeroProg,
-                sessions: [],
-                conversations: [],
-                achievementRecords: [],
-                activeExperiment: null
-              });
-            }}
-          />
-        )}
+          {screen === "classifications" && (
+            <ClassificationsScreen profile={profile} onStartSecret={launchSecret} />
+          )}
+
+          {screen === "settings" && (
+            <SettingsScreen
+              profile={profile}
+              userEmail={authUser?.email ?? null}
+              aiConfigured={aiConfigured}
+              onSaveProfile={async (updated) => {
+                await updateProfileState(updated, "preferences");
+              }}
+              onSignInGoogle={async () => {
+                await signInWithGoogle();
+              }}
+              onSignOut={async () => {
+                const signedOutUid = activeUidRef.current;
+                authEpochRef.current += 1;
+                cleanupCloudSubscription();
+                activeUidRef.current = null;
+                if (signedOutUid) {
+                  clearLocalData(signedOutUid);
+                }
+                resetToGuestWorkspace({ navigateToLanding: true });
+                await signOutUser();
+              }}
+              onReplayTutorial={() => {
+                void updateProfileState(
+                  {
+                    ...profileRef.current,
+                    gravesHidden: false,
+                    updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+                  },
+                  "preferences"
+                );
+                setLeavingCue(false);
+                setScreen("control-room");
+                setManualTourNonce((n) => n + 1);
+              }}
+              onResetLocal={() => {
+                const scope = activeUidRef.current || "guest";
+                clearLocalData(scope);
+                const fresh = {
+                  ...createDefaultProfile(scope),
+                  ownerId: scope,
+                  onboarded: true
+                };
+                const zeroProg = createZeroProgressState(scope);
+                setProfile(fresh);
+                setProgress(zeroProg);
+                setSessions([]);
+                setConversations([]);
+                setAchievementRecords([]);
+                setResumedExperiment(null);
+                saveScopedWorkspaceCache(scope, {
+                  profile: fresh,
+                  progress: zeroProg,
+                  sessions: [],
+                  conversations: [],
+                  achievementRecords: [],
+                  activeExperiment: null
+                });
+              }}
+            />
+          )}
+        </Suspense>
       </motion.div>
     </>
   );

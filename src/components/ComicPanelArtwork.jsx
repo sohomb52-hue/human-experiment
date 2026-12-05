@@ -28,11 +28,11 @@ function TerminalStreamArtwork({ reducedMotion, tilt }) {
 
       {/* Full-Screen Centered Neural Telemetry Stage (leaves bottom safe zone clear for narration overlay) */}
       <motion.div
-        className="relative w-full max-w-6xl mx-auto px-5 sm:px-10 pt-16 pb-48 sm:pb-52 flex flex-col justify-center gap-6"
+        className="relative w-full max-w-6xl mx-auto px-4 sm:px-10 pt-16 pb-40 sm:pb-52 flex flex-col justify-center gap-4 sm:gap-6"
         animate={reducedMotion ? { x: 0, y: 0 } : { x: tilt.x * 0.65, y: tilt.y * 0.65 }}
         transition={{ type: "spring", stiffness: 120, damping: 20 }}
       >
-        <div className="flex items-center justify-between border-b border-[#54C8FF]/25 pb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#54C8FF]/25 pb-2.5">
           <div className="flex items-center gap-2 font-mono text-[10px] sm:text-xs text-[#54C8FF]">
             <span>E.V.E. Neural Trace · Motive Dissonance Log</span>
           </div>
@@ -49,10 +49,10 @@ function TerminalStreamArtwork({ reducedMotion, tilt }) {
                 initial={reducedMotion ? false : { opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: reducedMotion ? 0 : 0.35, delay: reducedMotion ? 0 : idx * 0.14 }}
-                className="border-b border-[#1E2731]/90 bg-[#080A0D]/70 px-3.5 py-2.5 flex items-center justify-between gap-3"
+                className="border-b border-[#1E2731]/90 bg-[#080A0D]/70 px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 sm:gap-3"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <div className="font-mono text-[11px] sm:text-xs text-[#E6EDF3] truncate">
+                  <div className="font-mono text-[10px] sm:text-xs text-[#E6EDF3] truncate">
                     {row.code}
                   </div>
                   <div className="font-mono text-[10px] sm:text-[11px] text-[#89939D] truncate">
@@ -118,7 +118,7 @@ function CliffhangerMonitorArtwork({ reducedMotion, panel }) {
   }, [reducedMotion]);
 
   return (
-    <div className="relative w-full h-full bg-[#040507] overflow-hidden flex flex-col items-center justify-center px-6 pb-20 pt-12 select-none">
+    <div className="relative w-full h-full bg-[#040507] overflow-hidden flex flex-col items-center justify-center px-4 sm:px-6 pb-24 sm:pb-20 pt-14 select-none">
       <div
         aria-hidden="true"
         className="absolute inset-0"
@@ -151,11 +151,11 @@ function CliffhangerMonitorArtwork({ reducedMotion, panel }) {
         transition={{ duration: reducedMotion ? 0 : 0.5, ease: "easeOut" }}
         className="relative z-10 flex flex-col items-center text-center max-w-3xl space-y-4 sm:space-y-5"
       >
-        <div className="w-32 h-32 sm:w-44 sm:h-44">
+        <div className="w-28 h-28 sm:w-44 sm:h-44">
           <EveOpticalCore eveState="WARNING" mode="compact" reducedMotion={reducedMotion} />
         </div>
 
-        <blockquote className="font-display text-2xl sm:text-4xl md:text-5xl font-bold text-[#F2F4F5] tracking-tight leading-[1.1] text-balance">
+        <blockquote className="font-display text-xl sm:text-4xl md:text-5xl font-bold text-[#F2F4F5] tracking-tight leading-[1.12] text-balance">
           “{panel.largeDialogue}”
         </blockquote>
 
@@ -333,7 +333,7 @@ export function CoverArtwork({ imageSrc, imageAlt, reducedMotion }) {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const handlePointerMove = (e) => {
-    if (reducedMotion) return;
+    if (reducedMotion || e.pointerType === "touch") return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
@@ -376,6 +376,7 @@ export function CoverArtwork({ imageSrc, imageAlt, reducedMotion }) {
             src={imageSrc}
             alt={imageAlt}
             loading="eager"
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className="w-full h-full object-cover object-center select-none"
@@ -411,7 +412,7 @@ export function FinalReferenceArtwork({ imageSrc, imageAlt, reducedMotion }) {
   );
 
   const handlePointerMove = (e) => {
-    if (reducedMotion) return;
+    if (reducedMotion || e.pointerType === "touch") return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
@@ -454,6 +455,7 @@ export function FinalReferenceArtwork({ imageSrc, imageAlt, reducedMotion }) {
             src={imageSrc}
             alt={imageAlt}
             loading="eager"
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className="w-full h-full object-cover object-[76%_center] sm:object-center select-none"
@@ -543,7 +545,7 @@ export function ComicPanelArtwork({ panel, reducedMotion }) {
   }, [panel.id]);
 
   const handlePointerMove = (e) => {
-    if (reducedMotion) return;
+    if (reducedMotion || e.pointerType === "touch") return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
@@ -605,7 +607,8 @@ export function ComicPanelArtwork({ panel, reducedMotion }) {
           <img
             src={panel.imageSrc}
             alt={panel.imageAlt}
-            loading="eager"
+            loading={panel.number === "01" ? "eager" : "lazy"}
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className="w-full h-full object-cover object-center select-none"

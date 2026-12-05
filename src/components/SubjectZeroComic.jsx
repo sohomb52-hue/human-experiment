@@ -2,6 +2,7 @@ import { motion, useScroll, useTransform } from "motion/react";
 import {
   ArrowRight,
   ChevronDown,
+  ChevronUp,
   FastForward,
   Mic,
   MicOff,
@@ -174,13 +175,13 @@ function WebNovelPanelSection({
       {(panel.caption ||
         panel.narration ||
         (panel.dialogue && panel.dialogue.length > 0)) && (
-        <div className="relative z-20 w-full bg-gradient-to-t from-[#05070A] via-[#05070A]/90 to-transparent pt-28 pb-12 sm:pb-16 px-5 sm:px-10">
-          <div className="max-w-4xl mx-auto space-y-3">
+        <div className="relative z-20 w-full bg-gradient-to-t from-[#05070A] via-[#05070A]/92 to-transparent pt-24 sm:pt-28 pb-16 sm:pb-16 px-4 sm:px-10">
+          <div className="max-w-4xl mx-auto space-y-2.5 sm:space-y-3">
             <motion.div
               initial={reducedMotion ? false : { opacity: 0, x: -12 }}
               animate={revealed ? { opacity: 1, x: 0 } : { opacity: 0, x: -12 }}
               transition={{ duration: reducedMotion ? 0 : 0.35, ease: "easeOut" }}
-              className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#54C8FF]"
+              className="font-mono text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-[#54C8FF]"
             >
               Record {panel.number} · {panel.title}
             </motion.div>
@@ -190,7 +191,7 @@ function WebNovelPanelSection({
                 initial={reducedMotion ? false : { opacity: 0, y: 14 }}
                 animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
                 transition={{ duration: reducedMotion ? 0 : 0.4, ease: "easeOut" }}
-                className="font-display text-2xl sm:text-4xl font-bold text-[#F2F4F5] tracking-tight text-balance"
+                className="font-display text-xl sm:text-3xl md:text-4xl font-bold text-[#F2F4F5] tracking-tight text-balance"
               >
                 <TypewriterCaption
                   text={panel.caption}
@@ -213,7 +214,7 @@ function WebNovelPanelSection({
             )}
 
             {panel.dialogue && panel.dialogue.length > 0 && (
-              <div className="pt-2 flex flex-wrap gap-3">
+              <div className="pt-2 flex flex-wrap gap-2.5 sm:gap-3">
                 {panel.dialogue.map((line, dIdx) => (
                   <motion.div
                     key={`${panel.id}-dlg-${dIdx}`}
@@ -510,12 +511,12 @@ export function SubjectZeroComic({
       </div>
 
       {/* Fixed Minimal Floating Header */}
-      <header className="fixed inset-x-0 top-0 z-40 bg-gradient-to-b from-[#05070A] via-[#05070A]/85 to-transparent">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
+      <header className="fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)] bg-gradient-to-b from-[#05070A] via-[#05070A]/88 to-transparent">
+        <div className="max-w-7xl mx-auto px-3 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0 font-mono text-xs text-[#D6DEE6] truncate">
             {comicState.phase === "cover" && (
               <>
-                <span className="font-display font-bold text-sm sm:text-base text-[#F2F4F5] tracking-tight">
+                <span className="font-display font-bold text-xs min-[380px]:text-sm sm:text-base text-[#F2F4F5] tracking-tight">
                   The Human Experiment
                 </span>
                 <span className="hidden sm:inline text-[#89939D]">
@@ -524,7 +525,7 @@ export function SubjectZeroComic({
               </>
             )}
             {comicState.phase === "panel" && (
-              <span className="tabular-nums">
+              <span className="tabular-nums text-[11px] sm:text-xs">
                 <span className="text-[#54C8FF]">Panel {currentPanel.number} of 09</span>
                 <span className="hidden sm:inline text-[#C6CED6]">
                   {" · "}
@@ -533,7 +534,7 @@ export function SubjectZeroComic({
               </span>
             )}
             {comicState.phase === "ending" && (
-              <span>
+              <span className="text-[11px] sm:text-xs">
                 <span className="text-[#FF5555]">Subject Zero</span>
                 <span className="hidden sm:inline text-[#89939D]">
                   {" · "}Chapter 01 Complete
@@ -542,14 +543,14 @@ export function SubjectZeroComic({
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {voiceSupported && (
               <button
                 type="button"
                 onClick={() => setVoiceNarration((prev) => !prev)}
                 aria-pressed={voiceNarration}
                 aria-label={voiceNarration ? "Disable voice narration" : "Enable voice narration"}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-mono text-xs transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm ${
+                className={`inline-flex items-center justify-center gap-1.5 px-2.5 min-h-[40px] rounded-lg border font-mono text-xs transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm ${
                   voiceNarration
                     ? "bg-[#54C8FF]/20 border-[#54C8FF]/55 text-[#54C8FF]"
                     : "bg-[#05070A]/65 border-[#1E2731] text-[#C6CED6] hover:text-[#F2F4F5]"
@@ -575,7 +576,7 @@ export function SubjectZeroComic({
             <button
               type="button"
               onClick={handleSkip}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1E2731] bg-[#05070A]/70 hover:border-[#54C8FF]/55 text-xs font-mono text-[#D6DEE6] hover:text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 min-h-[40px] rounded-lg border border-[#1E2731] bg-[#05070A]/70 hover:border-[#54C8FF]/55 text-[11px] sm:text-xs font-mono text-[#D6DEE6] hover:text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm"
             >
               <span>Skip Intro</span>
               <FastForward className="w-3.5 h-3.5 text-[#54C8FF]" />
@@ -583,6 +584,34 @@ export function SubjectZeroComic({
           </div>
         </div>
       </header>
+
+      {/* Mobile Bottom Beat Scrubber */}
+      <div
+        aria-label="Comic beat quick controls"
+        className="sm:hidden fixed bottom-[calc(0.65rem+env(safe-area-inset-bottom))] right-3 z-40 flex items-center gap-1 rounded-lg bg-[#05070A]/88 border border-[#1E2731] px-1.5 py-1 shadow-lg"
+      >
+        <button
+          type="button"
+          disabled={activePageIndex <= 0}
+          onClick={() => scrollToSection(activePageIndex - 1)}
+          aria-label="Previous chapter section"
+          className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md text-[#C6CED6] hover:text-[#54C8FF] disabled:opacity-35"
+        >
+          <ChevronUp className="w-4 h-4" />
+        </button>
+        <span className="font-mono text-[10px] text-[#54C8FF] tabular-nums px-1">
+          {String(activePageIndex + 1).padStart(2, "0")}/{String(totalPages).padStart(2, "0")}
+        </span>
+        <button
+          type="button"
+          disabled={activePageIndex >= totalPages - 1}
+          onClick={() => scrollToSection(activePageIndex + 1)}
+          aria-label="Next chapter section"
+          className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-md text-[#C6CED6] hover:text-[#B5FF55] disabled:opacity-35"
+        >
+          <ChevronDown className="w-4 h-4" />
+        </button>
+      </div>
 
       {/* Right-Edge Vertical Web-Novel Chapter Spine */}
       <nav
@@ -666,16 +695,16 @@ export function SubjectZeroComic({
 
           <motion.div
             style={reducedMotion ? undefined : { opacity: coverContentOpacity }}
-            className="relative z-10 max-w-7xl w-full mx-auto px-5 sm:px-10 pb-20 sm:pb-16 pt-24"
+            className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-10 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:pb-16 pt-20 sm:pt-24"
           >
-            <div className="max-w-xl space-y-5">
-              <div className="font-mono text-xs text-[#FF5555] tracking-[0.14em] uppercase">
+            <div className="max-w-xl space-y-4 sm:space-y-5">
+              <div className="font-mono text-[11px] sm:text-xs text-[#FF5555] tracking-[0.14em] uppercase">
                 Subject Zero · Chapter 01 · The Beginning of the Observation
               </div>
 
               <h1
-                className="font-display font-bold tracking-tight text-[#F2F4F5] leading-[1.02] text-balance"
-                style={{ fontSize: "clamp(2.5rem, 5.2vw, 4.4rem)" }}
+                className="font-display font-bold tracking-tight text-[#F2F4F5] leading-[1.04] text-balance"
+                style={{ fontSize: "clamp(2rem, 5.2vw, 4.4rem)" }}
               >
                 Every choice leaves a trace.
               </h1>
@@ -692,7 +721,7 @@ export function SubjectZeroComic({
                   whileHover={reducedMotion ? undefined : { scale: 1.02 }}
                   whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                   onClick={() => scrollToSection(1)}
-                  className="inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-lg bg-[#B5FF55] text-[#081200] text-sm font-semibold hover:bg-[#c8ff7c] transition-colors shadow-[0_0_28px_rgba(181,255,85,0.28)] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2.5 px-6 min-h-[48px] rounded-lg bg-[#B5FF55] text-[#081200] text-sm font-semibold hover:bg-[#c8ff7c] transition-colors shadow-[0_0_28px_rgba(181,255,85,0.28)] whitespace-nowrap shrink-0"
                 >
                   <span>Begin Reading Chapter 01</span>
                   <ChevronDown className="w-4 h-4" />
@@ -701,7 +730,7 @@ export function SubjectZeroComic({
                 <button
                   type="button"
                   onClick={handleSkip}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#05070A]/65 border border-[#F2F4F5]/20 hover:border-[#54C8FF]/60 text-sm font-medium text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm"
+                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-lg bg-[#05070A]/65 border border-[#F2F4F5]/20 hover:border-[#54C8FF]/60 text-sm font-medium text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm"
                 >
                   <span>Skip to Observation Room</span>
                 </button>
@@ -711,7 +740,7 @@ export function SubjectZeroComic({
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-5 inset-x-0 z-20 flex flex-col items-center gap-1.5 text-[#D6DEE6]"
+            className="pointer-events-none hidden sm:flex absolute bottom-5 inset-x-0 z-20 flex-col items-center gap-1.5 text-[#D6DEE6]"
             style={{ opacity: Math.max(0, 1 - readProgress * 14) }}
           >
             <span className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#54C8FF]">
@@ -792,11 +821,11 @@ export function SubjectZeroComic({
             onViewportEnter={() => setEndingEntered(true)}
             viewport={{ root: scrollContainerRef, once: true, amount: 0.12 }}
             transition={{ duration: reducedMotion ? 0 : 0.45, ease: "easeOut" }}
-            className="relative z-20 w-full max-w-7xl mx-auto px-5 sm:px-10 pb-12 sm:pb-16 pt-32"
+            className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-10 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-16 pt-28 sm:pt-32"
           >
             <div className="max-w-xl space-y-4">
               <div className="space-y-1">
-                <div className="font-mono text-xs text-[#FF5555] tracking-[0.14em] uppercase">
+                <div className="font-mono text-[11px] sm:text-xs text-[#FF5555] tracking-[0.14em] uppercase">
                   Observation System Online · Subject Zero
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F2F4F5] tracking-tight">
@@ -804,13 +833,13 @@ export function SubjectZeroComic({
                 </h2>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <motion.button
                   type="button"
                   whileHover={reducedMotion ? undefined : { scale: 1.03 }}
                   whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                   onClick={handleEnterApp}
-                  className="inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-lg bg-[#D92B2B] hover:bg-[#EF3B3B] border border-[#FF7070]/50 text-[#FFFFFF] text-sm font-bold tracking-wide transition-colors shadow-[0_0_32px_rgba(217,43,43,0.42)] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2.5 px-6 min-h-[48px] rounded-lg bg-[#D92B2B] hover:bg-[#EF3B3B] border border-[#FF7070]/50 text-[#FFFFFF] text-sm font-bold tracking-wide transition-colors shadow-[0_0_32px_rgba(217,43,43,0.42)] whitespace-nowrap shrink-0"
                 >
                   <span>ENTER THE EXPERIMENT</span>
                   <ArrowRight className="w-4 h-4" />
@@ -819,7 +848,7 @@ export function SubjectZeroComic({
                 <button
                   type="button"
                   onClick={handleSkip}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#05070A]/75 border border-[#F2F4F5]/22 hover:border-[#54C8FF]/60 text-sm font-medium text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm"
+                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-lg bg-[#05070A]/75 border border-[#F2F4F5]/22 hover:border-[#54C8FF]/60 text-sm font-medium text-[#F2F4F5] transition-colors whitespace-nowrap shrink-0 backdrop-blur-sm"
                 >
                   <span>Inspect Observation Room</span>
                 </button>
@@ -827,7 +856,7 @@ export function SubjectZeroComic({
                 <button
                   type="button"
                   onClick={handleReplay}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono text-[#C6CED6] hover:text-[#54C8FF] transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center sm:justify-start gap-1.5 px-3 min-h-[44px] text-xs font-mono text-[#C6CED6] hover:text-[#54C8FF] transition-colors whitespace-nowrap shrink-0"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Replay Chapter 01</span>

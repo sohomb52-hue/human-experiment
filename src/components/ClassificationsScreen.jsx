@@ -13,7 +13,7 @@ function ClassificationsScreen({
 }) {
   const tierInfo = getNextClassificationTier(profile.exp);
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+    <main className="max-w-7xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
       <ComicIssueHeader
         issueTag="SUBJECT PROGRESSION // TIER MATRIX"
         title="Classifications & Milestones"
@@ -29,18 +29,18 @@ function ClassificationsScreen({
         badge={`${tierInfo.progressPercent}% TO NEXT`}
         badgeTone="lime"
       >
-        <div className="p-6 space-y-4">
+        <div className="p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="text-xs font-mono text-[#89939D] uppercase">Current Title</div>
-              <div className="font-display text-2xl font-bold text-[#B5FF55] uppercase">
+              <div className="font-display text-xl sm:text-2xl font-bold text-[#B5FF55] uppercase">
                 {tierInfo.current.title}
               </div>
               <p className="text-sm text-[#C6CED6] mt-1">{tierInfo.current.description}</p>
             </div>
-            <div className="text-right">
+            <div className="text-left sm:text-right">
               <div className="text-xs font-mono text-[#89939D] uppercase">Accumulated EXP</div>
-              <div className="font-mono tabular-nums text-3xl font-bold text-[#F2F4F5]">
+              <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#F2F4F5]">
                 {profile.exp}
               </div>
             </div>
@@ -106,7 +106,7 @@ function ClassificationsScreen({
 
       {/* Achievements */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between border-b-2 border-[#1E2731] pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1E2731] pb-2">
           <h2 className="font-display text-xl font-bold text-[#F2F4F5] uppercase">
             02. Recorded Achievements
           </h2>
@@ -160,7 +160,7 @@ function ClassificationsScreen({
             const unlocked = profile.completedCount >= sec.unlockRequirementCount;
             return (
               <ComicPanel key={sec.secretId} tone={unlocked ? "crimson" : "default"}>
-                <div className="p-5 flex items-center justify-between gap-4">
+                <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="text-xs font-mono text-[#89939D]">
                       {sec.code} · {sec.subtitle}
@@ -172,7 +172,7 @@ function ClassificationsScreen({
                     <button
                       type="button"
                       onClick={() => onStartSecret(sec)}
-                      className="comic-btn-primary px-3.5 py-2 text-xs font-mono font-bold uppercase bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a] shrink-0"
+                      className="comic-btn-primary w-full sm:w-auto min-h-[44px] px-4 py-2 text-xs font-mono font-bold uppercase bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7c] shrink-0"
                     >
                       Launch
                     </button>

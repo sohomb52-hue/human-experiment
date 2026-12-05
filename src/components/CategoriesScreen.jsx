@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRight, Lock, Search, ShieldAlert, X, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { SECRET_EXPERIMENTS, STANDARD_CATEGORIES } from "../utils/progression.js";
@@ -62,7 +63,7 @@ function CategoriesScreen({
   };
 
   return (
-    <main ref={rootRef} className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+    <main ref={rootRef} className="max-w-7xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
       {/* Header & Filter Bar */}
       <ComicIssueHeader
         dataGsap="section-reveal"
@@ -71,8 +72,8 @@ function CategoriesScreen({
         subtitle="Each division isolates a distinct pressure on human judgment. Select a protocol panel to review its briefing and initialize neural synthesis."
         accent="cyan"
         rightSlot={
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="flex items-center gap-1 p-1 rounded-sm comic-panel">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
+            <div className="flex items-center gap-1 p-1 rounded-sm comic-panel overflow-x-auto no-scrollbar">
               {[
                 { id: "all", label: "All (6)" },
                 { id: "preferred", label: "Preferred" },
@@ -82,7 +83,7 @@ function CategoriesScreen({
                   key={tab.id}
                   type="button"
                   onClick={() => setFilterTab(tab.id)}
-                  className={`px-3 py-1.5 rounded-sm font-mono text-xs uppercase transition-colors whitespace-nowrap ${
+                  className={`min-h-[40px] px-3 py-1.5 rounded-sm font-mono text-xs uppercase transition-colors whitespace-nowrap shrink-0 ${
                     filterTab === tab.id
                       ? "bg-[#151B22] border border-[#B5FF55]/60 text-[#B5FF55] font-bold"
                       : "text-[#C6CED6] hover:text-[#F2F4F5]"
@@ -94,14 +95,14 @@ function CategoriesScreen({
             </div>
 
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#89939D] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#89939D] pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter protocols..."
                 aria-label="Filter experiment protocols"
-                className="w-full sm:w-52 pl-8 pr-3 py-2 rounded-sm comic-textbox text-xs font-mono text-[#F2F4F5] placeholder:text-[#89939D] focus:outline-none focus:border-[#54C8FF]"
+                className="w-full sm:w-52 min-h-[44px] pl-8 pr-3 py-2 rounded-sm comic-textbox text-base sm:text-xs font-mono text-[#F2F4F5] placeholder:text-[#89939D] focus:outline-none focus:border-[#54C8FF]"
               />
             </div>
           </div>
@@ -172,11 +173,11 @@ function CategoriesScreen({
                 </div>
               </div>
 
-              <div className="px-5 pb-5">
+              <div className="px-4 sm:px-5 pb-4 sm:pb-5">
                 <button
                   type="button"
                   onClick={() => setPendingModal({ kind: "category", category: cat })}
-                  className="comic-btn-primary w-full py-2.5 px-4 rounded-sm bg-[#B5FF55] text-[#081200] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#c8ff7c] inline-flex items-center justify-center gap-2"
+                  className="comic-btn-primary w-full min-h-[44px] py-2.5 px-4 rounded-sm bg-[#B5FF55] text-[#081200] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#c8ff7c] inline-flex items-center justify-center gap-2"
                 >
                   <span>Initiate {cat.name}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -263,7 +264,7 @@ function CategoriesScreen({
                     <button
                       type="button"
                       onClick={() => setPendingModal({ kind: "secret", secret: sec })}
-                      className="comic-btn-ink w-full py-2 px-3 rounded-sm bg-[#091824] border-[#54C8FF] text-[#54C8FF] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#54C8FF] hover:text-[#04141D]"
+                      className="comic-btn-ink w-full min-h-[44px] py-2.5 px-3 rounded-sm bg-[#091824] border-[#54C8FF] text-[#54C8FF] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#54C8FF] hover:text-[#04141D]"
                     >
                       Launch {sec.code}
                     </button>
@@ -280,88 +281,92 @@ function CategoriesScreen({
         </div>
       </section>
 
-      {/* Protocol Launch Confirmation Modal via Framer Motion */}
-      <AnimatePresence>
-        {pendingModal && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="protocol-modal-title"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reducedMotion ? 0 : 0.16 }}
-            className="fixed inset-0 z-50 bg-[#05070A]/86 flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 8 }}
-              transition={{ duration: reducedMotion ? 0 : 0.2 }}
-              className="comic-panel-elevated comic-halftone max-w-lg w-full rounded-md p-6 space-y-5"
-            >
-              <div className="flex items-center justify-between border-b-2 border-[#1E2731] pb-3">
-                <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#B5FF55] uppercase">
-                  <Zap className="w-4 h-4" />
-                  <span>SYNAPSE DEPLOYMENT CONFIRMATION</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPendingModal(null)}
-                  aria-label="Close protocol confirmation"
-                  className="text-[#89939D] hover:text-[#F2F4F5]"
+      {/* Protocol Launch Confirmation Modal via Framer Motion (portaled above shell & Graves guide) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {pendingModal && (
+              <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="protocol-modal-title"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.16 }}
+                className="fixed inset-0 z-[70] bg-[#05070A]/86 flex items-center justify-center p-3 sm:p-4"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 8 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                  className="comic-panel-elevated comic-halftone max-w-lg w-full max-h-[90dvh] overflow-y-auto overscroll-contain rounded-md p-4 sm:p-6 space-y-4 sm:space-y-5"
                 >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+                  <div className="flex items-center justify-between gap-2 border-b-2 border-[#1E2731] pb-3">
+                    <div className="flex items-center gap-2 font-mono text-[11px] sm:text-xs font-bold text-[#B5FF55] uppercase">
+                      <Zap className="w-4 h-4 shrink-0" />
+                      <span>SYNAPSE DEPLOYMENT CONFIRMATION</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPendingModal(null)}
+                      aria-label="Close protocol confirmation"
+                      className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center -mr-2 -my-2 text-[#89939D] hover:text-[#F2F4F5]"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
 
-              <div className="space-y-2">
-                <div className="font-mono text-xs font-bold text-[#54C8FF]">
-                  {pendingModal.kind === "category"
-                    ? `${pendingModal.category.code} // DIVISION PROTOCOL`
-                    : `${pendingModal.secret.code} // CLASSIFIED ANOMALY`}
-                </div>
-                <h2 id="protocol-modal-title" className="font-display text-2xl font-bold text-[#F2F4F5] uppercase">
-                  {pendingModal.kind === "category"
-                    ? pendingModal.category.name
-                    : pendingModal.secret.title}
-                </h2>
-                <p className="text-sm text-[#C6CED6] leading-relaxed">
-                  {pendingModal.kind === "category"
-                    ? pendingModal.category.tagline
-                    : pendingModal.secret.description}
-                </p>
-              </div>
+                  <div className="space-y-2">
+                    <div className="font-mono text-xs font-bold text-[#54C8FF]">
+                      {pendingModal.kind === "category"
+                        ? `${pendingModal.category.code} // DIVISION PROTOCOL`
+                        : `${pendingModal.secret.code} // CLASSIFIED ANOMALY`}
+                    </div>
+                    <h2 id="protocol-modal-title" className="font-display text-xl sm:text-2xl font-bold text-[#F2F4F5] uppercase">
+                      {pendingModal.kind === "category"
+                        ? pendingModal.category.name
+                        : pendingModal.secret.title}
+                    </h2>
+                    <p className="text-sm text-[#C6CED6] leading-relaxed">
+                      {pendingModal.kind === "category"
+                        ? pendingModal.category.tagline
+                        : pendingModal.secret.description}
+                    </p>
+                  </div>
 
-              <div className="p-3 rounded-sm bg-[#070B10] border-2 border-[#25313E] flex items-center justify-between font-mono text-xs">
-                <span className="text-[#89939D]">CALIBRATED EXPOSURE:</span>
-                <span className="text-[#B5FF55] font-bold uppercase">
-                  {pendingModal.kind === "secret" ? "EXTREME" : profile.intensity} ·{" "}
-                  {profile.timedDecisions ? "60S TIMER" : "UNTIMED"}
-                </span>
-              </div>
+                  <div className="p-3 rounded-sm bg-[#070B10] border-2 border-[#25313E] flex flex-col min-[380px]:flex-row min-[380px]:items-center justify-between gap-1 font-mono text-xs">
+                    <span className="text-[#89939D]">CALIBRATED EXPOSURE:</span>
+                    <span className="text-[#B5FF55] font-bold uppercase">
+                      {pendingModal.kind === "secret" ? "EXTREME" : profile.intensity} ·{" "}
+                      {profile.timedDecisions ? "60S TIMER" : "UNTIMED"}
+                    </span>
+                  </div>
 
-              <div className="flex items-center justify-end gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setPendingModal(null)}
-                  className="comic-btn-ink px-4 py-2 rounded-sm bg-[#121820] hover:bg-[#1B232E] text-[#F2F4F5] font-mono text-xs uppercase tracking-wider"
-                >
-                  Abort Selection
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmLaunch}
-                  className="comic-btn-primary px-5 py-2 rounded-sm bg-[#B5FF55] hover:bg-[#c8ff7c] text-[#081200] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
-                >
-                  <ShieldAlert className="w-3.5 h-3.5" />
-                  <span>Engage Synapse</span>
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+                  <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setPendingModal(null)}
+                      className="comic-btn-ink w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-sm bg-[#121820] hover:bg-[#1B232E] text-[#F2F4F5] font-mono text-xs uppercase tracking-wider justify-center"
+                    >
+                      Abort Selection
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmLaunch}
+                      className="comic-btn-primary w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-sm bg-[#B5FF55] hover:bg-[#c8ff7c] text-[#081200] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
+                    >
+                      <ShieldAlert className="w-3.5 h-3.5" />
+                      <span>Engage Synapse</span>
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </main>
   );
 }

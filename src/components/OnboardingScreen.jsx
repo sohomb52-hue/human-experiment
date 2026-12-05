@@ -113,13 +113,13 @@ function OnboardingScreen({
   };
 
   return (
-    <div className="min-h-screen bg-transparent text-[#F2F4F5] py-10 px-4 sm:px-6">
-      <div className="relative z-10 max-w-3xl mx-auto space-y-6">
-        <div className="flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-transparent text-[#F2F4F5] py-6 sm:py-10 pb-[calc(5.5rem+env(safe-area-inset-bottom))] px-3.5 sm:px-6">
+      <div className="relative z-10 max-w-3xl mx-auto space-y-5 sm:space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="comic-btn-ink px-3 py-1.5 rounded-sm bg-[#0D1219] text-xs font-mono text-[#C6CED6] hover:text-[#B5FF55] transition-colors"
+            className="comic-btn-ink min-h-[44px] px-3.5 py-2 rounded-sm bg-[#0D1219] text-xs font-mono text-[#C6CED6] hover:text-[#B5FF55] transition-colors inline-flex items-center"
           >
             &larr; Return to Intake Gate
           </button>
@@ -151,7 +151,7 @@ function OnboardingScreen({
                 <button
                   type="button"
                   onClick={() => setSubjectId(generateRandomSubjectId())}
-                  className="inline-flex items-center gap-1.5 text-xs font-mono text-[#54C8FF] hover:text-[#B5FF55] transition-colors"
+                  className="min-h-[44px] px-2 inline-flex items-center gap-1.5 text-xs font-mono text-[#54C8FF] hover:text-[#B5FF55] transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Generate Random ID</span>
@@ -167,7 +167,7 @@ function OnboardingScreen({
                 }}
                 maxLength={32}
                 placeholder="e.g. SUBJ-409"
-                className="w-full px-4 py-2.5 comic-textbox rounded-sm font-mono text-sm text-[#DEE3EA] focus:outline-none focus:border-[#B5FF55]"
+                className="w-full min-h-[44px] px-4 py-2.5 comic-textbox rounded-sm font-mono text-base sm:text-sm text-[#DEE3EA] focus:outline-none focus:border-[#B5FF55]"
               />
               <p className="text-xs text-[#89939D]">
                 2–32 characters using letters, numbers, hyphens, or underscores.
@@ -263,7 +263,7 @@ function OnboardingScreen({
                 04. Protocol Modifiers
               </h2>
               <div className="divide-y-2 divide-[#1E2731]">
-                <label className="flex items-center justify-between gap-4 py-3 cursor-pointer">
+                <label className="flex items-center justify-between gap-4 min-h-[48px] py-3 cursor-pointer">
                   <div>
                     <div className="text-sm font-medium text-[#F2F4F5]">Timed Decisions</div>
                     <div className="text-xs text-[#C6CED6]">
@@ -274,11 +274,11 @@ function OnboardingScreen({
                     type="checkbox"
                     checked={timedDecisions}
                     onChange={(e) => setTimedDecisions(e.target.checked)}
-                    className="w-4 h-4 accent-[#B5FF55]"
+                    className="w-5 h-5 shrink-0 accent-[#B5FF55]"
                   />
                 </label>
 
-                <label className="flex items-center justify-between gap-4 py-3 cursor-pointer">
+                <label className="flex items-center justify-between gap-4 min-h-[48px] py-3 cursor-pointer">
                   <div>
                     <div className="text-sm font-medium text-[#F2F4F5]">
                       E.V.E. Follow-Up Interrogation
@@ -291,7 +291,7 @@ function OnboardingScreen({
                     type="checkbox"
                     checked={followUpEnabled}
                     onChange={(e) => setFollowUpEnabled(e.target.checked)}
-                    className="w-4 h-4 accent-[#B5FF55]"
+                    className="w-5 h-5 shrink-0 accent-[#B5FF55]"
                   />
                 </label>
               </div>
@@ -318,7 +318,7 @@ function OnboardingScreen({
                     type="button"
                     disabled={signingIn}
                     onClick={handleGoogleSignIn}
-                    className="comic-btn-ink px-4 py-2 text-xs font-mono font-bold uppercase bg-[#0B1722] border-[#54C8FF]/70 text-[#54C8FF] rounded-sm hover:bg-[#54C8FF] hover:text-[#04141D] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                    className="comic-btn-ink w-full sm:w-auto min-h-[44px] px-4 py-2 text-xs font-mono font-bold uppercase bg-[#0B1722] border-[#54C8FF]/70 text-[#54C8FF] rounded-sm hover:bg-[#54C8FF] hover:text-[#04141D] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 justify-center"
                   >
                     {signingIn ? "Connecting..." : "Sign in with Google"}
                   </button>
@@ -346,12 +346,12 @@ function OnboardingScreen({
                   </p>
                 </div>
               </div>
-              <label className="flex items-center gap-2.5 text-xs text-[#F2F4F5] cursor-pointer pt-1">
+              <label className="flex items-center gap-3 min-h-[48px] text-xs text-[#F2F4F5] cursor-pointer py-1">
                 <input
                   type="checkbox"
                   checked={acknowledged}
                   onChange={(e) => setAcknowledged(e.target.checked)}
-                  className="w-4 h-4 accent-[#B5FF55]"
+                  className="w-5 h-5 shrink-0 accent-[#B5FF55]"
                 />
                 <span>I understand these scenarios are fictional and reflective.</span>
               </label>
@@ -369,7 +369,7 @@ function OnboardingScreen({
               type="submit"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              className="comic-btn-primary inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c8ff7c]"
+              className="comic-btn-primary w-full sm:w-auto justify-center min-h-[48px] inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c8ff7c]"
             >
               <span>Enter Control Room</span>
               <ArrowRight className="w-4 h-4" />

@@ -51,7 +51,7 @@ function ControlRoomScreen({
       : `Welcome back, ${profile.subjectId}. Across ${sessions.length} recorded trial${sessions.length === 1 ? "" : "s"}, your stated confidence averages ${avgConfidence}%. Let us observe how your framework holds under new variables.`;
 
   return (
-    <main ref={rootRef} className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <main ref={rootRef} className="max-w-7xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
       {/* Chamber Issue Overview Header */}
       <div data-tour-id="tour-welcome">
         <ComicIssueHeader
@@ -86,11 +86,11 @@ function ControlRoomScreen({
       <section
         aria-label="Subject telemetry metrics"
         data-gsap="section-reveal"
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+        className="grid grid-cols-1 min-[400px]:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4"
       >
         <ComicPanel caption="01 // CERTAINTY" badge="SYNC" badgeTone="lime">
           <div className="p-4 flex items-end justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <div className="font-mono text-2xl font-bold text-[#F2F4F5] tabular-nums">
                 {sessions.length > 0 ? `${avgConfidence}%` : "--"}
               </div>
@@ -98,7 +98,7 @@ function ControlRoomScreen({
                 {sessions.length > 0 ? "Stated decision certainty" : "Awaiting baseline"}
               </div>
             </div>
-            <NeuralTelemetrySvg eveState={eveState} className="w-24 h-8 shrink-0" />
+            <NeuralTelemetrySvg eveState={eveState} className="w-16 sm:w-24 h-8 shrink-0" />
           </div>
         </ComicPanel>
 
@@ -193,14 +193,14 @@ function ControlRoomScreen({
                   E.V.E. synthesizes a unique scenario calibrated to your intensity ({profile.intensity}) and past reasoning history, followed by Stage 02 variable disruption and live cross-examination.
                 </p>
               </div>
-              <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
+              <div className="flex flex-col sm:items-end gap-2 shrink-0">
                 <motion.button
                   type="button"
                   data-tour-id="tour-begin"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => onStartCategory(nextRecommendedCategory)}
-                  className="comic-btn-primary inline-flex items-center justify-center gap-2 px-5 py-3 rounded-sm bg-[#B5FF55] text-[#081200] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#c8ff7c] whitespace-nowrap"
+                  className="comic-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-sm bg-[#B5FF55] text-[#081200] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#c8ff7c] whitespace-nowrap"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>Run Next Trial ({nextRecommendedCategory})</span>
@@ -208,7 +208,7 @@ function ControlRoomScreen({
                 <button
                   type="button"
                   onClick={() => onNavigate("categories")}
-                  className="inline-flex items-center justify-center gap-1.5 text-xs font-mono text-[#54C8FF] hover:underline"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-mono text-[#54C8FF] hover:underline"
                 >
                   <span>Browse All Protocols</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -219,12 +219,12 @@ function ControlRoomScreen({
 
           {/* 01. Six Divisions Launch Matrix */}
           <section data-gsap="section-reveal" data-tour-id="tour-categories" className="space-y-3">
-            <div className="flex items-center justify-between gap-4 border-b-2 border-[#1E2731] pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1E2731] pb-2">
               <h2 className="font-display text-lg font-bold text-[#F2F4F5] uppercase tracking-wide">
                 01. Experiment Divisions Matrix
               </h2>
               <span className="font-mono text-xs text-[#89939D]">
-                Click any panel to initialize trial
+                Tap any panel to initialize trial
               </span>
             </div>
 
@@ -261,8 +261,8 @@ function ControlRoomScreen({
             badge={`${sessions.length} FILED`}
             badgeTone="default"
           >
-            <div className="p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 border-b-2 border-[#1E2731] pb-3">
+            <div className="p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1E2731] pb-2.5">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-[#54C8FF]" />
                   <span className="font-display text-sm font-bold text-[#F2F4F5] uppercase">
@@ -272,51 +272,82 @@ function ControlRoomScreen({
                 <button
                   type="button"
                   onClick={() => onNavigate("archive")}
-                  className="font-mono text-xs text-[#54C8FF] hover:underline"
+                  className="min-h-[44px] inline-flex items-center font-mono text-xs text-[#54C8FF] hover:underline"
                 >
                   Open Full Archive &rarr;
                 </button>
               </div>
 
               {sessions.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left font-mono text-xs">
-                    <thead>
-                      <tr className="text-[10px] text-[#89939D] uppercase border-b-2 border-[#1E2731]">
-                        <th className="py-2 pr-3">Scenario</th>
-                        <th className="py-2 px-3">Division</th>
-                        <th className="py-2 px-3">Confidence</th>
-                        <th className="py-2 px-3">Shift</th>
-                        <th className="py-2 pl-3 text-right">Reward</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#1E2731]/80">
-                      {sessions.slice(0, 5).map((s) => (
-                        <tr
-                          key={s.sessionId}
-                          onClick={() => onNavigate("archive")}
-                          className="hover:bg-[#131B24] cursor-pointer transition-colors"
-                        >
-                          <td className="py-2.5 pr-3 text-[#F2F4F5] font-sans font-medium max-w-[200px] truncate">
+                <>
+                  {/* Mobile vertical card feed (replaces cramped horizontal table) */}
+                  <div className="sm:hidden divide-y divide-[#1E2731]/80">
+                    {sessions.slice(0, 5).map((s) => (
+                      <button
+                        key={s.sessionId}
+                        type="button"
+                        onClick={() => onNavigate("archive")}
+                        className="w-full py-3 text-left flex items-start justify-between gap-3 min-h-[56px]"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="text-sm font-semibold text-[#F2F4F5] line-clamp-1">
                             {s.experimentTitle}
-                          </td>
-                          <td className="py-2.5 px-3 text-[#54C8FF]">{s.category}</td>
-                          <td className="py-2.5 px-3 tabular-nums text-[#C6CED6]">
-                            {s.confidence}%
-                          </td>
-                          <td className="py-2.5 px-3">
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                            <span className="text-[#54C8FF]">{s.category}</span>
+                            <span className="text-[#89939D] tabular-nums">{s.confidence}%</span>
                             <ComicStamp tone={s.revised ? "amber" : "lime"}>
                               {s.revised ? "REVISED" : "HELD"}
                             </ComicStamp>
-                          </td>
-                          <td className="py-2.5 pl-3 text-right tabular-nums text-[#B5FF55] font-bold">
-                            +{s.expEarned} EXP
-                          </td>
+                          </div>
+                        </div>
+                        <span className="font-mono text-xs text-[#B5FF55] font-bold tabular-nums shrink-0 pt-0.5">
+                          +{s.expEarned}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Tablet / Desktop table */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <table className="w-full text-left font-mono text-xs">
+                      <thead>
+                        <tr className="text-[10px] text-[#89939D] uppercase border-b-2 border-[#1E2731]">
+                          <th className="py-2 pr-3">Scenario</th>
+                          <th className="py-2 px-3">Division</th>
+                          <th className="py-2 px-3">Confidence</th>
+                          <th className="py-2 px-3">Shift</th>
+                          <th className="py-2 pl-3 text-right">Reward</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-[#1E2731]/80">
+                        {sessions.slice(0, 5).map((s) => (
+                          <tr
+                            key={s.sessionId}
+                            onClick={() => onNavigate("archive")}
+                            className="hover:bg-[#131B24] cursor-pointer transition-colors"
+                          >
+                            <td className="py-2.5 pr-3 text-[#F2F4F5] font-sans font-medium max-w-[200px] truncate">
+                              {s.experimentTitle}
+                            </td>
+                            <td className="py-2.5 px-3 text-[#54C8FF]">{s.category}</td>
+                            <td className="py-2.5 px-3 tabular-nums text-[#C6CED6]">
+                              {s.confidence}%
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <ComicStamp tone={s.revised ? "amber" : "lime"}>
+                                {s.revised ? "REVISED" : "HELD"}
+                              </ComicStamp>
+                            </td>
+                            <td className="py-2.5 pl-3 text-right tabular-nums text-[#B5FF55] font-bold">
+                              +{s.expEarned} EXP
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <p className="text-sm text-[#C6CED6] leading-relaxed">
                   No completed trials recorded yet. Your decisions, revisions, E.V.E. transcripts, and post-experiment analyses will appear here once you complete your first experiment.
@@ -381,7 +412,7 @@ function ControlRoomScreen({
                       <button
                         type="button"
                         onClick={() => onStartSecret(sec)}
-                        className="comic-btn-ink px-2.5 py-1.5 rounded-sm bg-[#081822] border-[#54C8FF] text-[#54C8FF] font-mono text-[10px] font-bold uppercase hover:bg-[#54C8FF] hover:text-[#04141D] shrink-0"
+                        className="comic-btn-ink px-3.5 min-h-[44px] sm:min-h-[32px] rounded-sm bg-[#081822] border-[#54C8FF] text-[#54C8FF] font-mono text-xs sm:text-[10px] font-bold uppercase hover:bg-[#54C8FF] hover:text-[#04141D] shrink-0"
                       >
                         Enter
                       </button>
@@ -402,24 +433,24 @@ function ControlRoomScreen({
               <button
                 type="button"
                 onClick={() => onNavigate("classifications")}
-                className="comic-btn-ink w-full py-2.5 px-3 rounded-sm bg-[#0A0F16]/48 hover:bg-[#141C26]/70 font-mono text-xs text-[#F2F4F5] flex items-center justify-between"
+                className="comic-btn-ink w-full min-h-[48px] py-2.5 px-3.5 rounded-sm bg-[#0A0F16]/48 hover:bg-[#141C26]/70 font-mono text-xs text-[#F2F4F5] flex items-center justify-between gap-2"
               >
                 <span className="flex items-center gap-2">
-                  <Sparkles className="w-3.5 h-3.5 text-[#B5FF55]" />
-                  VIEW CLASSIFICATION TIERS
+                  <Sparkles className="w-3.5 h-3.5 text-[#B5FF55] shrink-0" />
+                  <span className="text-left">VIEW CLASSIFICATION TIERS</span>
                 </span>
-                <span className="text-[#89939D]">{profile.achievements.length}/10</span>
+                <span className="text-[#89939D] shrink-0">{profile.achievements.length}/10</span>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate("settings")}
-                className="comic-btn-ink w-full py-2.5 px-3 rounded-sm bg-[#0A0F16]/48 hover:bg-[#141C26]/70 font-mono text-xs text-[#F2F4F5] flex items-center justify-between"
+                className="comic-btn-ink w-full min-h-[48px] py-2.5 px-3.5 rounded-sm bg-[#0A0F16]/48 hover:bg-[#141C26]/70 font-mono text-xs text-[#F2F4F5] flex items-center justify-between gap-2"
               >
                 <span className="flex items-center gap-2">
-                  <Terminal className="w-3.5 h-3.5 text-[#54C8FF]" />
-                  CALIBRATE EXPOSURE PARAMETERS
+                  <Terminal className="w-3.5 h-3.5 text-[#54C8FF] shrink-0" />
+                  <span className="text-left">CALIBRATE EXPOSURE PARAMETERS</span>
                 </span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#54C8FF]" />
+                <ArrowRight className="w-3.5 h-3.5 text-[#54C8FF] shrink-0" />
               </button>
               <div className="pt-1 flex items-center gap-2 font-mono text-[10px] text-[#89939D]">
                 <Shield className="w-3.5 h-3.5 text-[#FF5555]" />

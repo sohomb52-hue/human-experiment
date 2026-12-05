@@ -88,14 +88,14 @@ function LandingScreen({
       {
     /* Clean 3-Zone Top Navigation Bar */
   }
-      <header className="relative z-20 bg-[#080A0D]/42 backdrop-blur-md border-b border-[#1E2731]/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <header className="relative z-20 pt-[env(safe-area-inset-top)] bg-[#080A0D]/55 sm:bg-[#080A0D]/42 backdrop-blur-md border-b border-[#1E2731]/80">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
           {
     /* Zone 1: Brand Wordmark */
   }
           <a
     href="#chamber-overview"
-    className="font-display text-base sm:text-lg font-bold tracking-tight text-[#F2F4F5] whitespace-nowrap shrink-0"
+    className="font-display text-sm min-[380px]:text-base sm:text-lg font-bold tracking-tight text-[#F2F4F5] truncate min-w-0"
   >
             The Human Experiment
           </a>
@@ -163,22 +163,22 @@ function LandingScreen({
   }
       <main
     id="chamber-overview"
-    className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12"
+    className="relative z-10 max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:py-12 space-y-8 sm:space-y-12"
   >
         {
     /* Hero Split: Short 2-3 Line Intro + Dynamic Chamber Photograph */
   }
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
           {
     /* Left Column: Title, 2-3 Line Intro, Quiet Metadata & Actions */
   }
           <div
     data-gsap="hero-reveal"
     data-tour-id="tour-welcome"
-    className="order-1 lg:col-span-5 glass-panel rounded-xl p-6 sm:p-7 space-y-6"
+    className="order-1 lg:col-span-5 glass-panel rounded-xl p-4 sm:p-7 space-y-5 sm:space-y-6"
   >
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#89939D]">
+            <div className="space-y-2.5 sm:space-y-3">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] sm:text-xs text-[#89939D]">
                 <span className="text-[#54C8FF]">Facility V-9</span>
                 <span aria-hidden="true">·</span>
                 <span>Sector 04</span>
@@ -188,7 +188,7 @@ function LandingScreen({
 
               <h1
     className="font-display font-bold tracking-tight text-[#F2F4F5] leading-[1.08] text-balance"
-    style={{ fontSize: "clamp(2.25rem, 3.6vw, 3.35rem)" }}
+    style={{ fontSize: "clamp(1.85rem, 3.6vw, 3.35rem)" }}
   >
                 Every choice leaves a measurable trace.
               </h1>
@@ -197,7 +197,7 @@ function LandingScreen({
             {
     /* Requested Short 2-3 Line Website Intro */
   }
-            <p className="text-[15px] sm:text-base text-[#C6CED6] leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base text-[#C6CED6] leading-relaxed max-w-xl">
               Step inside Facility V-9, an interactive psychological thriller governed by E.V.E.
               Every moral dilemma, hidden variable twist, and live cross-examination probes how
               your principles hold when unseen consequences unfold.
@@ -213,7 +213,7 @@ function LandingScreen({
     whileHover={{ scale: 1.02 }}
     whileTap={{ scale: 0.98 }}
     onClick={onBeginExperiment}
-    className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold bg-[#B5FF55] text-[#081200] rounded-lg hover:bg-[#c8ff7c] transition-colors shadow-[0_0_24px_rgba(181,255,85,0.22)] whitespace-nowrap shrink-0"
+    className="inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-sm font-semibold bg-[#B5FF55] text-[#081200] rounded-lg hover:bg-[#c8ff7c] transition-colors shadow-[0_0_24px_rgba(181,255,85,0.22)] whitespace-nowrap shrink-0"
   >
                 <span>Begin Experiment</span>
                 <ArrowRight className="w-4 h-4" />
@@ -224,7 +224,7 @@ function LandingScreen({
     whileHover={{ scale: 1.02 }}
     whileTap={{ scale: 0.98 }}
     onClick={onExploreArchive}
-    className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium bg-[#10151A]/75 text-[#F2F4F5] border border-[#1E2731] rounded-lg hover:border-[#54C8FF]/55 transition-colors whitespace-nowrap shrink-0 tabular-nums"
+    className="inline-flex items-center justify-center gap-2 px-5 min-h-[48px] text-sm font-medium bg-[#10151A]/75 text-[#F2F4F5] border border-[#1E2731] rounded-lg hover:border-[#54C8FF]/55 transition-colors whitespace-nowrap shrink-0 tabular-nums"
   >
                 <Archive className="w-4 h-4 text-[#54C8FF]" />
                 <span>Explore Archive ({completedCount})</span>
@@ -235,7 +235,7 @@ function LandingScreen({
               <button
     type="button"
     onClick={() => setShowComicIntro(true)}
-    className="inline-flex items-center gap-2 font-mono text-xs text-[#54C8FF] hover:text-[#B5FF55] transition-colors"
+    className="inline-flex items-center gap-2 min-h-[44px] font-mono text-xs text-[#54C8FF] hover:text-[#B5FF55] transition-colors"
   >
                 <BookOpen className="w-3.5 h-3.5 shrink-0" />
                 <span>Replay Chapter 01: Subject Zero Dossier</span>
@@ -245,22 +245,22 @@ function LandingScreen({
             {
     /* Quiet Unboxed Facility Baseline Row */
   }
-            <div className="pt-4 border-t border-[#1E2731]/80 grid grid-cols-3 gap-4 text-left">
+            <div className="pt-4 border-t border-[#1E2731]/80 grid grid-cols-3 gap-2.5 sm:gap-4 text-left">
               <div>
-                <div className="font-mono text-xs text-[#89939D]">Divisions</div>
-                <div className="font-display text-lg font-semibold text-[#F2F4F5] tabular-nums">
+                <div className="font-mono text-[10px] sm:text-xs text-[#89939D]">Divisions</div>
+                <div className="font-display text-base sm:text-lg font-semibold text-[#F2F4F5] tabular-nums">
                   06
                 </div>
               </div>
               <div>
-                <div className="font-mono text-xs text-[#89939D]">Trial Loop</div>
-                <div className="font-display text-lg font-semibold text-[#54C8FF] tabular-nums">
+                <div className="font-mono text-[10px] sm:text-xs text-[#89939D]">Trial Loop</div>
+                <div className="font-display text-base sm:text-lg font-semibold text-[#54C8FF] tabular-nums">
                   5 Stages
                 </div>
               </div>
               <div>
-                <div className="font-mono text-xs text-[#89939D]">Core Link</div>
-                <div className="font-display text-lg font-semibold text-[#B5FF55] truncate">
+                <div className="font-mono text-[10px] sm:text-xs text-[#89939D]">Core Link</div>
+                <div className="font-display text-base sm:text-lg font-semibold text-[#B5FF55] truncate">
                   {eveStatusLabel.split(" ")[0]}
                 </div>
               </div>
@@ -391,7 +391,7 @@ function LandingScreen({
     type="button"
     onClick={onExploreArchive}
     aria-label="Open experiment archive"
-    className="p-3 rounded-lg bg-[#080A0D]/55 border border-[#1E2731] text-[#54C8FF] hover:border-[#54C8FF]/60 transition-colors shrink-0"
+    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg bg-[#080A0D]/55 border border-[#1E2731] text-[#54C8FF] hover:border-[#54C8FF]/60 transition-colors shrink-0"
   >
                   <FileText className="w-5 h-5" />
                 </button>
@@ -414,7 +414,7 @@ function LandingScreen({
       {
     /* Quiet Disclaimer Footer */
   }
-      <footer className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-6 pt-4 border-t border-[#1E2731]/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#89939D] font-mono">
+      <footer className="relative z-10 max-w-7xl w-full mx-auto px-3.5 sm:px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4 border-t border-[#1E2731]/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#89939D] font-mono">
         <span>
           Fictional experimental simulation · Reflective entertainment, not psychological diagnosis.
         </span>

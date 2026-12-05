@@ -72,12 +72,12 @@ function ArchiveScreen({
 
   if (selectedSession) {
     return (
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        <div className="flex items-center justify-between gap-4">
+      <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setSelectedId(null)}
-            className="comic-btn-ink inline-flex items-center gap-2 px-3 py-1.5 rounded-sm bg-[#0D1219] text-xs font-mono text-[#C6CED6] hover:text-[#B5FF55]"
+            className="comic-btn-ink min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 rounded-sm bg-[#0D1219] text-xs font-mono text-[#C6CED6] hover:text-[#B5FF55]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Archive</span>
@@ -89,7 +89,7 @@ function ArchiveScreen({
               await onDeleteSession(selectedSession.sessionId);
               setSelectedId(null);
             }}
-            className="comic-btn-ink inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#1A0D10] border-[#FF5555]/50 text-xs font-mono text-[#FF8A8A] hover:bg-[#5E1418]"
+            className="comic-btn-ink min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm bg-[#1A0D10] border-[#FF5555]/50 text-xs font-mono text-[#FF8A8A] hover:bg-[#5E1418]"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Remove Entry</span>
@@ -102,11 +102,11 @@ function ArchiveScreen({
           badge={`+${selectedSession.expEarned} EXP`}
           badgeTone="lime"
         >
-          <div className="p-6 space-y-1.5">
+          <div className="p-4 sm:p-6 space-y-1.5">
             <div className="text-xs font-mono text-[#89939D]">
               Logged: {new Date(selectedSession.createdAt).toLocaleString()}
             </div>
-            <h1 className="font-display text-2xl font-bold text-[#F2F4F5] uppercase">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F2F4F5] uppercase">
               {selectedSession.experimentTitle}
             </h1>
           </div>
@@ -187,7 +187,7 @@ function ArchiveScreen({
             </ComicPanel>
 
             <ComicPanel caption="PERSONAL ARCHIVE NOTES">
-              <div className="p-5 space-y-3">
+              <div className="p-4 sm:p-5 space-y-3">
                 <label htmlFor="archive-notes-edit" className="text-xs font-mono text-[#C6CED6] uppercase">
                   Subject Marginalia
                 </label>
@@ -198,9 +198,9 @@ function ArchiveScreen({
                   onChange={(e) => setNoteDraft(e.target.value)}
                   maxLength={4000}
                   placeholder="Add reflection notes..."
-                  className="w-full p-3 comic-textbox rounded-sm text-sm text-[#DEE3EA] placeholder:text-[#89939D]/80 focus:outline-none focus:border-[#B5FF55]"
+                  className="w-full p-3 comic-textbox rounded-sm text-base sm:text-sm text-[#DEE3EA] placeholder:text-[#89939D]/80 focus:outline-none focus:border-[#B5FF55]"
                 />
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className={`text-xs font-mono ${noteError ? "text-[#FF8A8A]" : "text-[#B5FF55]"}`}>
                     {noteError || (noteSavedMsg ? "Notes updated" : "")}
                   </span>
@@ -208,7 +208,7 @@ function ArchiveScreen({
                     type="button"
                     disabled={savingNote}
                     onClick={handleSaveNotes}
-                    className="comic-btn-primary px-4 py-2 text-xs font-mono font-bold uppercase bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a]"
+                    className="comic-btn-primary min-h-[44px] px-4 py-2 text-xs font-mono font-bold uppercase bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a]"
                   >
                     {savingNote ? "Saving..." : "Save Notes"}
                   </button>
@@ -222,7 +222,7 @@ function ArchiveScreen({
   }
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+    <main className="max-w-7xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
       <ComicIssueHeader
         issueTag="SUBJECT RECORDS // ENCRYPTED ARCHIVE"
         title="Experiment Archive"
@@ -320,13 +320,13 @@ function ArchiveScreen({
 
       {/* Filter Bar */}
       <section className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 p-1 comic-panel rounded-sm">
+        <div className="flex items-center gap-1 p-1 comic-panel rounded-sm overflow-x-auto sm:flex-wrap no-scrollbar">
           {FILTER_TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 text-xs font-mono rounded-sm transition-colors whitespace-nowrap ${
+              className={`min-h-[40px] px-3 py-1.5 text-xs font-mono rounded-sm transition-colors whitespace-nowrap shrink-0 ${
                 filter === tab.id
                   ? "bg-[#151B22] border border-[#B5FF55]/60 text-[#B5FF55] font-bold"
                   : "text-[#C6CED6] hover:text-[#F2F4F5]"
@@ -338,14 +338,14 @@ function ArchiveScreen({
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-[#89939D] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#89939D] pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
             placeholder="Search archive..."
             aria-label="Search archived experiments"
-            className="w-full pl-9 pr-3 py-2 comic-textbox rounded-sm text-xs font-mono text-[#DEE3EA] placeholder:text-[#89939D] focus:outline-none focus:border-[#54C8FF]"
+            className="w-full min-h-[44px] pl-9 pr-3 py-2 comic-textbox rounded-sm text-base sm:text-xs font-mono text-[#DEE3EA] placeholder:text-[#89939D] focus:outline-none focus:border-[#54C8FF]"
           />
         </div>
       </section>
@@ -353,7 +353,7 @@ function ArchiveScreen({
       {/* Session List */}
       {filtered.length === 0 ? (
         <ComicPanel caption="ARCHIVE STATUS">
-          <div className="p-12 text-center space-y-4">
+          <div className="p-8 sm:p-12 text-center space-y-4">
             <FileText className="w-8 h-8 text-[#89939D] mx-auto" />
             <div className="space-y-1">
               <h2 className="font-display text-lg font-bold text-[#F2F4F5] uppercase">
@@ -369,7 +369,7 @@ function ArchiveScreen({
               <button
                 type="button"
                 onClick={onStartFirst}
-                className="comic-btn-primary px-5 py-2.5 text-xs font-mono font-bold uppercase bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a]"
+                className="comic-btn-primary w-full sm:w-auto min-h-[48px] px-5 py-2.5 text-xs font-mono font-bold uppercase bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a]"
               >
                 Start First Experiment
               </button>
@@ -384,7 +384,7 @@ function ArchiveScreen({
                 key={sess.sessionId}
                 type="button"
                 onClick={() => openSession(sess)}
-                className="text-left comic-panel comic-halftone rounded-md p-5 space-y-3 hover:border-[#54C8FF] hover:bg-[#101822] transition-all"
+                className="w-full text-left comic-panel comic-halftone rounded-md p-4 sm:p-5 space-y-3 hover:border-[#54C8FF] hover:bg-[#101822] transition-all"
               >
                 <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#89939D]">
                   <span>
@@ -411,7 +411,7 @@ function ArchiveScreen({
                 type="button"
                 disabled={loadingMore}
                 onClick={onLoadMore}
-                className="comic-btn-ink px-5 py-2.5 text-xs font-mono uppercase bg-[#0D1219] text-[#54C8FF] border-[#54C8FF]/60 rounded-sm hover:bg-[#101C28] disabled:opacity-60"
+                className="comic-btn-ink w-full sm:w-auto min-h-[44px] px-5 py-2.5 text-xs font-mono uppercase bg-[#0D1219] text-[#54C8FF] border-[#54C8FF]/60 rounded-sm hover:bg-[#101C28] disabled:opacity-60"
               >
                 {loadingMore ? "Decrypting Older Dossiers..." : "Load Older Trials"}
               </button>

@@ -1,4 +1,13 @@
-import { Menu, X, Play, ShieldAlert } from "lucide-react";
+import {
+  Archive,
+  Compass,
+  LayoutGrid,
+  Menu,
+  Play,
+  ShieldAlert,
+  SlidersHorizontal,
+  X
+} from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { AudioController } from "./AudioController.jsx";
@@ -176,12 +185,12 @@ function FacilityShell({
 
   const sidebarContent = (
     <div className="flex flex-col justify-between h-full comic-halftone">
-      <div className="flex flex-col min-h-0">
+      <div className="flex flex-col min-h-0 flex-1">
         {/* Graphic Novel Dossier Brand Header */}
         <button
           type="button"
           onClick={() => handleRowClick(() => onNavigate("control-room"))}
-          className="h-20 px-4 flex items-center gap-3 bg-[#070A0F]/45 border-b-2 border-[#25313E]/80 text-left hover:bg-[#10161E]/65 transition-colors shrink-0"
+          className="min-h-[68px] lg:h-20 px-4 pr-14 lg:pr-4 flex items-center gap-3 bg-[#070A0F]/45 border-b-2 border-[#25313E]/80 text-left hover:bg-[#10161E]/65 transition-colors shrink-0"
         >
           <div className="w-10 h-10 rounded-sm overflow-hidden border-2 border-[#FF5555]/70 shrink-0 bg-[#080A0D] shadow-[2px_2px_0_rgba(0,0,0,0.9)]">
             <img
@@ -215,7 +224,7 @@ function FacilityShell({
         {/* Numbered Dossier Navigation */}
         <nav
           aria-label="Facility navigation"
-          className="flex flex-col gap-1.5 px-2.5 py-3 overflow-y-auto"
+          className="flex flex-col gap-1.5 px-2.5 py-3 overflow-y-auto flex-1 overscroll-contain"
         >
           {navRows.map((row) => (
             <motion.button
@@ -225,7 +234,7 @@ function FacilityShell({
               whileTap={{ scale: 0.99 }}
               onClick={() => handleRowClick(row.onClick)}
               aria-current={row.isActive ? "page" : undefined}
-              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-sm transition-colors text-left ${
+              className={`w-full min-h-[44px] flex items-center justify-between px-2.5 py-2 rounded-sm transition-colors text-left ${
                 row.isActive
                   ? "bg-[#111821] text-[#F2F4F5] font-semibold border-2 border-[#B5FF55] shadow-[3px_3px_0_rgba(0,0,0,0.9)]"
                   : "text-[#C6CED6] hover:bg-[#10161E]/85 hover:text-[#F2F4F5] border-2 border-transparent hover:border-[#27323F]"
@@ -255,9 +264,20 @@ function FacilityShell({
         </nav>
       </div>
 
-      {/* E.V.E. Core System Status Footer Widget */}
-      <div className="p-3 bg-[#06090D]/45 border-t-2 border-[#25313E]/80 shrink-0">
-        <div className="p-3 rounded-sm bg-[#0A0F16]/55 border-2 border-[#FF5555]/45 shadow-[3px_3px_0_rgba(0,0,0,0.85)] flex flex-col gap-1.5">
+      {/* E.V.E. Core System Status + Mobile Quick Controls */}
+      <div className="p-3 bg-[#06090D]/55 border-t-2 border-[#25313E]/80 shrink-0 space-y-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-3">
+        {hasActiveExperiment && onAbortExperiment && (
+          <button
+            type="button"
+            onClick={() => handleRowClick(onAbortExperiment)}
+            className="lg:hidden comic-btn-ink w-full min-h-[44px] px-3 py-2 rounded-sm bg-[#5E1418] hover:bg-[#7A1B20] border-[#FF5555]/70 text-[#FFDAD6] font-mono text-[11px] font-bold tracking-widest uppercase inline-flex items-center justify-center gap-1.5"
+          >
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>ABORT ACTIVE TRIAL</span>
+          </button>
+        )}
+
+        <div className="p-3 rounded-sm bg-[#0A0F16]/65 border-2 border-[#FF5555]/45 shadow-[3px_3px_0_rgba(0,0,0,0.85)] flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[9px] tracking-[0.14em] text-[#89939D] uppercase font-semibold">
               E.V.E. CORE STATE
@@ -277,6 +297,60 @@ function FacilityShell({
     </div>
   );
 
+  const mobileTabs = [
+    {
+      id: "control",
+      label: "Control",
+      icon: LayoutGrid,
+      active: activeScreen === "control-room",
+      onClick: () => {
+        setMobileOpen(false);
+        onNavigate("control-room");
+      }
+    },
+    {
+      id: "protocols",
+      label: "Protocols",
+      icon: Compass,
+      active: activeScreen === "categories",
+      onClick: () => {
+        setMobileOpen(false);
+        onNavigate("categories");
+      }
+    },
+    {
+      id: "sim",
+      label: hasActiveExperiment ? `Stage ${activeStage || 1}` : "Trial",
+      icon: Play,
+      active: activeScreen === "experiment",
+      onClick: () => {
+        setMobileOpen(false);
+        if (hasActiveExperiment) {
+          onNavigate("experiment");
+        } else {
+          onQuickStart();
+        }
+      }
+    },
+    {
+      id: "archive",
+      label: "Archive",
+      icon: Archive,
+      active: activeScreen === "archive",
+      onClick: () => {
+        setMobileOpen(false);
+        onNavigate("archive");
+      }
+    },
+    {
+      id: "calibrate",
+      label: "System",
+      icon: SlidersHorizontal,
+      active: activeScreen === "settings" || activeScreen === "classifications",
+      onClick: () => setMobileOpen(true)
+    }
+  ];
+
   return (
     <div className="min-h-screen bg-transparent text-[#F2F4F5] relative">
       {/* Desktop Fixed Sidebar */}
@@ -284,7 +358,7 @@ function FacilityShell({
         {sidebarContent}
       </aside>
 
-      {/* Mobile Drawer Sidebar */}
+      {/* Mobile & Tablet Drawer Sidebar */}
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
@@ -292,12 +366,15 @@ function FacilityShell({
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative w-72 max-w-[85vw] h-full bg-[#090D13] border-r-2 border-[#B5FF55] shadow-[6px_0_0_rgba(0,0,0,0.95)] z-10 flex flex-col">
+          <aside
+            aria-label="Mobile facility drawer"
+            className="relative w-72 max-w-[86vw] h-full bg-[#090D13] border-r-2 border-[#B5FF55] shadow-[6px_0_0_rgba(0,0,0,0.95)] z-10 flex flex-col pt-[env(safe-area-inset-top)]"
+          >
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close navigation menu"
-              className="absolute top-3 right-3 p-1.5 rounded-sm bg-[#151B22] border-2 border-[#27323F] text-[#C6CED6] hover:text-[#F2F4F5]"
+              className="absolute top-[calc(0.65rem+env(safe-area-inset-top))] right-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-sm bg-[#151B22] border-2 border-[#27323F] text-[#C6CED6] hover:text-[#F2F4F5] z-20"
             >
               <X className="w-4 h-4" />
             </button>
@@ -308,24 +385,24 @@ function FacilityShell({
 
       {/* Main Content Shell */}
       <div className="relative z-10 lg:pl-72 flex flex-col min-h-screen">
-        {/* Top Comic Dossier Telemetry Header */}
-        <header className="sticky top-0 z-40 h-16 sm:h-20 bg-[#080B10]/58 backdrop-blur-md border-b-2 border-[#25313E]/85 shadow-[0_4px_0_rgba(0,0,0,0.65)]">
-          <div className="h-full w-full px-4 sm:px-6 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+        {/* Compact Top Comic Dossier Telemetry Header */}
+        <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-[#080B10]/85 md:bg-[#080B10]/65 md:backdrop-blur-md border-b-2 border-[#25313E]/85 shadow-[0_4px_0_rgba(0,0,0,0.65)]">
+          <div className="h-12 sm:h-14 lg:h-20 w-full px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-4 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open navigation menu"
-                className="lg:hidden p-2 rounded-sm bg-[#10151A] border-2 border-[#27323F] text-[#F2F4F5] hover:border-[#B5FF55] shadow-[2px_2px_0_rgba(0,0,0,0.9)]"
+                className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-sm bg-[#10151A] border-2 border-[#27323F] text-[#F2F4F5] hover:border-[#B5FF55] shadow-[2px_2px_0_rgba(0,0,0,0.9)] shrink-0"
               >
                 <Menu className="w-4 h-4" />
               </button>
 
               <div className="flex flex-col min-w-0">
-                <span className="font-mono text-[9px] tracking-[0.12em] text-[#89939D] uppercase whitespace-nowrap">
-                  SUBJECT ID
+                <span className="font-mono text-[8px] sm:text-[9px] tracking-[0.12em] text-[#89939D] uppercase whitespace-nowrap leading-none">
+                  SUBJECT
                 </span>
-                <span className="font-mono text-xs sm:text-sm text-[#54C8FF] font-bold tracking-wider truncate">
+                <span className="font-mono text-[11px] sm:text-sm text-[#54C8FF] font-bold tracking-wider truncate max-w-[92px] sm:max-w-[160px] lg:max-w-none">
                   {profile.subjectId}
                 </span>
               </div>
@@ -343,7 +420,7 @@ function FacilityShell({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <AudioController
                 soundEnabled={profile.soundEnabled}
                 onToggleSound={onToggleSound}
@@ -352,7 +429,6 @@ function FacilityShell({
 
               <motion.button
                 type="button"
-                whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => {
                   if (hasActiveExperiment) {
@@ -361,10 +437,16 @@ function FacilityShell({
                     onQuickStart();
                   }
                 }}
-                className="comic-btn-primary inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-sm bg-[#B5FF55] text-[#081200] font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-[#c8ff7c] whitespace-nowrap"
+                aria-label={hasActiveExperiment ? "Resume active trial" : "Begin new experiment"}
+                className="comic-btn-primary min-h-[40px] sm:min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 rounded-sm bg-[#B5FF55] text-[#081200] font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-[#c8ff7c] whitespace-nowrap"
               >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>{hasActiveExperiment ? "Resume Trial" : "Begin Experiment"}</span>
+                <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                <span className="sm:hidden">
+                  {hasActiveExperiment ? "Resume" : "Trial"}
+                </span>
+                <span className="hidden sm:inline">
+                  {hasActiveExperiment ? "Resume Trial" : "Begin Experiment"}
+                </span>
               </motion.button>
 
               <div className="hidden md:flex items-center gap-3 pl-3 border-l-2 border-[#1E2731]">
@@ -390,7 +472,45 @@ function FacilityShell({
         </header>
 
         {/* Main Viewport */}
-        <div className="flex-1 w-full pb-8 lg:pb-24">{children}</div>
+        <div className="flex-1 w-full pb-[calc(4.75rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:pb-6 lg:pb-24">
+          {children}
+        </div>
+
+        {/* Mobile & Tablet Compact Bottom Thumb Navigation Bar (hidden on very short landscape screens so vertical viewport stays open) */}
+        <nav
+          aria-label="Mobile quick navigation"
+          className="lg:hidden [@media(max-height:480px)]:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#080B10]/94 border-t-2 border-[#25313E] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(0,0,0,0.72)]"
+        >
+          <div className="grid grid-cols-5 items-stretch h-[52px] sm:h-14">
+            {mobileTabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={tab.onClick}
+                  aria-current={tab.active ? "page" : undefined}
+                  className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+                    tab.active
+                      ? "text-[#B5FF55] bg-[#111821]/75"
+                      : "text-[#9BA5B0] active:bg-[#10151A]"
+                  }`}
+                >
+                  {tab.active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 inset-x-3 h-[2px] bg-[#B5FF55]"
+                    />
+                  )}
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="font-mono text-[10px] leading-none tracking-tight truncate max-w-full">
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
 
         {/* Bottom Live Telemetry Footer (Desktop lg+) */}
         <footer className="hidden lg:block fixed bottom-0 left-72 right-0 h-14 bg-[#070A0F]/62 backdrop-blur-md border-t-2 border-[#25313E]/85 z-40">

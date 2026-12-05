@@ -285,16 +285,16 @@ function ExperimentWorkspace({
 
   if (loadingScenario) {
     return (
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
+      <main className="max-w-4xl mx-auto px-3.5 sm:px-6 py-10 sm:py-16 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-16">
         <ComicPanel tone="lime" caption="SYNAPSE COMPILER // CHAMBER LOADING">
-          <div className="p-10 text-center space-y-5">
+          <div className="p-6 sm:p-10 text-center space-y-4 sm:space-y-5">
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-sm border-2 border-[#B5FF55] bg-[#0A0F14] text-[#B5FF55] shadow-[3px_3px_0_rgba(0,0,0,0.9)]">
               <RefreshCw className="w-6 h-6 animate-spin" />
             </div>
             <div className="font-mono text-xs font-bold uppercase tracking-widest text-[#54C8FF]">
               SYNAPSE COMPILER ACTIVE
             </div>
-            <h1 className="font-display text-2xl font-bold text-[#F2F4F5] uppercase">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F2F4F5] uppercase">
               E.V.E. is constructing your chamber scenario
             </h1>
             <p className="text-sm text-[#C6CED6] max-w-md mx-auto">
@@ -308,13 +308,13 @@ function ExperimentWorkspace({
 
   if (scenarioError || !scenario) {
     return (
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
+      <main className="max-w-3xl mx-auto px-3.5 sm:px-6 py-10 sm:py-16 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-16">
         <ComicPanel tone="crimson" caption="SYNTHESIS LINK INTERRUPTED" badge="OFFLINE OPTION" badgeTone="amber">
-          <div className="p-8 space-y-5">
+          <div className="p-5 sm:p-8 space-y-5">
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-[#FF5555] shrink-0 mt-0.5" />
               <div className="space-y-1.5">
-                <h1 className="font-display text-xl font-bold text-[#F2F4F5] uppercase">
+                <h1 className="font-display text-lg sm:text-xl font-bold text-[#F2F4F5] uppercase">
                   Scenario Generation Unavailable
                 </h1>
                 <p className="text-sm text-[#C6CED6] leading-relaxed">
@@ -324,7 +324,7 @@ function ExperimentWorkspace({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-2">
               {onSignInGoogle && (
                 <button
                   type="button"
@@ -332,7 +332,7 @@ function ExperimentWorkspace({
                     await onSignInGoogle();
                     onRetryScenario?.();
                   }}
-                  className="comic-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-mono font-bold uppercase bg-[#54C8FF] text-[#04141D] rounded-sm hover:bg-[#82D8FF]"
+                  className="comic-btn-primary inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-xs font-mono font-bold uppercase bg-[#54C8FF] text-[#04141D] rounded-sm hover:bg-[#82D8FF]"
                 >
                   <span>Sign in with Google for Live AI</span>
                 </button>
@@ -341,7 +341,7 @@ function ExperimentWorkspace({
               <button
                 type="button"
                 onClick={onRetryScenario}
-                className="comic-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-mono font-bold uppercase bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c8ff7c]"
+                className="comic-btn-primary inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-xs font-mono font-bold uppercase bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c8ff7c]"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Retry Live AI Generation</span>
@@ -350,7 +350,7 @@ function ExperimentWorkspace({
               <button
                 type="button"
                 onClick={onUseCalibrationScenario}
-                className="comic-btn-ink px-4 py-2 text-xs font-mono font-semibold uppercase bg-[#121820] text-[#DEE3EA] rounded-sm hover:border-[#54C8FF]"
+                className="comic-btn-ink inline-flex items-center justify-center px-4 min-h-[44px] text-xs font-mono font-semibold uppercase bg-[#121820] text-[#DEE3EA] rounded-sm hover:border-[#54C8FF]"
               >
                 Load Offline Calibration Scenario
               </button>
@@ -358,7 +358,7 @@ function ExperimentWorkspace({
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-4 py-2 text-xs font-mono text-[#89939D] hover:text-[#F2F4F5] transition-colors"
+                className="inline-flex items-center justify-center px-4 min-h-[44px] text-xs font-mono text-[#89939D] hover:text-[#F2F4F5] transition-colors"
               >
                 Return to Control Room
               </button>
@@ -708,12 +708,15 @@ function ExperimentWorkspace({
   });
 
   return (
-    <main ref={workspaceRef} className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-28 space-y-6">
+    <main
+      ref={workspaceRef}
+      className="max-w-7xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-8 pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-28 space-y-5 sm:space-y-6"
+    >
       {/* Top Chamber Telemetry & Comic Sequence Stepper */}
       <ComicPanel tone="cyan" caption="CHAMBER TELEMETRY // ACTIVE SEQUENCE">
-        <div className="p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1.5">
+        <div className="p-4 sm:p-5 space-y-3.5 sm:space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+            <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-widest">
                 <ComicStamp tone="cyan">{scenario.category}</ComicStamp>
                 <ComicStamp tone="lime">{scenario.difficulty}</ComicStamp>
@@ -721,20 +724,20 @@ function ExperimentWorkspace({
                   {scenario.sourceMode === "ai" ? "LIVE E.V.E. SYNTHESIS" : "OFFLINE CALIBRATION"}
                 </span>
               </div>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F2F4F5] uppercase">
+              <h1 className="font-display text-lg sm:text-2xl font-bold text-[#F2F4F5] uppercase text-balance">
                 {scenario.title}
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="px-3 py-1.5 rounded-sm bg-[#070B10] border-2 border-[#25313E] font-mono text-xs text-[#C6CED6] tabular-nums shadow-[2px_2px_0_rgba(0,0,0,0.85)]">
-                ELAPSED: <span className="text-[#F2F4F5] font-bold">{elapsedFormatted}</span>
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <div className="px-3 min-h-[40px] sm:min-h-[32px] inline-flex items-center rounded-sm bg-[#070B10] border-2 border-[#25313E] font-mono text-xs text-[#C6CED6] tabular-nums shadow-[2px_2px_0_rgba(0,0,0,0.85)]">
+                ELAPSED: <span className="text-[#F2F4F5] font-bold ml-1">{elapsedFormatted}</span>
               </div>
 
               {stage === 1 && profile.timedDecisions && (
                 <div
                   aria-live="polite"
-                  className={`inline-flex items-center gap-1.5 font-mono tabular-nums text-xs px-3 py-1.5 rounded-sm border-2 shadow-[2px_2px_0_rgba(0,0,0,0.85)] ${
+                  className={`inline-flex items-center gap-1.5 font-mono tabular-nums text-xs px-3 min-h-[40px] sm:min-h-[32px] rounded-sm border-2 shadow-[2px_2px_0_rgba(0,0,0,0.85)] ${
                     secondsRemaining <= 15
                       ? "border-[#FF5555] text-[#FF8A8A] bg-[#420B11]"
                       : "border-[#54C8FF]/70 text-[#54C8FF] bg-[#07111A]"
@@ -743,7 +746,7 @@ function ExperimentWorkspace({
                   <Clock className="w-3.5 h-3.5" />
                   <span>
                     {secondsRemaining > 0
-                      ? `00:${String(secondsRemaining).padStart(2, "0")} REMAINING`
+                      ? `00:${String(secondsRemaining).padStart(2, "0")} LEFT`
                       : "TIME ELAPSED"}
                   </span>
                 </div>
@@ -752,16 +755,16 @@ function ExperimentWorkspace({
               <button
                 type="button"
                 onClick={() => setTimerPaused((p) => !p)}
-                className="comic-btn-ink inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#10161E] font-mono text-[11px] text-[#C6CED6] hover:text-[#F2F4F5]"
+                className="comic-btn-ink inline-flex items-center gap-1.5 px-3 min-h-[44px] sm:min-h-[34px] rounded-sm bg-[#10161E] font-mono text-xs sm:text-[11px] text-[#C6CED6] hover:text-[#F2F4F5]"
               >
                 {timerPaused ? (
                   <>
-                    <Play className="w-3 h-3 text-[#B5FF55]" />
+                    <Play className="w-3.5 h-3.5 text-[#B5FF55]" />
                     <span>Resume</span>
                   </>
                 ) : (
                   <>
-                    <Pause className="w-3 h-3 text-[#54C8FF]" />
+                    <Pause className="w-3.5 h-3.5 text-[#54C8FF]" />
                     <span>Pause</span>
                   </>
                 )}
@@ -770,40 +773,49 @@ function ExperimentWorkspace({
               <button
                 type="button"
                 onClick={onCancel}
-                className="font-mono text-xs text-[#89939D] hover:text-[#FF5555] transition-colors"
+                className="min-h-[44px] sm:min-h-[34px] px-2.5 inline-flex items-center font-mono text-xs text-[#89939D] hover:text-[#FF5555] transition-colors"
               >
                 Exit Trial
               </button>
             </div>
           </div>
 
-          {/* Dynamic 5-Stage Progress Bar */}
-          <ol className="grid grid-cols-5 gap-2 pt-3 border-t-2 border-[#1E2731]">
-            {STAGE_LABELS.map((item) => {
-              const active = stage === item.stage;
-              const done = stage > item.stage;
-              return (
-                <li key={item.stage} className="space-y-1.5">
-                  <div
-                    className={`h-2 rounded-sm border border-black/50 transition-colors ${
-                      active ? "bg-[#B5FF55]" : done ? "bg-[#54C8FF]" : "bg-[#1A222C]"
-                    }`}
-                  />
-                  <div
-                    className={`text-[10px] sm:text-[11px] font-mono truncate ${
-                      active
-                        ? "text-[#B5FF55] font-bold"
-                        : done
-                        ? "text-[#54C8FF]"
-                        : "text-[#89939D]"
-                    }`}
-                  >
-                    {item.label}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+          {/* Mobile Active Stage Summary + Desktop/Tablet 5-Stage Progress Bar */}
+          <div className="pt-3 border-t-2 border-[#1E2731] space-y-2">
+            <div className="sm:hidden flex items-center justify-between font-mono text-[11px] uppercase tracking-wider">
+              <span className="text-[#B5FF55] font-bold">
+                {STAGE_LABELS[stage - 1]?.label}
+              </span>
+              <span className="text-[#89939D] tabular-nums">STAGE 0{stage} / 05</span>
+            </div>
+
+            <ol className="grid grid-cols-5 gap-1.5 sm:gap-2">
+              {STAGE_LABELS.map((item) => {
+                const active = stage === item.stage;
+                const done = stage > item.stage;
+                return (
+                  <li key={item.stage} className="space-y-1.5">
+                    <div
+                      className={`h-2 rounded-sm border border-black/50 transition-colors ${
+                        active ? "bg-[#B5FF55]" : done ? "bg-[#54C8FF]" : "bg-[#1A222C]"
+                      }`}
+                    />
+                    <div
+                      className={`hidden sm:block text-[10px] sm:text-[11px] font-mono truncate ${
+                        active
+                          ? "text-[#B5FF55] font-bold"
+                          : done
+                          ? "text-[#54C8FF]"
+                          : "text-[#89939D]"
+                      }`}
+                    >
+                      {item.label}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       </ComicPanel>
 
@@ -814,12 +826,12 @@ function ExperimentWorkspace({
           className="comic-panel-crimson rounded-md p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <p className="text-sm text-[#FF9999] font-medium">{stageError}</p>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {stage === 1 && (
               <button
                 type="button"
                 onClick={handleStage1FallbackCalibration}
-                className="comic-btn-ink px-3 py-1.5 text-xs font-mono bg-[#151B22] text-[#F2F4F5] rounded-sm"
+                className="comic-btn-ink px-3 min-h-[44px] text-xs font-mono bg-[#151B22] text-[#F2F4F5] rounded-sm"
               >
                 Use Offline Continuation
               </button>
@@ -828,7 +840,7 @@ function ExperimentWorkspace({
               <button
                 type="button"
                 onClick={handleStage2FallbackCalibration}
-                className="comic-btn-ink px-3 py-1.5 text-xs font-mono bg-[#151B22] text-[#F2F4F5] rounded-sm"
+                className="comic-btn-ink px-3 min-h-[44px] text-xs font-mono bg-[#151B22] text-[#F2F4F5] rounded-sm"
               >
                 Use Offline Continuation
               </button>
@@ -837,7 +849,7 @@ function ExperimentWorkspace({
               <button
                 type="button"
                 onClick={handleFallbackCalibrationReport}
-                className="comic-btn-ink px-3 py-1.5 text-xs font-mono bg-[#151B22] text-[#F2F4F5] rounded-sm"
+                className="comic-btn-ink px-3 min-h-[44px] text-xs font-mono bg-[#151B22] text-[#F2F4F5] rounded-sm"
               >
                 Compile Offline Report
               </button>
@@ -858,13 +870,13 @@ function ExperimentWorkspace({
               badgeTone="cyan"
               className="lg:col-span-8 flex flex-col justify-between"
             >
-              <div className="p-6 space-y-5 flex-1 flex flex-col justify-between">
+              <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 flex-1 flex flex-col justify-between">
                 <div className="space-y-4">
-                  <p className="text-[15px] sm:text-base text-[#F2F4F5] leading-relaxed whitespace-pre-line">
+                  <p className="text-sm sm:text-base text-[#F2F4F5] leading-relaxed whitespace-pre-line">
                     {scenario.scenario}
                   </p>
 
-                  <div className="p-4 rounded-sm bg-[#070B10] border-2 border-[#B5FF55]/45 shadow-[3px_3px_0_rgba(0,0,0,0.85)]">
+                  <div className="p-3.5 sm:p-4 rounded-sm bg-[#070B10] border-2 border-[#B5FF55]/45 shadow-[3px_3px_0_rgba(0,0,0,0.85)]">
                     <div className="font-mono text-[10px] font-bold uppercase text-[#89939D] mb-1">
                       PRIMARY DIRECTIVE OBJECTIVE
                     </div>
@@ -894,11 +906,11 @@ function ExperimentWorkspace({
             <aside data-gsap="stage-block" className="lg:col-span-4 flex flex-col gap-4">
               <ComicPanel caption="CAM-01 // OBSERVATION POD" badge="LIVE FEED" badgeTone="lime">
                 <div className="p-3.5 space-y-2">
-                  <div className="relative h-36 rounded-sm overflow-hidden bg-[#06090D] border-2 border-[#1E2731] flex items-center justify-center">
-                    <div className="w-28 h-28">
+                  <div className="relative h-32 sm:h-36 rounded-sm overflow-hidden bg-[#06090D] border-2 border-[#1E2731] flex items-center justify-center">
+                    <div className="w-24 h-24 sm:w-28 sm:h-28">
                       <EveSvgFallback eveState={eveState} mode="compact" />
                     </div>
-                    <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-sm bg-[#080A0D]/90 border border-[#25313E] font-mono text-[10px] text-[#F2F4F5]">
+                    <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-sm bg-[#080A0D]/90 border border-[#25313E] font-mono text-[10px] text-[#F2F4F5] max-w-[calc(100%-1rem)] truncate">
                       SUBJECT: {profile.subjectId} // {eveState}
                     </div>
                   </div>
@@ -921,21 +933,21 @@ function ExperimentWorkspace({
 
           {/* Interactive Choice Cards + Mode Switch */}
           <ComicPanel data-gsap="stage-block" caption="BRANCH SELECTION // ISSUE CHOICE">
-            <div className="p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 sm:p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <h2 className="font-display text-lg font-bold text-[#F2F4F5] uppercase">
                     Select Your Action
                   </h2>
-                  <p className="font-mono text-[10px] text-[#89939D]">
+                  <p className="hidden md:block font-mono text-[10px] text-[#89939D]">
                     Press number keys [1–{scenario.choices?.length ?? 0}] or click a branch card to stage override
                   </p>
                 </div>
-                <div className="flex items-center gap-1 p-1 bg-[#070B10] border-2 border-[#25313E] rounded-sm">
+                <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-[#070B10] border-2 border-[#25313E] rounded-sm w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setDecisionMode("choice")}
-                    className={`px-3 py-1.5 text-xs font-mono uppercase rounded-sm transition-colors ${
+                    className={`px-3 min-h-[44px] sm:min-h-[34px] text-xs font-mono uppercase rounded-sm transition-colors ${
                       decisionMode === "choice"
                         ? "bg-[#151B22] border border-[#B5FF55]/60 text-[#B5FF55] font-bold"
                         : "text-[#C6CED6] hover:text-[#F2F4F5]"
@@ -946,7 +958,7 @@ function ExperimentWorkspace({
                   <button
                     type="button"
                     onClick={() => setDecisionMode("freeform")}
-                    className={`px-3 py-1.5 text-xs font-mono uppercase rounded-sm transition-colors ${
+                    className={`px-3 min-h-[44px] sm:min-h-[34px] text-xs font-mono uppercase rounded-sm transition-colors ${
                       decisionMode === "freeform"
                         ? "bg-[#151B22] border border-[#B5FF55]/60 text-[#B5FF55] font-bold"
                         : "text-[#C6CED6] hover:text-[#F2F4F5]"
@@ -958,7 +970,7 @@ function ExperimentWorkspace({
               </div>
 
               {decisionMode === "choice" ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
                   {(Array.isArray(scenario.choices) ? scenario.choices : []).map((choice, idx) => {
                     const selected = selectedChoiceId === choice.id;
                     return (
@@ -971,7 +983,7 @@ function ExperimentWorkspace({
                           playClick();
                           setSelectedChoiceId(choice.id);
                         }}
-                        className={`text-left p-5 rounded-sm border-2 transition-all flex flex-col justify-between gap-3 comic-halftone ${
+                        className={`text-left p-4 sm:p-5 rounded-sm border-2 transition-all flex flex-col justify-between gap-3 comic-halftone ${
                           selected
                             ? "bg-[#111C0A] border-[#B5FF55] shadow-[4px_4px_0_rgba(0,0,0,0.95)]"
                             : "bg-[#080C12] border-[#25313E] shadow-[3px_3px_0_rgba(0,0,0,0.88)] hover:border-[#54C8FF]"
@@ -983,7 +995,7 @@ function ExperimentWorkspace({
                               BRANCH {choice.id}
                             </ComicStamp>
                             <span className="text-[#89939D] flex items-center gap-1.5">
-                              <span>[HOTKEY: {idx + 1}]</span>
+                              <span className="hidden md:inline">[HOTKEY: {idx + 1}]</span>
                               {selected && <Check className="w-4 h-4 text-[#B5FF55]" />}
                             </span>
                           </div>
@@ -1019,7 +1031,7 @@ function ExperimentWorkspace({
                 />
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t-2 border-[#1E2731]">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 pt-4 border-t-2 border-[#1E2731]">
                 <div className="md:col-span-8">
                   <DataStreamInput
                     id="stage1-reasoning"
@@ -1063,7 +1075,7 @@ function ExperimentWorkspace({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="comic-btn-primary inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a] disabled:opacity-60"
+                  className="comic-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a] disabled:opacity-60"
                 >
                   <Fingerprint className="w-4 h-4" />
                   <span>{busy ? "Evaluating Variable Shift..." : "Commit Initial Decision"}</span>
@@ -1085,12 +1097,12 @@ function ExperimentWorkspace({
             badge="TWIST DETECTED"
             badgeTone="crimson"
           >
-            <div className="p-6 sm:p-8 space-y-4">
+            <div className="p-4 sm:p-8 space-y-4">
               <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#FF5555] uppercase tracking-wider">
                 <span className="w-2 h-2 rounded-full bg-[#FF5555] animate-ping" />
                 <span>CONCEALED EVIDENCE SURFACED</span>
               </div>
-              <p className="text-base sm:text-lg text-[#F2F4F5] leading-relaxed">
+              <p className="text-sm sm:text-lg text-[#F2F4F5] leading-relaxed">
                 {twist.newInformation}
               </p>
               <div className="text-xs font-mono text-[#C6CED6] pt-3 border-t-2 border-[#FF5555]/30">
@@ -1101,7 +1113,7 @@ function ExperimentWorkspace({
           </ComicPanel>
 
           <ComicPanel data-gsap="stage-block" caption="E.V.E. REVISION PROMPT">
-            <div className="p-6 space-y-5">
+            <div className="p-4 sm:p-6 space-y-5">
               <ComicSpeechPlate speaker="E.V.E. // VARIABLE EVALUATOR" tone="cyan">
                 <p className="text-sm text-[#F2F4F5]">{twist.revisionPrompt}</p>
                 <p className="text-xs font-mono text-[#C6CED6] mt-2">
@@ -1110,11 +1122,11 @@ function ExperimentWorkspace({
                 </p>
               </ComicSpeechPlate>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <button
                   type="button"
                   onClick={() => setReviseMode("hold")}
-                  className={`p-4 text-left rounded-sm border-2 transition-all shadow-[3px_3px_0_rgba(0,0,0,0.9)] ${
+                  className={`p-4 min-h-[60px] text-left rounded-sm border-2 transition-all shadow-[3px_3px_0_rgba(0,0,0,0.9)] ${
                     reviseMode === "hold"
                       ? "bg-[#111C0A] border-[#B5FF55]"
                       : "bg-[#080C12] border-[#25313E] hover:border-[#54C8FF]"
@@ -1142,7 +1154,7 @@ function ExperimentWorkspace({
                       setRevisedChoiceId(alt.id);
                     }
                   }}
-                  className={`p-4 text-left rounded-sm border-2 transition-all shadow-[3px_3px_0_rgba(0,0,0,0.9)] ${
+                  className={`p-4 min-h-[60px] text-left rounded-sm border-2 transition-all shadow-[3px_3px_0_rgba(0,0,0,0.9)] ${
                     reviseMode === "revise"
                       ? "bg-[#091824] border-[#54C8FF]"
                       : "bg-[#080C12] border-[#25313E] hover:border-[#54C8FF]"
@@ -1171,7 +1183,7 @@ function ExperimentWorkspace({
                         key={`${choice.id}-${idx}`}
                         type="button"
                         onClick={() => setRevisedChoiceId(choice.id)}
-                        className={`w-full text-left p-4 rounded-sm border-2 transition-colors shadow-[2px_2px_0_rgba(0,0,0,0.88)] ${
+                        className={`w-full min-h-[52px] text-left p-4 rounded-sm border-2 transition-colors shadow-[2px_2px_0_rgba(0,0,0,0.88)] ${
                           selected
                             ? "bg-[#091824] border-[#54C8FF]"
                             : "bg-[#080C12] border-[#25313E] hover:border-[#54C8FF]/60"
@@ -1188,7 +1200,7 @@ function ExperimentWorkspace({
                   <button
                     type="button"
                     onClick={() => setRevisedChoiceId("freeform")}
-                    className={`w-full text-left p-4 rounded-sm border-2 transition-colors shadow-[2px_2px_0_rgba(0,0,0,0.88)] ${
+                    className={`w-full min-h-[52px] text-left p-4 rounded-sm border-2 transition-colors shadow-[2px_2px_0_rgba(0,0,0,0.88)] ${
                       revisedChoiceId === "freeform"
                         ? "bg-[#091824] border-[#54C8FF]"
                         : "bg-[#080C12] border-[#25313E] hover:border-[#54C8FF]/60"
@@ -1217,7 +1229,7 @@ function ExperimentWorkspace({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-4 border-t-2 border-[#1E2731]">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 pt-4 border-t-2 border-[#1E2731]">
                 <div className="md:col-span-8">
                   <DataStreamInput
                     id="stage2-reasoning"
@@ -1260,7 +1272,7 @@ function ExperimentWorkspace({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="comic-btn-primary inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a] disabled:opacity-60"
+                  className="comic-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a] disabled:opacity-60"
                 >
                   <span>{busy ? "Computing Consequences..." : "Lock Final Directive"}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1281,8 +1293,8 @@ function ExperimentWorkspace({
             badge={consequence.tensionShift}
             badgeTone="amber"
           >
-            <div className="p-6 sm:p-8 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="p-4 sm:p-8 space-y-5 sm:space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                 <div className="p-4 rounded-sm bg-[#070B10] border-2 border-[#B5FF55]/45 shadow-[3px_3px_0_rgba(0,0,0,0.9)] space-y-2">
                   <h2 className="font-mono text-xs font-bold text-[#B5FF55] uppercase">
                     PANEL A // Immediate Outcome
@@ -1347,7 +1359,7 @@ function ExperimentWorkspace({
             </div>
           </ComicPanel>
 
-          <div data-gsap="stage-block" className="flex flex-wrap items-center justify-end gap-3">
+          <div data-gsap="stage-block" className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-3">
             {profile.followUpEnabled ? (
               <motion.button
                 type="button"
@@ -1359,7 +1371,7 @@ function ExperimentWorkspace({
                   labAudio.playEveVoicePulse(0.65);
                   setStage(4);
                 }}
-                className="comic-btn-primary inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c8ff7c]"
+                className="comic-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c8ff7c]"
               >
                 <span>Enter E.V.E. Interrogation</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1369,7 +1381,7 @@ function ExperimentWorkspace({
                 <button
                   type="button"
                   onClick={() => setStage(4)}
-                  className="comic-btn-ink px-4 py-2.5 text-xs font-mono uppercase bg-[#121820] text-[#DEE3EA] rounded-sm hover:border-[#54C8FF]"
+                  className="comic-btn-ink w-full sm:w-auto px-4 min-h-[48px] text-xs font-mono uppercase bg-[#121820] text-[#DEE3EA] rounded-sm hover:border-[#54C8FF]"
                 >
                   Speak with E.V.E. Anyway
                 </button>
@@ -1377,7 +1389,7 @@ function ExperimentWorkspace({
                   type="button"
                   disabled={busy}
                   onClick={handleGenerateReport}
-                  className="comic-btn-primary inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a]"
+                  className="comic-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a]"
                 >
                   <span>{busy ? "Compiling Report..." : "Generate Decision Analysis"}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1390,7 +1402,7 @@ function ExperimentWorkspace({
 
       {/* STAGE 04 — E.V.E. INTERROGATION (NEURAL DISCOURSE DECK) */}
       {stage === 4 && consequence && (
-        <section className="space-y-6">
+        <section className="space-y-5 sm:space-y-6">
           {/* Holographic E.V.E. Core Banner */}
           <ComicPanel
             data-gsap="stage-block"
@@ -1399,41 +1411,41 @@ function ExperimentWorkspace({
             badge={isEveTyping ? "TRANSMITTING" : "LISTENING"}
             badgeTone={isEveTyping ? "lime" : "cyan"}
           >
-            <div className="p-5 sm:p-6 flex flex-col lg:flex-row items-center justify-between gap-6">
-              <div className="flex items-center gap-5 w-full lg:w-auto">
-                <div className="relative flex items-center justify-center w-24 h-24 shrink-0">
+            <div className="p-4 sm:p-6 flex flex-col lg:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6">
+              <div className="flex items-center gap-3.5 sm:gap-5 w-full lg:w-auto">
+                <div className="relative flex items-center justify-center w-16 h-16 sm:w-24 sm:h-24 shrink-0">
                   <EveSvgFallback eveState={eveState} mode="compact" />
                 </div>
 
                 <div className="min-w-0 space-y-1">
-                  <h2 className="font-display text-lg sm:text-xl font-bold text-[#F2F4F5] uppercase truncate">
+                  <h2 className="font-display text-base sm:text-xl font-bold text-[#F2F4F5] uppercase">
                     E.V.E. Interrogation Deck
                   </h2>
-                  <div className="font-mono text-xs text-[#54C8FF]">
-                    TONE: ANALYTICALLY SKEPTICAL · EXAMINING REASONING COHERENCE
+                  <div className="font-mono text-[11px] sm:text-xs text-[#54C8FF]">
+                    TONE: ANALYTICALLY SKEPTICAL · EXAMINING COHERENCE
                   </div>
                 </div>
               </div>
 
               {/* Audio Spectrogram SVG Visualizer */}
-              <div className="w-full lg:w-80 flex flex-col gap-2">
+              <div className="w-full lg:w-80 flex flex-col gap-1.5 sm:gap-2">
                 <div className="flex items-center justify-between font-mono text-[10px] text-[#89939D]">
                   <span>AUDIO SPECTROGRAM [SYNTH-VOICE]</span>
                   <span className="text-[#B5FF55] font-bold">
                     {isEveTyping ? "TRANSMITTING" : "LISTENING"}
                   </span>
                 </div>
-                <div className="h-12 px-2 bg-[#06090D] rounded-sm border-2 border-[#25313E] flex items-center">
-                  <NeuralTelemetrySvg eveState={eveState} className="w-full h-10" />
+                <div className="h-10 sm:h-12 px-2 bg-[#06090D] rounded-sm border-2 border-[#25313E] flex items-center">
+                  <NeuralTelemetrySvg eveState={eveState} className="w-full h-8 sm:h-10" />
                 </div>
               </div>
             </div>
           </ComicPanel>
 
-          {/* 1:3 Split Grid: Left Telemetry Sidebar + Right Discourse Stream */}
-          <div data-gsap="stage-block" className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-            {/* Left Sidebar */}
-            <aside className="lg:col-span-1 space-y-4">
+          {/* Discourse Stream First on Mobile, Sidebar Second (1:3 on Desktop) */}
+          <div data-gsap="stage-block" className="grid grid-cols-1 lg:grid-cols-4 gap-5 sm:gap-6 items-start">
+            {/* Telemetry Sidebar (placed after chat on mobile/tablet so users reach dialogue immediately) */}
+            <aside className="order-2 lg:order-1 lg:col-span-1 space-y-4">
               <ComicPanel caption="DECISION RECAP" badge="LOCKED" badgeTone="crimson">
                 <div className="p-4 space-y-2 text-xs">
                   <div className="font-mono text-[10px] text-[#89939D] uppercase">
@@ -1485,6 +1497,8 @@ function ExperimentWorkspace({
                   <img
                     src="/src/assets/images/lab_chamber_backdrop_1796060398613.jpg"
                     alt="Interrogation chamber camera feed"
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover opacity-65"
                   />
@@ -1496,21 +1510,21 @@ function ExperimentWorkspace({
               </ComicPanel>
             </aside>
 
-            {/* Right Discourse Chamber */}
-            <div className="lg:col-span-3 space-y-5">
+            {/* Primary Discourse Chamber */}
+            <div className="order-1 lg:order-2 lg:col-span-3 space-y-4 sm:space-y-5">
               <ComicPanel
                 caption="SYNAPSE DISCOURSE TRANSCRIPT // CLASSIFIED"
                 badge="ENCRYPTED [V9.4]"
                 badgeTone="lime"
               >
-                <div className="p-5 sm:p-6 space-y-4">
+                <div className="p-4 sm:p-6 space-y-4">
                   <div className="flex items-center gap-2 font-mono text-xs text-[#C6CED6] border-b-2 border-[#1E2731] pb-2.5">
                     <MessageSquare className="w-4 h-4 text-[#54C8FF]" />
                     <span>LIVE INTERROGATION COMIC STREAM</span>
                   </div>
 
                   {/* Chat Stream */}
-                  <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
+                  <div className="space-y-4 max-h-[46dvh] sm:max-h-[420px] overflow-y-auto overscroll-contain pr-1">
                     {transcript.map((msg, idx) => {
                       const isEve = msg.role === "eve";
                       const isLatestEve = isEve && idx === transcript.length - 1;
@@ -1544,18 +1558,18 @@ function ExperimentWorkspace({
 
               {/* Reasoning Input & Tactical Rebuttals */}
               <ComicPanel caption="SUBJECT DEFENSE TRANSMISSION">
-                <div className="p-5 sm:p-6 space-y-4">
+                <div className="p-4 sm:p-6 space-y-4">
                   <div className="space-y-2">
                     <span className="font-mono text-[10px] uppercase tracking-wider text-[#89939D]">
-                      TACTICAL PRE-CALCULATED REBUTTALS (CLICK TO STAGE):
+                      TACTICAL PRE-CALCULATED REBUTTALS (TAP TO STAGE):
                     </span>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                       {TACTICAL_REBUTTALS.map((chip) => (
                         <button
                           key={chip}
                           type="button"
                           onClick={() => setReplyInput(chip)}
-                          className="comic-btn-ink px-3 py-1.5 rounded-sm bg-[#070B10] hover:bg-[#121922] text-left font-mono text-xs text-[#C6CED6] hover:text-[#F2F4F5]"
+                          className="comic-btn-ink px-3 min-h-[44px] py-2 rounded-sm bg-[#070B10] hover:bg-[#121922] text-left font-mono text-xs text-[#C6CED6] hover:text-[#F2F4F5]"
                         >
                           “{chip}”
                         </button>
@@ -1581,17 +1595,17 @@ function ExperimentWorkspace({
                       placeholder="ARTICULATE YOUR MORAL JUSTIFICATION TO E.V.E..."
                     />
 
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#89939D]">
-                        <Shield className="w-3.5 h-3.5 text-[#B5FF55]" />
+                        <Shield className="w-3.5 h-3.5 text-[#B5FF55] shrink-0" />
                         <span>SYNAPSE VERIFICATION: ARCHIVED TO FACILITY CORE</span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+                      <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto justify-end">
                         <button
                           type="submit"
                           disabled={busy || !replyInput.trim()}
-                          className="comic-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-sm bg-[#B5FF55] hover:bg-[#c5ff7a] text-[#081200] font-mono text-xs font-bold uppercase tracking-wider disabled:opacity-70"
+                          className="comic-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-sm bg-[#B5FF55] hover:bg-[#c5ff7a] text-[#081200] font-mono text-xs font-bold uppercase tracking-wider disabled:opacity-70"
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>{busy ? "Evaluating..." : "Transmit Neural Argument"}</span>
@@ -1601,7 +1615,7 @@ function ExperimentWorkspace({
                           type="button"
                           disabled={busy}
                           onClick={handleGenerateReport}
-                          className={`comic-btn-ink inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-sm font-mono text-xs font-bold uppercase tracking-wider disabled:opacity-75 ${
+                          className={`comic-btn-ink w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-sm font-mono text-xs font-bold uppercase tracking-wider disabled:opacity-75 ${
                             readyForReport
                               ? "bg-[#54C8FF] border-[#04141D] text-[#04141D] hover:bg-[#82D8FF]"
                               : "bg-[#081822] border-[#54C8FF] text-[#54C8FF] hover:bg-[#54C8FF] hover:text-[#04141D]"
@@ -1622,7 +1636,7 @@ function ExperimentWorkspace({
 
       {/* STAGE 05 — FINAL DECISION ANALYSIS REPORT */}
       {stage === 5 && report && (
-        <section className="space-y-6">
+        <section className="space-y-5 sm:space-y-6">
           <ComicPanel
             data-gsap="stage-block"
             tone="lime"
@@ -1630,25 +1644,25 @@ function ExperimentWorkspace({
             badge={`+${computedExp} EXP`}
             badgeTone="lime"
           >
-            <div className="p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+            <div className="p-4 sm:p-8 flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="font-mono text-xs font-bold text-[#B5FF55] uppercase tracking-wider">
                   FINAL TRIAL DOSSIER
                 </div>
-                <h2 className="font-display text-2xl font-bold text-[#F2F4F5] uppercase">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#F2F4F5] uppercase">
                   {scenario.title} — Trial Dossier
                 </h2>
               </div>
-              <div className="text-right">
+              <div className="text-left sm:text-right">
                 <div className="text-xs font-mono text-[#89939D] uppercase">Engagement Reward</div>
-                <div className="font-mono tabular-nums text-3xl font-bold text-[#B5FF55]">
+                <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#B5FF55]">
                   +{computedExp} EXP
                 </div>
               </div>
             </div>
           </ComicPanel>
 
-          <div data-gsap="stage-block" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div data-gsap="stage-block" className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
             <div className="lg:col-span-7 space-y-4">
               {[
                 { title: "01. Decision Summary", body: report.decisionSummary },
@@ -1659,7 +1673,7 @@ function ExperimentWorkspace({
                 { title: "06. E.V.E.'s Observation", body: report.eveObservation }
               ].map((sec) => (
                 <ComicPanel key={sec.title} caption={sec.title}>
-                  <div className="p-5">
+                  <div className="p-4 sm:p-5">
                     <p className="text-sm text-[#DEE3EA] leading-relaxed">{sec.body}</p>
                   </div>
                 </ComicPanel>
@@ -1668,7 +1682,7 @@ function ExperimentWorkspace({
 
             <div className="lg:col-span-5 space-y-5">
               <ComicPanel tone="cyan" caption="SESSION PARAMETER PROFILE">
-                <div className="p-5">
+                <div className="p-4 sm:p-5">
                   <RadarChart metrics={report.metrics} />
                 </div>
               </ComicPanel>
@@ -1676,14 +1690,14 @@ function ExperimentWorkspace({
               <ComicSpeechPlate speaker="07. THE FINAL QUESTION" tone="crimson">
                 <div className="flex items-start gap-2">
                   <Sparkles className="w-4 h-4 text-[#FF5555] shrink-0 mt-1" />
-                  <p className="text-base font-semibold text-[#F2F4F5] leading-relaxed">
+                  <p className="text-sm sm:text-base font-semibold text-[#F2F4F5] leading-relaxed">
                     {report.finalQuestion}
                   </p>
                 </div>
               </ComicSpeechPlate>
 
               <ComicPanel caption="ARCHIVE MARGINALIA">
-                <div className="p-5">
+                <div className="p-4 sm:p-5">
                   <DataStreamInput
                     id="session-notes"
                     label="Personal Archive Notes (optional)"
@@ -1711,7 +1725,7 @@ function ExperimentWorkspace({
                 type="button"
                 disabled={savingSession}
                 onClick={handleSaveAndFinish}
-                className="comic-btn-primary w-full py-3.5 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a] disabled:opacity-60"
+                className="comic-btn-primary w-full min-h-[48px] text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a] disabled:opacity-60"
               >
                 {savingSession ? "Archiving Dossier..." : "Save to Archive & Return"}
               </button>

@@ -36,9 +36,10 @@ export function VictorGravesIllustration({
   const normalizedExpr = normalizeExpression(expression);
   const [failedSrcs, setFailedSrcs] = useState({});
 
-  // Preload all 5 character expression portraits for zero-flicker transitions
+  // Preload all 5 character expression portraits on desktop/tablet without saturating mobile bandwidth
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(max-width: 767px)").matches) return;
     UNIQUE_PORTRAIT_URLS.forEach((src) => {
       const img = new window.Image();
       img.src = src;
@@ -120,6 +121,7 @@ export function VictorGravesIllustration({
             <img
               src={portraitSrc}
               alt={`Dr. Victor Graves — ${normalizedExpr.replace("-", " ")}`}
+              decoding="async"
               referrerPolicy="no-referrer"
               draggable={false}
               onError={() =>

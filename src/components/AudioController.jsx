@@ -66,7 +66,7 @@ function AudioToggleRow({
         aria-checked={checked}
         aria-label={label}
         onClick={onToggle}
-        className="shrink-0 inline-flex items-center gap-2 pt-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#54C8FF] rounded-sm"
+        className="shrink-0 min-h-[44px] inline-flex items-center gap-2 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#54C8FF] rounded-sm"
       >
         <span
           className={`font-mono text-[10px] uppercase tabular-nums ${
@@ -150,7 +150,7 @@ function AudioController({
           type="button"
           onClick={() => labAudio.setMusicEnabled(!prefs.musicEnabled)}
           aria-label={channels.musicActive ? "Mute background music" : "Enable background music"}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-2 hover:text-[#F2F4F5] hover:bg-[#151B22] transition-colors whitespace-nowrap shrink-0"
+          className="min-h-[40px] sm:min-h-[44px] inline-flex items-center gap-1.5 px-2.5 hover:text-[#F2F4F5] hover:bg-[#151B22] transition-colors whitespace-nowrap shrink-0"
         >
           {channels.musicActive ? (
             <Volume2 className="w-3.5 h-3.5 text-[#B5FF55] shrink-0" />
@@ -167,7 +167,7 @@ function AudioController({
           onClick={() => setOpen((prev) => !prev)}
           aria-label="Open audio controller"
           aria-expanded={open}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-2 border-l border-[#25313E] transition-colors whitespace-nowrap shrink-0 ${
+          className={`min-h-[40px] sm:min-h-[44px] inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 border-l border-[#25313E] transition-colors whitespace-nowrap shrink-0 ${
             open
               ? "bg-[#151E28] text-[#54C8FF]"
               : "text-[#D6DEE6] hover:text-[#F2F4F5] hover:bg-[#151B22]"
@@ -190,7 +190,7 @@ function AudioController({
         <div
           role="dialog"
           aria-label="Facility Audio Controller"
-          className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-[#0A0E14] border border-[#2D3B4B] rounded-sm p-4 shadow-[0_16px_40px_rgba(0,0,0,0.85)] z-50"
+          className="fixed inset-x-3 top-[calc(3.5rem+env(safe-area-inset-top))] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-80 max-w-[calc(100vw-1.5rem)] max-h-[78dvh] overflow-y-auto overscroll-contain bg-[#0A0E14] border-2 border-[#2D3B4B] rounded-sm p-4 shadow-[0_16px_40px_rgba(0,0,0,0.9)] z-50"
         >
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#1E2731]">
             <div>
@@ -205,7 +205,7 @@ function AudioController({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close audio controller"
-              className="px-2 py-1 text-[11px] font-mono text-[#9BA5B0] hover:text-[#F2F4F5] rounded-sm hover:bg-[#151B22] transition-colors"
+              className="min-h-[44px] px-3 py-1.5 text-[11px] font-mono text-[#9BA5B0] hover:text-[#F2F4F5] rounded-sm hover:bg-[#151B22] transition-colors"
             >
               Close
             </button>
@@ -243,7 +243,7 @@ function AudioController({
                     }
                   }}
                   aria-label="Preview E.V.E. voice synth"
-                  className="font-mono text-[10px] text-[#54C8FF] hover:text-[#9CE0FF] underline underline-offset-2"
+                  className="font-mono text-[10px] px-1.5 py-1 text-[#54C8FF] hover:text-[#9CE0FF] underline underline-offset-2"
                 >
                   Preview
                 </button>

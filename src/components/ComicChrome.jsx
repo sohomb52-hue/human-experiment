@@ -64,9 +64,9 @@ export function ComicPanel({
     >
       {(caption || badge) && (
         <div
-          className={`px-4 py-2 border-b-2 flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.13em] ${barClass}`}
+          className={`px-3 sm:px-4 py-2 border-b-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${barClass}`}
         >
-          <span className="truncate">{caption}</span>
+          <span className="truncate min-w-0">{caption}</span>
           {badge && <ComicStamp tone={badgeTone}>{badge}</ComicStamp>}
         </div>
       )}
@@ -104,22 +104,25 @@ export function ComicIssueHeader({
   return (
     <section
       data-gsap={dataGsap}
-      className={`flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b-2 ${accentBorder}`}
+      className={`flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4 pb-4 border-b-2 ${accentBorder}`}
     >
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-2">
-          <span className={`font-mono text-[10px] font-bold tracking-[0.16em] uppercase ${accentText}`}>
+      <div className="space-y-1.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={`font-mono text-[10px] font-bold tracking-[0.14em] uppercase break-words ${accentText}`}>
             {issueTag}
           </span>
         </div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F2F4F5] uppercase drop-shadow-[2px_2px_0_rgba(0,0,0,0.9)]">
+        <h1
+          className="font-display font-bold tracking-tight text-[#F2F4F5] uppercase drop-shadow-[2px_2px_0_rgba(0,0,0,0.9)] text-balance"
+          style={{ fontSize: "clamp(1.35rem, 2.5vw, 1.95rem)" }}
+        >
           {title}
         </h1>
         {subtitle && (
-          <p className="text-sm text-[#C6CED6] max-w-2xl leading-relaxed">{subtitle}</p>
+          <p className="text-xs sm:text-sm text-[#C6CED6] max-w-2xl leading-relaxed">{subtitle}</p>
         )}
       </div>
-      {rightSlot && <div className="shrink-0">{rightSlot}</div>}
+      {rightSlot && <div className="w-full lg:w-auto lg:shrink-0">{rightSlot}</div>}
     </section>
   );
 }
@@ -134,10 +137,10 @@ export function ComicSpeechPlate({
 }) {
   const borderClass =
     tone === "lime"
-      ? "border-[#B5FF55]/55 bg-[#0A1109]/45"
+      ? "border-[#B5FF55]/55 bg-[#0A1109]/65 md:bg-[#0A1109]/45"
       : tone === "cyan"
-      ? "border-[#54C8FF]/55 bg-[#081018]/45"
-      : "border-[#FF5555]/60 bg-[#14090C]/48";
+      ? "border-[#54C8FF]/55 bg-[#081018]/65 md:bg-[#081018]/45"
+      : "border-[#FF5555]/60 bg-[#14090C]/68 md:bg-[#14090C]/48";
 
   const speakerChipClass =
     tone === "lime"
@@ -148,10 +151,10 @@ export function ComicSpeechPlate({
 
   return (
     <div
-      className={`relative rounded-md border-2 p-4 shadow-[4px_4px_0_rgba(0,0,0,0.82)] backdrop-blur-sm comic-halftone ${borderClass} ${className}`}
+      className={`relative rounded-md border-2 p-3.5 sm:p-4 shadow-[3px_3px_0_rgba(0,0,0,0.82)] sm:shadow-[4px_4px_0_rgba(0,0,0,0.82)] md:backdrop-blur-sm comic-halftone ${borderClass} ${className}`}
     >
       <div
-        className={`flex items-center justify-between gap-2 mb-2.5 ${align === "right" ? "flex-row-reverse" : ""}`}
+        className={`flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 mb-2.5 ${align === "right" ? "flex-row-reverse" : ""}`}
       >
         <span
           className={`inline-block px-2 py-0.5 rounded-sm font-mono text-[10px] font-bold uppercase tracking-[0.12em] shadow-[2px_2px_0_rgba(0,0,0,0.85)] ${speakerChipClass}`}
@@ -164,7 +167,7 @@ export function ComicSpeechPlate({
           </span>
         )}
       </div>
-      <div className="text-sm text-[#F2F4F5] leading-relaxed">{children}</div>
+      <div className="text-xs sm:text-sm text-[#F2F4F5] leading-relaxed break-words">{children}</div>
     </div>
   );
 }

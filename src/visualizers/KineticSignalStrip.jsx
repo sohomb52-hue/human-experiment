@@ -86,7 +86,7 @@ function KineticSignalStrip({
         <div
     role="tablist"
     aria-label="Signal telemetry channels"
-    className="flex flex-wrap items-center gap-1.5"
+    className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5 sm:pb-0"
   >
           {SIGNAL_CHANNELS.map((channel) => {
     const selected = channel.id === activeId;
@@ -96,7 +96,7 @@ function KineticSignalStrip({
       role="tab"
       aria-selected={selected}
       onClick={() => setActiveId(channel.id)}
-      className={`relative px-2.5 py-1 rounded font-mono text-[10px] uppercase tracking-wider transition-colors ${selected ? "text-[#F2F4F5] font-semibold" : "text-[#89939D] hover:text-[#C6CED6]"}`}
+      className={`relative shrink-0 px-3 min-h-[40px] sm:min-h-[30px] sm:py-1 rounded font-mono text-[10px] uppercase tracking-wider transition-colors whitespace-nowrap ${selected ? "text-[#F2F4F5] font-semibold" : "text-[#89939D] hover:text-[#C6CED6]"}`}
     >
                 {selected && <motion.span
       layoutId="kinetic-channel-active"
@@ -179,23 +179,23 @@ function KineticSignalStrip({
         {
     /* Motion Quick-Action Triggers */
   }
-        <div className="lg:col-span-2 flex flex-row lg:flex-col items-center justify-end gap-2">
+        <div className="lg:col-span-2 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center justify-end gap-2">
           <motion.button
     type="button"
     whileHover={reducedMotion ? void 0 : { scale: 1.02 }}
     whileTap={reducedMotion ? void 0 : { scale: 0.98 }}
     onClick={onBeginExperiment}
-    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-[#B5FF55] text-[#081200] font-mono text-[10px] font-bold uppercase tracking-wider hover:bg-[#c8ff7c] transition-colors whitespace-nowrap"
+    className="w-full inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] sm:min-h-[38px] rounded bg-[#B5FF55] text-[#081200] font-mono text-[11px] sm:text-[10px] font-bold uppercase tracking-wider hover:bg-[#c8ff7c] transition-colors whitespace-nowrap"
   >
             <span>Enter Chamber</span>
-            <ArrowRight className="w-3 h-3" />
+            <ArrowRight className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
           </motion.button>
           <motion.button
     type="button"
     whileHover={reducedMotion ? void 0 : { scale: 1.02 }}
     whileTap={reducedMotion ? void 0 : { scale: 0.98 }}
     onClick={onExploreArchive}
-    className="w-full inline-flex items-center justify-center px-3 py-1.5 rounded bg-[#080A0D]/40 border border-[#54C8FF]/35 text-[#54C8FF] font-mono text-[10px] uppercase tracking-wider hover:border-[#54C8FF] transition-colors whitespace-nowrap"
+    className="w-full inline-flex items-center justify-center px-3 min-h-[44px] sm:min-h-[36px] rounded bg-[#080A0D]/40 border border-[#54C8FF]/35 text-[#54C8FF] font-mono text-[11px] sm:text-[10px] uppercase tracking-wider hover:border-[#54C8FF] transition-colors whitespace-nowrap"
   >
             View Logs
           </motion.button>

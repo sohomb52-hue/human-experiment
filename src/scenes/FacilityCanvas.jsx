@@ -35,6 +35,8 @@ function FacilityCanvas({
 
   useEffect(() => {
     if (typeof window === "undefined" || reducedMotion) return undefined;
+    const finePointer = window.matchMedia?.("(pointer: fine)").matches;
+    if (!finePointer) return undefined;
     const onPointerMove = (e) => {
       const vw = Math.max(1, window.innerWidth || 1);
       const vh = Math.max(1, window.innerHeight || 1);
@@ -45,7 +47,11 @@ function FacilityCanvas({
     return () => window.removeEventListener("pointermove", onPointerMove);
   }, [reducedMotion]);
 
-  const dustField = useMemo(() => createDustField(48), []);
+  const isCompactDevice =
+    typeof window !== "undefined" &&
+    (window.innerWidth < 768 || Boolean(window.matchMedia?.("(pointer: coarse)").matches));
+
+  const dustField = useMemo(() => createDustField(isCompactDevice ? 16 : 44), [isCompactDevice]);
 
   useEffect(() => {
     const canvas = fxCanvasRef.current;
@@ -56,7 +62,7 @@ function FacilityCanvas({
       ctx = null;
     }
 
-    const grainTile = createFilmGrainCanvas(128);
+    const grainTile = isCompactDevice ? null : createFilmGrainCanvas(128);
     let grainPattern = null;
     if (ctx && grainTile) {
       try {
@@ -198,9 +204,10 @@ function FacilityCanvas({
     const t0 = performance.now();
     let lastDraw = 0;
 
+    const frameIntervalMs = isCompactDevice ? 66 : 33;
     const tick = (now) => {
       rafId = window.requestAnimationFrame(tick);
-      if (now - lastDraw < 33) return;
+      if (now - lastDraw < frameIntervalMs) return;
       lastDraw = now;
 
       const elapsed = (now - t0) / 1000;
@@ -327,9 +334,9 @@ function FacilityCanvas({
           className="absolute inset-0 flex items-center justify-center will-change-transform pointer-events-none"
           style={{ opacity: atmosphere.coreOpacity }}
         >
-          <div className="relative -translate-y-7 w-[min(64vw,470px)] h-[min(64vw,470px)]">
+          <div className="relative -translate-y-4 sm:-translate-y-7 w-[min(74vw,340px)] h-[min(74vw,340px)] sm:w-[min(64vw,470px)] sm:h-[min(64vw,470px)]">
             <div
-              className="absolute inset-[10%] rounded-full blur-2xl pointer-events-none transition-colors duration-700"
+              className="hidden sm:block absolute inset-[10%] rounded-full blur-2xl pointer-events-none transition-colors duration-700"
               style={{
                 background: `radial-gradient(circle, ${atmosphere.accentHex}2A 0%, transparent 70%)`
               }}

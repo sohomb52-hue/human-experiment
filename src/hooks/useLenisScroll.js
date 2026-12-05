@@ -8,11 +8,19 @@ function useLenisScroll(enabled, resetKey) {
       lenisRef.current = null;
       return;
     }
+
+    const isCoarseOrNarrow =
+      window.matchMedia?.("(pointer: coarse)").matches || window.innerWidth < 1024;
+    if (isCoarseOrNarrow) {
+      lenisRef.current?.destroy();
+      lenisRef.current = null;
+      return;
+    }
+
     const lenis = new Lenis({
       duration: 1.05,
       smoothWheel: true,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.2
+      wheelMultiplier: 0.9
     });
     lenisRef.current = lenis;
     let rafId = 0;

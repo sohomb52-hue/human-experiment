@@ -38,26 +38,58 @@ export function DrVictorGravesGuide({
   const [fourthWallIndex, setFourthWallIndex] = useState(0);
   const [fourthWallSeed, setFourthWallSeed] = useState(0.5);
   const [displayedChars, setDisplayedChars] = useState(0);
+  const [isCompactViewport, setIsCompactViewport] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 1024 : false
+  );
+  const [mobileManuallyExpanded, setMobileManuallyExpanded] = useState(false);
 
   const autoTourStartedRef = useRef(false);
   const lastManualNonceRef = useRef(manualTourNonce);
   const lastUtteranceKeyRef = useRef("");
   const lastSoundKeyRef = useRef("");
 
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const syncViewport = () => {
+      setIsCompactViewport(window.innerWidth < 1024);
+    };
+    syncViewport();
+    window.addEventListener("resize", syncViewport, { passive: true });
+    return () => window.removeEventListener("resize", syncViewport);
+  }, []);
+
+  // Reset manual expansion whenever screen or stage changes so choices & bottom CTAs stay unobstructed on mobile/tablet
+  // Also auto-close any open tour when entering an active experiment so scenario controls stay unobstructed.
+  useEffect(() => {
+    setMobileManuallyExpanded(false);
+    if (screen === "experiment" && tourActive) {
+      setTourActive(false);
+      setSpotlightRect(null);
+    }
+  }, [screen, activeStage, hasScenario, tourActive]);
+
   // Trigger manual tour replay when requested from Settings or Replay icon
   useEffect(() => {
     if (manualTourNonce > lastManualNonceRef.current) {
       lastManualNonceRef.current = manualTourNonce;
       setMinimized(false);
+      setMobileManuallyExpanded(true);
       setBubbleClosed(false);
       setTourStepIdx(0);
       setTourActive(true);
     }
   }, [manualTourNonce]);
 
-  // Trigger first-visit guided tour once per uncompleted profile once past Subject Zero comic
+  // Trigger first-visit guided tour automatically on desktop/large viewports once past Subject Zero comic
+  // On phone/tablet (<1024px), keep the landing hero and CTAs unobstructed by default; tour remains launchable on demand.
   useEffect(() => {
-    if (gravesHidden || comicIntroOpen || tutorialCompleted || autoTourStartedRef.current) {
+    if (
+      isCompactViewport ||
+      gravesHidden ||
+      comicIntroOpen ||
+      tutorialCompleted ||
+      autoTourStartedRef.current
+    ) {
       return;
     }
     if (screen === "landing" || screen === "control-room") {
@@ -67,9 +99,10 @@ export function DrVictorGravesGuide({
       setTourStepIdx(0);
       setTourActive(true);
     }
-  }, [comicIntroOpen, gravesHidden, screen, tutorialCompleted]);
+  }, [comicIntroOpen, gravesHidden, isCompactViewport, screen, tutorialCompleted]);
 
-  // Reset auto-tour gate when switching accounts to one with tutorialCompleted === false
+  // Reset auto-tour gate when switching accounts to one with tutorialCompleted === false,
+  // or auto-dismiss desktop auto-tour if the viewport shrinks to compact phone/tablet width.
   useEffect(() => {
     if (!tutorialCompleted) {
       autoTourStartedRef.current = false;
@@ -77,6 +110,13 @@ export function DrVictorGravesGuide({
       setTourActive(false);
     }
   }, [tutorialCompleted, manualTourNonce, tourActive]);
+
+  useEffect(() => {
+    if (isCompactViewport && tourActive && manualTourNonce === 0) {
+      setTourActive(false);
+      setSpotlightRect(null);
+    }
+  }, [isCompactViewport, tourActive, manualTourNonce]);
 
   // Track navigation/stage transitions for context dialogue & rare 4th-wall breaks
   useEffect(() => {
@@ -137,6 +177,16 @@ export function DrVictorGravesGuide({
     [tourActive, screen, activeStage, timedDecisions, busy]
   );
 
+  const hasShellBottomNav = screen !== "landing" && screen !== "onboarding";
+  const autoCompactOnMobile =
+    isCompactViewport &&
+    !tourActive &&
+    !mobileManuallyExpanded;
+  const effectiveMinimized = minimized || autoCompactOnMobile;
+  const bottomAnchorClass = hasShellBottomNav
+    ? "bottom-[calc(4rem+env(safe-area-inset-bottom))] [@media(max-height:480px)]:bottom-3 lg:bottom-16"
+    : "bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:bottom-4 lg:bottom-16";
+
   const currentTourStep = tourActive ? GRAVES_TOUR_STEPS[tourStepIdx] || GRAVES_TOUR_STEPS[0] : null;
 
   const activeMessage = useMemo(() => {
@@ -182,7 +232,13 @@ export function DrVictorGravesGuide({
 
   // Typewriter animation + subtle sound cue on message arrival
   useEffect(() => {
-    if (gravesHidden || comicIntroOpen || minimized || bubbleClosed || interruptSuppressed) {
+    if (
+      gravesHidden ||
+      comicIntroOpen ||
+      effectiveMinimized ||
+      bubbleClosed ||
+      interruptSuppressed
+    ) {
       return undefined;
     }
 
@@ -212,7 +268,7 @@ export function DrVictorGravesGuide({
     soundEnabled,
     gravesHidden,
     comicIntroOpen,
-    minimized,
+    effectiveMinimized,
     bubbleClosed,
     interruptSuppressed
   ]);
@@ -236,10 +292,10 @@ export function DrVictorGravesGuide({
         targetRect: rect,
         viewportWidth: window.innerWidth,
         viewportHeight: window.innerHeight,
-        padding: 10
+        padding: isCompactViewport ? 6 : 10
       })
     );
-  }, [tourActive, currentTourStep]);
+  }, [tourActive, currentTourStep, isCompactViewport]);
 
   useEffect(() => {
     if (!tourActive || !currentTourStep?.targetId || typeof document === "undefined") {
@@ -276,6 +332,7 @@ export function DrVictorGravesGuide({
   const handleStartTour = () => {
     labAudio.playClick();
     setMinimized(false);
+    setMobileManuallyExpanded(true);
     setBubbleClosed(false);
     setTourStepIdx(0);
     setTourActive(true);
@@ -296,18 +353,19 @@ export function DrVictorGravesGuide({
     return null;
   }
 
-  if (minimized) {
+  if (effectiveMinimized) {
     return (
-      <div className="fixed bottom-3 right-3 sm:right-5 lg:bottom-16 z-40">
+      <div className={`fixed ${bottomAnchorClass} right-2.5 sm:right-5 z-40`}>
         <button
           type="button"
           onClick={() => {
             labAudio.playClick();
             setMinimized(false);
+            setMobileManuallyExpanded(true);
             setBubbleClosed(false);
           }}
           data-testid="graves-restore-button"
-          className="group flex items-center gap-2.5 px-3 py-2 rounded-sm bg-[#090D14]/92 border-2 border-[#FF5555]/75 text-[#F2F4F5] shadow-[4px_4px_0_rgba(0,0,0,0.92)] hover:border-[#54C8FF] transition-colors backdrop-blur-md"
+          className="group flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-sm bg-[#090D14]/94 border-2 border-[#FF5555]/75 text-[#F2F4F5] shadow-[4px_4px_0_rgba(0,0,0,0.92)] hover:border-[#54C8FF] transition-colors backdrop-blur-md"
         >
           <span className="w-2 h-2 rounded-full bg-[#FF5555] animate-pulse shrink-0" />
           <div className="text-left leading-tight">
@@ -315,7 +373,7 @@ export function DrVictorGravesGuide({
               {GRAVES_META.name}
             </div>
             <div className="font-mono text-[9px] text-[#54C8FF] uppercase">
-              Restore Guide
+              {autoCompactOnMobile ? "Observer Note" : "Restore Guide"}
             </div>
           </div>
         </button>
@@ -339,7 +397,11 @@ export function DrVictorGravesGuide({
             initial={reducedMotion ? false : { opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.2 }}
-            className="fixed rounded-sm border-2 border-[#FF5555] shadow-[0_0_0_9999px_rgba(4,7,11,0.52),0_0_24px_rgba(255,85,85,0.45)]"
+            className={`fixed rounded-sm border-2 border-[#FF5555] ${
+              isCompactViewport
+                ? "shadow-[0_0_18px_rgba(255,85,85,0.4)]"
+                : "shadow-[0_0_0_9999px_rgba(4,7,11,0.52),0_0_24px_rgba(255,85,85,0.45)]"
+            }`}
             style={{
               top: spotlightRect.top,
               left: spotlightRect.left,
@@ -347,7 +409,7 @@ export function DrVictorGravesGuide({
               height: spotlightRect.height
             }}
           >
-            <div className="absolute -top-3 left-2 px-1.5 py-0.5 bg-[#FF5555] text-[#080A0D] font-mono text-[9px] font-bold uppercase tracking-widest shadow-[2px_2px_0_rgba(0,0,0,0.9)]">
+            <div className="absolute top-1.5 right-1.5 lg:-top-3 lg:left-2 lg:right-auto px-1.5 py-0.5 bg-[#FF5555] text-[#080A0D] font-mono text-[9px] font-bold uppercase tracking-widest shadow-[2px_2px_0_rgba(0,0,0,0.9)]">
               OBSERVATION FOCUS
             </div>
           </motion.div>
@@ -358,7 +420,7 @@ export function DrVictorGravesGuide({
       <aside
         aria-label="Dr. Victor Graves interactive researcher guide"
         data-testid="graves-guide-container"
-        className="fixed bottom-2 right-2 sm:right-4 lg:bottom-16 z-40 flex items-end justify-end gap-1 sm:gap-2 pointer-events-none max-w-[calc(100vw-1rem)]"
+        className={`fixed ${bottomAnchorClass} right-2 sm:right-4 z-40 flex flex-col sm:flex-row items-end justify-end gap-1.5 sm:gap-2 pointer-events-none max-w-[calc(100vw-1rem)]`}
       >
         <AnimatePresence mode="wait">
           {showBubble && (
@@ -373,11 +435,11 @@ export function DrVictorGravesGuide({
                   setDisplayedChars(fullText.length);
                 }
               }}
-              className="pointer-events-auto relative mb-4 sm:mb-8 w-[240px] sm:w-[300px] md:w-[328px]"
+              className="pointer-events-auto relative mb-0 sm:mb-8 w-[min(calc(100vw-1rem),316px)] sm:w-[300px] md:w-[328px]"
             >
               {/* Irregular Comic-Book Speech Bubble Frame */}
               <div
-                className="relative bg-[#090D14]/94 backdrop-blur-md border-2 border-[#2D3B4B] comic-halftone p-3.5 sm:p-4 shadow-[5px_5px_0_rgba(0,0,0,0.92)]"
+                className="relative bg-[#090D14]/94 backdrop-blur-md border-2 border-[#2D3B4B] comic-halftone p-3 sm:p-4 shadow-[5px_5px_0_rgba(0,0,0,0.92)] max-h-[42dvh] sm:max-h-none overflow-y-auto"
                 style={{
                   clipPath:
                     "polygon(0% 0%, 96% 0%, 100% 10%, 100% 100%, 4% 100%, 0% 90%)"
@@ -401,7 +463,7 @@ export function DrVictorGravesGuide({
                       {activeMessage.title}
                     </span>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-0.5 shrink-0">
                       {!tourActive && (
                         <button
                           type="button"
@@ -411,9 +473,9 @@ export function DrVictorGravesGuide({
                           }}
                           title="Replay guided tour"
                           aria-label="Replay guided tour"
-                          className="p-1 rounded-sm text-[#89939D] hover:text-[#B5FF55] hover:bg-[#131A24] transition-colors"
+                          className="min-w-[36px] min-h-[36px] sm:min-w-[28px] sm:min-h-[28px] inline-flex items-center justify-center rounded-sm text-[#89939D] hover:text-[#B5FF55] hover:bg-[#131A24] transition-colors"
                         >
-                          <RotateCcw className="w-3 h-3" />
+                          <RotateCcw className="w-3.5 h-3.5" />
                         </button>
                       )}
                       <button
@@ -427,9 +489,9 @@ export function DrVictorGravesGuide({
                           }
                         }}
                         aria-label={tourActive ? "Skip introduction" : "Dismiss speech bubble"}
-                        className="p-1 rounded-sm text-[#89939D] hover:text-[#FF5555] hover:bg-[#1A0D10] transition-colors"
+                        className="min-w-[36px] min-h-[36px] sm:min-w-[28px] sm:min-h-[28px] inline-flex items-center justify-center rounded-sm text-[#89939D] hover:text-[#FF5555] hover:bg-[#1A0D10] transition-colors"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -437,7 +499,7 @@ export function DrVictorGravesGuide({
                   {/* Typewriter Dialogue Text */}
                   <p
                     data-testid="graves-dialogue-text"
-                    className="text-xs sm:text-[13px] text-[#F2F4F5] leading-relaxed font-sans min-h-[3.2rem]"
+                    className="text-xs sm:text-[13px] text-[#F2F4F5] leading-relaxed font-sans min-h-[2.6rem] sm:min-h-[3.2rem]"
                   >
                     “{visibleText}
                     {isTyping && (
@@ -455,7 +517,7 @@ export function DrVictorGravesGuide({
                           e.stopPropagation();
                           finishTour();
                         }}
-                        className="font-mono text-[10px] uppercase tracking-wider text-[#89939D] hover:text-[#FF8A8A] transition-colors"
+                        className="min-h-[40px] sm:min-h-[32px] px-1.5 font-mono text-[10px] uppercase tracking-wider text-[#89939D] hover:text-[#FF8A8A] transition-colors"
                       >
                         Skip introduction
                       </button>
@@ -469,9 +531,9 @@ export function DrVictorGravesGuide({
                             labAudio.playClick();
                             setTourStepIdx((prev) => Math.max(0, prev - 1));
                           }}
-                          className="inline-flex items-center gap-0.5 px-2 py-1 rounded-sm border border-[#2A3644] bg-[#0E141C] text-[#C6CED6] font-mono text-[10px] uppercase hover:border-[#54C8FF] disabled:opacity-40"
+                          className="inline-flex items-center gap-0.5 px-2.5 min-h-[40px] sm:min-h-[32px] rounded-sm border border-[#2A3644] bg-[#0E141C] text-[#C6CED6] font-mono text-[10px] uppercase hover:border-[#54C8FF] disabled:opacity-40"
                         >
-                          <ChevronLeft className="w-3 h-3" />
+                          <ChevronLeft className="w-3.5 h-3.5" />
                           <span>Previous</span>
                         </button>
 
@@ -486,12 +548,12 @@ export function DrVictorGravesGuide({
                               setTourStepIdx((prev) => prev + 1);
                             }
                           }}
-                          className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-sm bg-[#FF5555] text-[#080A0D] font-mono text-[10px] font-bold uppercase hover:bg-[#ff7373]"
+                          className="inline-flex items-center gap-0.5 px-3 min-h-[40px] sm:min-h-[32px] rounded-sm bg-[#FF5555] text-[#080A0D] font-mono text-[10px] font-bold uppercase hover:bg-[#ff7373]"
                         >
                           <span>
                             {tourStepIdx >= GRAVES_TOUR_STEPS.length - 1 ? "Begin" : "Continue"}
                           </span>
-                          <ChevronRight className="w-3 h-3" />
+                          <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
@@ -518,7 +580,7 @@ export function DrVictorGravesGuide({
 
         {/* Illustrated Transparent Character + Compact Nameplate */}
         <div className="pointer-events-auto flex flex-col items-end shrink-0">
-          <div className="relative w-44 h-[230px] sm:w-52 sm:h-[268px] md:w-60 md:h-[310px] -mb-3">
+          <div className="relative w-24 h-[126px] sm:w-44 sm:h-[228px] md:w-56 md:h-[288px] -mb-2 sm:-mb-3">
             {/* Click character to reopen dismissed bubble cleanly */}
             <button
               type="button"
@@ -547,12 +609,12 @@ export function DrVictorGravesGuide({
           </div>
 
           {/* Small Character Name & Designation Label + Minimize/Tour Controls */}
-          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm bg-[#090D14]/92 border-2 border-[#2D3B4B] border-l-4 border-l-[#FF5555] shadow-[4px_4px_0_rgba(0,0,0,0.92)] backdrop-blur-md">
+          <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1 rounded-sm bg-[#090D14]/92 border-2 border-[#2D3B4B] border-l-4 border-l-[#FF5555] shadow-[4px_4px_0_rgba(0,0,0,0.92)] backdrop-blur-md">
             <div className="leading-tight">
               <div className="font-display text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-[#F2F4F5]">
                 {GRAVES_META.name}
               </div>
-              <div className="font-mono text-[9px] text-[#54C8FF] tracking-wide">
+              <div className="hidden sm:block font-mono text-[9px] text-[#54C8FF] tracking-wide">
                 {GRAVES_META.designation}
               </div>
             </div>
@@ -564,9 +626,9 @@ export function DrVictorGravesGuide({
                   onClick={handleStartTour}
                   title="Replay tutorial"
                   aria-label="Replay tutorial"
-                  className="p-1 rounded-sm text-[#89939D] hover:text-[#B5FF55] hover:bg-[#131B24] transition-colors"
+                  className="min-w-[36px] min-h-[36px] sm:min-w-[28px] sm:min-h-[28px] inline-flex items-center justify-center rounded-sm text-[#89939D] hover:text-[#B5FF55] hover:bg-[#131B24] transition-colors"
                 >
-                  <RotateCcw className="w-3 h-3" />
+                  <RotateCcw className="w-3.5 h-3.5" />
                 </button>
               )}
               <button
@@ -574,12 +636,13 @@ export function DrVictorGravesGuide({
                 onClick={() => {
                   labAudio.playClick();
                   setMinimized(true);
+                  setMobileManuallyExpanded(false);
                 }}
                 title="Minimize Dr. Victor Graves"
                 aria-label="Minimize Dr. Victor Graves"
-                className="p-1 rounded-sm text-[#89939D] hover:text-[#FF5555] hover:bg-[#1A0D10] transition-colors"
+                className="min-w-[36px] min-h-[36px] sm:min-w-[28px] sm:min-h-[28px] inline-flex items-center justify-center rounded-sm text-[#89939D] hover:text-[#FF5555] hover:bg-[#1A0D10] transition-colors"
               >
-                <Minus className="w-3 h-3" />
+                <Minus className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>

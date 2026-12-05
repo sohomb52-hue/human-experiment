@@ -78,7 +78,7 @@ function SettingsScreen({
   };
 
   return (
-    <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <main className="max-w-3xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
       <ComicIssueHeader
         issueTag="CALIBRATION // FACILITY PARAMETERS"
         title="Subject & Facility Settings"
@@ -96,7 +96,7 @@ function SettingsScreen({
 
       {/* Cloud Sync Account */}
       <ComicPanel tone="cyan" caption="ARCHIVE CLOUD SYNC" badge={userEmail ? "CONNECTED" : "LOCAL"} badgeTone={userEmail ? "lime" : "default"}>
-        <div className="p-6 space-y-3">
+        <div className="p-4 sm:p-6 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-bold text-[#F2F4F5]">
@@ -120,7 +120,7 @@ function SettingsScreen({
                     setAuthError(err instanceof Error ? err.message : "Unable to sign out.");
                   }
                 }}
-                className="comic-btn-ink inline-flex items-center gap-2 px-4 py-2 text-xs font-mono uppercase bg-[#121820] text-[#DEE3EA] rounded-sm hover:border-[#FF5555] shrink-0"
+                className="comic-btn-ink w-full sm:w-auto justify-center min-h-[44px] inline-flex items-center gap-2 px-4 py-2 text-xs font-mono uppercase bg-[#121820] text-[#DEE3EA] rounded-sm hover:border-[#FF5555] shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>
@@ -147,7 +147,7 @@ function SettingsScreen({
                     setSigningIn(false);
                   }
                 }}
-                className="comic-btn-ink px-4 py-2 text-xs font-mono font-bold uppercase bg-[#081A26] border-[#54C8FF] text-[#54C8FF] rounded-sm hover:bg-[#54C8FF] hover:text-[#04141D] disabled:opacity-60 shrink-0"
+                className="comic-btn-ink w-full sm:w-auto justify-center min-h-[44px] px-4 py-2 text-xs font-mono font-bold uppercase bg-[#081A26] border-[#54C8FF] text-[#54C8FF] rounded-sm hover:bg-[#54C8FF] hover:text-[#04141D] disabled:opacity-60 shrink-0"
               >
                 {signingIn ? "Connecting..." : "Sign in with Google"}
               </button>
@@ -163,7 +163,7 @@ function SettingsScreen({
 
       {/* AI Engine State */}
       <ComicPanel caption="E.V.E. SYNTHESIS ENGINE">
-        <div className="p-6 space-y-1">
+        <div className="p-4 sm:p-6 space-y-1">
           <div className="text-sm font-bold text-[#F2F4F5]">Neural Narrative &amp; Evaluation Link</div>
           <p className="text-xs text-[#C6CED6]">
             {aiConfigured === null
@@ -177,7 +177,7 @@ function SettingsScreen({
 
       <form onSubmit={handleSave} className="space-y-6">
         <ComicPanel caption="SUBJECT PARAMETERS & SOUNDTRACK">
-          <div className="p-6 space-y-5">
+          <div className="p-4 sm:p-6 space-y-5">
             <div className="space-y-2">
               <label htmlFor="settings-subject-id" className="font-mono text-xs font-bold uppercase text-[#F2F4F5]">
                 Subject Identifier
@@ -188,7 +188,7 @@ function SettingsScreen({
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
                 maxLength={32}
-                className="w-full px-4 py-2.5 comic-textbox rounded-sm font-mono text-sm text-[#DEE3EA] focus:outline-none focus:border-[#B5FF55]"
+                className="w-full min-h-[44px] px-4 py-2.5 comic-textbox rounded-sm font-mono text-base sm:text-sm text-[#DEE3EA] focus:outline-none focus:border-[#B5FF55]"
               />
             </div>
 
@@ -200,7 +200,7 @@ function SettingsScreen({
                 id="settings-intensity"
                 value={intensity}
                 onChange={(e) => setIntensity(e.target.value)}
-                className="w-full px-4 py-2.5 comic-textbox rounded-sm text-sm text-[#DEE3EA] focus:outline-none focus:border-[#B5FF55] [&>option]:bg-[#0f1419]"
+                className="w-full min-h-[44px] px-4 py-2.5 comic-textbox rounded-sm text-base sm:text-sm text-[#DEE3EA] focus:outline-none focus:border-[#B5FF55] [&>option]:bg-[#0f1419]"
               >
                 <option value="standard">Standard</option>
                 <option value="elevated">Elevated</option>
@@ -220,7 +220,7 @@ function SettingsScreen({
                       key={cat.id}
                       type="button"
                       onClick={() => toggleCategory(cat.id)}
-                      className={`px-3 py-2 text-xs font-mono rounded-sm border-2 text-left transition-colors ${
+                      className={`min-h-[44px] px-3 py-2 text-xs font-mono rounded-sm border-2 text-left transition-colors ${
                         active
                           ? "bg-[#0B1722] border-[#54C8FF] text-[#F2F4F5] font-semibold"
                           : "bg-[#080B10] border-[#1E2731] text-[#89939D] hover:border-[#27323F]"
@@ -234,78 +234,78 @@ function SettingsScreen({
             </div>
 
             <div className="divide-y-2 divide-[#1E2731] pt-2">
-              <label className="flex items-center justify-between py-3 cursor-pointer">
+              <label className="flex items-center justify-between gap-4 min-h-[48px] py-3 cursor-pointer">
                 <span className="text-sm text-[#DEE3EA]">Timed Decisions (60s Stage 01)</span>
                 <input
                   type="checkbox"
                   checked={timedDecisions}
                   onChange={(e) => setTimedDecisions(e.target.checked)}
-                  className="w-4 h-4 accent-[#B5FF55]"
+                  className="w-5 h-5 shrink-0 accent-[#B5FF55]"
                 />
               </label>
 
-              <label className="flex items-center justify-between py-3 cursor-pointer">
+              <label className="flex items-center justify-between gap-4 min-h-[48px] py-3 cursor-pointer">
                 <span className="text-sm text-[#DEE3EA]">E.V.E. Follow-Up Interrogation</span>
                 <input
                   type="checkbox"
                   checked={followUpEnabled}
                   onChange={(e) => setFollowUpEnabled(e.target.checked)}
-                  className="w-4 h-4 accent-[#B5FF55]"
+                  className="w-5 h-5 shrink-0 accent-[#B5FF55]"
                 />
               </label>
 
-              <label className="flex items-center justify-between py-3 cursor-pointer">
+              <label className="flex items-center justify-between gap-4 min-h-[48px] py-3 cursor-pointer">
                 <span className="text-sm text-[#DEE3EA]">Ambient Laboratory Noise</span>
                 <input
                   type="checkbox"
                   checked={musicPrefs.ambientLabNoiseEnabled}
                   onChange={(e) => labAudio.setAmbientLabNoiseEnabled(e.target.checked)}
-                  className="w-4 h-4 accent-[#54C8FF]"
+                  className="w-5 h-5 shrink-0 accent-[#54C8FF]"
                 />
               </label>
 
-              <label className="flex items-center justify-between py-3 cursor-pointer">
+              <label className="flex items-center justify-between gap-4 min-h-[48px] py-3 cursor-pointer">
                 <span className="text-sm text-[#DEE3EA]">E.V.E. Voice Synth</span>
                 <input
                   type="checkbox"
                   checked={musicPrefs.eveVoiceSynthEnabled}
                   onChange={(e) => labAudio.setEveVoiceSynthEnabled(e.target.checked)}
-                  className="w-4 h-4 accent-[#FF5555]"
+                  className="w-5 h-5 shrink-0 accent-[#FF5555]"
                 />
               </label>
 
-              <label className="flex items-center justify-between py-3 cursor-pointer">
+              <label className="flex items-center justify-between gap-4 min-h-[48px] py-3 cursor-pointer">
                 <span className="text-sm text-[#DEE3EA]">Laboratory Sound Effects</span>
                 <input
                   type="checkbox"
                   checked={soundEnabled}
                   onChange={(e) => setSoundEnabled(e.target.checked)}
-                  className="w-4 h-4 accent-[#B5FF55]"
+                  className="w-5 h-5 shrink-0 accent-[#B5FF55]"
                 />
               </label>
 
-              <label className="flex items-center justify-between py-3 cursor-pointer">
+              <label className="flex items-center justify-between gap-4 min-h-[48px] py-3 cursor-pointer">
                 <span className="text-sm text-[#DEE3EA]">Cinematic Background Soundtrack</span>
                 <input
                   type="checkbox"
                   checked={musicPrefs.musicEnabled}
                   onChange={(e) => labAudio.setMusicEnabled(e.target.checked)}
-                  className="w-4 h-4 accent-[#54C8FF]"
+                  className="w-5 h-5 shrink-0 accent-[#54C8FF]"
                 />
               </label>
 
-              <label className="flex items-center justify-between py-3 cursor-pointer">
+              <label className="flex items-center justify-between gap-4 min-h-[48px] py-3 cursor-pointer">
                 <span className="text-sm text-[#DEE3EA]">Show Dr. Victor Graves Guide</span>
                 <input
                   type="checkbox"
                   checked={!gravesHidden}
                   onChange={(e) => setGravesHidden(!e.target.checked)}
-                  className="w-4 h-4 accent-[#FF5555]"
+                  className="w-5 h-5 shrink-0 accent-[#FF5555]"
                 />
               </label>
 
               {onReplayTutorial && (
-                <div className="flex items-center justify-between py-3 gap-4">
+                <div className="flex flex-wrap items-center justify-between py-3 gap-3">
                   <span className="text-sm text-[#DEE3EA]">Facility Guided Introduction</span>
                   <button
                     type="button"
@@ -313,7 +313,7 @@ function SettingsScreen({
                       setGravesHidden(false);
                       onReplayTutorial();
                     }}
-                    className="comic-btn-ink px-3 py-1.5 text-xs font-mono uppercase bg-[#0E151E] border-[#54C8FF]/60 text-[#54C8FF] rounded-sm hover:bg-[#54C8FF] hover:text-[#04141D]"
+                    className="comic-btn-ink min-h-[44px] px-3.5 py-2 text-xs font-mono uppercase bg-[#0E151E] border-[#54C8FF]/60 text-[#54C8FF] rounded-sm hover:bg-[#54C8FF] hover:text-[#04141D] shrink-0"
                   >
                     Replay Tutorial
                   </button>
@@ -335,7 +335,7 @@ function SettingsScreen({
                   step={1}
                   value={Math.round(musicPrefs.musicVolume * 100)}
                   onChange={(e) => labAudio.setMusicVolume(Number(e.target.value) / 100)}
-                  className="w-full h-1.5 accent-[#54C8FF] cursor-pointer"
+                  className="w-full h-2 accent-[#54C8FF] cursor-pointer"
                 />
               </div>
             </div>
@@ -344,8 +344,8 @@ function SettingsScreen({
 
         {error && <p className="text-sm text-[#FF8A8A]">{error}</p>}
 
-        <div className="flex items-center justify-between gap-4">
-          <div className="text-xs font-mono text-[#B5FF55] flex items-center gap-1.5">
+        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="text-xs font-mono text-[#B5FF55] flex items-center gap-1.5 min-h-[20px]">
             {savedNotice && (
               <>
                 <CheckCircle2 className="w-4 h-4" />
@@ -356,7 +356,7 @@ function SettingsScreen({
 
           <button
             type="submit"
-            className="comic-btn-primary px-6 py-2.5 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a]"
+            className="comic-btn-primary w-full sm:w-auto min-h-[48px] px-6 py-2.5 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider bg-[#B5FF55] text-[#081200] rounded-sm hover:bg-[#c5ff7a]"
           >
             Save Settings
           </button>
@@ -365,7 +365,7 @@ function SettingsScreen({
 
       {/* Local Data Reset */}
       <ComicPanel tone="crimson" caption="DANGER ZONE // DATA PURGE">
-        <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="text-sm font-bold text-[#F2F4F5]">Reset Local Browser State</div>
             <p className="text-xs text-[#C6CED6]">
@@ -376,27 +376,27 @@ function SettingsScreen({
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="comic-btn-ink inline-flex items-center gap-2 px-4 py-2 text-xs font-mono uppercase bg-[#1A0D10] border-[#FF5555]/70 text-[#FF8A8A] rounded-sm hover:bg-[#5E1418] shrink-0"
+              className="comic-btn-ink w-full sm:w-auto justify-center min-h-[44px] inline-flex items-center gap-2 px-4 py-2 text-xs font-mono uppercase bg-[#1A0D10] border-[#FF5555]/70 text-[#FF8A8A] rounded-sm hover:bg-[#5E1418] shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Reset Local Data</span>
             </button>
           ) : (
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   onResetLocal();
                   setConfirmReset(false);
                 }}
-                className="comic-btn-ink px-3.5 py-2 text-xs font-mono font-bold uppercase bg-[#93000a] border-[#FF5555] text-[#ffdad6] rounded-sm"
+                className="comic-btn-ink min-h-[44px] px-4 py-2 text-xs font-mono font-bold uppercase bg-[#93000a] border-[#FF5555] text-[#ffdad6] rounded-sm justify-center"
               >
                 Confirm Reset
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="px-3 py-2 text-xs font-mono text-[#C6CED6]"
+                className="min-h-[44px] px-4 py-2 text-xs font-mono text-[#C6CED6]"
               >
                 Cancel
               </button>
