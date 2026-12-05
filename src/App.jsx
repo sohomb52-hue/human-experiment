@@ -1,12 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { motion } from "motion/react";
-import { auth, signInWithGoogle, signOutUser } from "./firebase.js";
+import { auth, getClientAuthHeaders, signInWithGoogle, signOutUser } from "./firebase.js";
 import {
   clearLegacySharedStorage,
   clearLocalData,
   createOrUpdateCloudProfile,
   deleteSessionFromCloud,
+  fetchUserExperimentsPage,
   hydrateCloudWorkspaceForUid,
   saveActiveExperimentToCloud,
   saveCompletedSessionToCloud,
@@ -22,6 +23,7 @@ import {
 import {
   checkApiHealth,
   generateExperimentScenario,
+  registerAuthHeaderProvider,
   scenarioRetryQueue
 } from "./services/apiClient.js";
 import { CALIBRATION_SCENARIOS, SECRET_BLUEPRINTS } from "./data/experimentsSeed.js";
@@ -92,6 +94,9 @@ function App() {
   const [authReady, setAuthReady] = useState(false);
   const [hydratingAccount, setHydratingAccount] = useState(false);
   const [syncNotice, setSyncNotice] = useState(null);
+  const [experimentsCursor, setExperimentsCursor] = useState(null);
+  const [hasMoreExperiments, setHasMoreExperiments] = useState(false);
+  const [loadingMoreExperiments, setLoadingMoreExperiments] = useState(false);
 
   const [aiConfigured, setAiConfigured] = useState(null);
   const [activeScenario, setActiveScenario] = useState(null);
@@ -192,6 +197,9 @@ function App() {
       setConversations(guest.conversations);
       setAchievementRecords(guest.achievementRecords);
       setResumedExperiment(guest.activeExperiment);
+      setExperimentsCursor(null);
+      setHasMoreExperiments(false);
+      setLoadingMoreExperiments(false);
       resetTransientExperimentState();
       if (navigateToLanding && !isAutostart) {
         setScreen("landing");
@@ -238,6 +246,7 @@ function App() {
   }, [eveState, workspaceTelemetry.isTyping]);
 
   useEffect(() => {
+    registerAuthHeaderProvider(getClientAuthHeaders);
     checkApiHealth()
       .then((res) => setAiConfigured(res.aiConfigured))
       .catch(() => setAiConfigured(false));
@@ -307,6 +316,8 @@ function App() {
         setProfile(hydrated.profile);
         setProgress(hydrated.progress);
         setSessions(hydrated.sessions);
+        setExperimentsCursor(hydrated.experimentsCursor ?? null);
+        setHasMoreExperiments(Boolean(hydrated.hasMoreExperiments));
         setConversations(hydrated.conversations);
         setAchievementRecords(hydrated.achievementRecords);
         setResumedExperiment(hydrated.activeExperiment || null);
@@ -331,22 +342,6 @@ function App() {
               progress: cloudProgress,
               activeExperiment: cloudProgress.activeExperiment || null
             });
-          },
-          onExperiments: (cloudExperiments) => {
-            if (!isCurrent()) return;
-            const merged = mergeUserSessionsDeduplicated(uid, cloudExperiments, []);
-            setSessions(merged);
-            saveScopedWorkspaceCache(uid, { sessions: merged });
-          },
-          onConversations: (cloudConversations) => {
-            if (!isCurrent()) return;
-            setConversations(cloudConversations);
-            saveScopedWorkspaceCache(uid, { conversations: cloudConversations });
-          },
-          onAchievements: (cloudAchievements) => {
-            if (!isCurrent()) return;
-            setAchievementRecords(cloudAchievements);
-            saveScopedWorkspaceCache(uid, { achievementRecords: cloudAchievements });
           },
           onError: (err) => {
             if (!isCurrent()) return;
@@ -795,7 +790,37 @@ function App() {
       } catch (err) {
         if (isScopeCurrent(opEpoch, opUid)) {
           console.error("Failed to update notes in Firestore:", err);
+          setSyncNotice("Notes saved locally, but cloud sync failed.");
+          throw new Error("Notes saved locally, but cloud synchronization failed.");
         }
+      }
+    }
+  };
+
+  const handleLoadMoreExperiments = async () => {
+    const opEpoch = authEpochRef.current;
+    const opUid = activeUidRef.current;
+    if (!opUid || !authUser?.emailVerified || !hasMoreExperiments || loadingMoreExperiments) return;
+    setLoadingMoreExperiments(true);
+    try {
+      const page = await fetchUserExperimentsPage(opUid, {
+        pageSize: 12,
+        cursor: experimentsCursor
+      });
+      if (!isScopeCurrent(opEpoch, opUid)) return;
+      const nextMerged = mergeUserSessionsDeduplicated(opUid, sessionsRef.current, page.items);
+      setSessions(nextMerged);
+      setExperimentsCursor(page.cursor ?? null);
+      setHasMoreExperiments(Boolean(page.hasMore));
+      saveScopedWorkspaceCache(opUid, { sessions: nextMerged });
+    } catch (err) {
+      if (isScopeCurrent(opEpoch, opUid)) {
+        console.error("Failed to load older archive records:", err);
+        setSyncNotice("Unable to load older cloud archive pages right now.");
+      }
+    } finally {
+      if (isScopeCurrent(opEpoch, opUid)) {
+        setLoadingMoreExperiments(false);
       }
     }
   };
@@ -830,6 +855,7 @@ function App() {
       } catch (err) {
         if (isScopeCurrent(opEpoch, opUid)) {
           console.error("Failed to delete session in Firestore:", err);
+          setSyncNotice("Entry removed locally, but cloud deletion failed. Please retry.");
         }
       }
     }
@@ -1010,6 +1036,13 @@ function App() {
               }
             }}
             onUseCalibrationScenario={handleUseCalibrationScenario}
+            onSignInGoogle={
+              authUser?.emailVerified
+                ? null
+                : async () => {
+                    await signInWithGoogle();
+                  }
+            }
             onCancel={() => {
               handleDiscardSavedExperiment();
               setActiveScenario(null);
@@ -1029,6 +1062,9 @@ function App() {
         {screen === "archive" && (
           <ArchiveScreen
             sessions={sessions}
+            hasMore={hasMoreExperiments}
+            loadingMore={loadingMoreExperiments}
+            onLoadMore={handleLoadMoreExperiments}
             onUpdateNotes={handleUpdateNotes}
             onDeleteSession={handleDeleteSession}
             onStartFirst={handleQuickStart}

@@ -31,7 +31,13 @@ test("firestore.rules enforces strict UID ownership on every private subcollecti
   assert.match(rules, /allow list:\s*if isVerifiedUser\(\) && request\.auth\.uid == userId && existing\(\)\.ownerId == request\.auth\.uid;/);
 });
 
-test("firestore.rules locks completed experiments and sessions against tampering", () => {
+test("firestore.rules locks completed experiments and sessions against tampering and checks completedAt == request.time", () => {
   assert.match(rules, /existing\(\)\.status == 'completed'/);
   assert.match(rules, /affectedKeys\(\)\.hasOnly\(\['personalNotes', 'updatedAt'\]\)/);
+  assert.match(rules, /incoming\(\)\.completedAt == request\.time/);
 });
+
+test("firestore.rules requires verified auth for reading and creating shared experiment templates", () => {
+  assert.match(rules, /match \/experiments\/\{experimentId\}\s*\{\s*allow get:\s*if isVerifiedUser\(\) && isValidId\(experimentId\);\s*allow list:\s*if isVerifiedUser\(\);/);
+});
+

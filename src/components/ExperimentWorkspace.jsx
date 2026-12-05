@@ -66,6 +66,7 @@ function ExperimentWorkspace({
   onDraftChange,
   onRetryScenario,
   onUseCalibrationScenario,
+  onSignInGoogle = null,
   onCancel,
   onFinishSession,
   playClick,
@@ -73,6 +74,7 @@ function ExperimentWorkspace({
   playReport
 }) {
   const workspaceRef = useRef(null);
+  const lastDraftSigRef = useRef("");
   const [stage, setStage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [stageError, setStageError] = useState(null);
@@ -204,27 +206,34 @@ function ExperimentWorkspace({
 
   useEffect(() => {
     if (!scenario || loadingScenario || savingSession || !onDraftChange) return;
+    const payloadWithoutTs = {
+      ownerId: profile.ownerId,
+      experimentId: scenario.experimentId,
+      stage,
+      scenario,
+      twist,
+      consequence,
+      decisions,
+      reasoning,
+      confidence,
+      reviseMode,
+      revisedReasoning,
+      revisedConfidence,
+      interrogation: transcript,
+      report,
+      personalNotes,
+      computedExp
+    };
+    const nextSig = JSON.stringify(payloadWithoutTs);
+    if (nextSig === lastDraftSigRef.current) return;
+
     const timer = window.setTimeout(() => {
+      lastDraftSigRef.current = nextSig;
       onDraftChange({
-        ownerId: profile.ownerId,
-        experimentId: scenario.experimentId,
-        stage,
-        scenario,
-        twist,
-        consequence,
-        decisions,
-        reasoning,
-        confidence,
-        reviseMode,
-        revisedReasoning,
-        revisedConfidence,
-        interrogation: transcript,
-        report,
-        personalNotes,
-        computedExp,
+        ...payloadWithoutTs,
         updatedAt: new Date().toISOString()
       });
-    }, 450);
+    }, 1500);
     return () => window.clearTimeout(timer);
   }, [
     scenario,
@@ -316,6 +325,19 @@ function ExperimentWorkspace({
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
+              {onSignInGoogle && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await onSignInGoogle();
+                    onRetryScenario?.();
+                  }}
+                  className="comic-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-mono font-bold uppercase bg-[#54C8FF] text-[#04141D] rounded-sm hover:bg-[#82D8FF]"
+                >
+                  <span>Sign in with Google for Live AI</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={onRetryScenario}

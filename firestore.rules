@@ -378,98 +378,20 @@ service cloud.firestore {
         allow get: if isParentUserOwner(userId) && isValidId(experimentId) && existing().ownerId == request.auth.uid;
         allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerId == request.auth.uid;
         allow create: if isParentUserOwner(userId)
-          && isValidId(experimentId)
-          && isValidUserExperiment(incoming())
-          && incoming().sessionId == experimentId
-          && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time;
-        allow update: if isParentUserOwner(userId)
-          && isValidId(experimentId)
-          && isValidUserExperiment(incoming())
-          && existing().ownerId == request.auth.uid
-          && incoming().ownerId == existing().ownerId
-          && incoming().sessionId == existing().sessionId
-          && incoming().experimentId == existing().experimentId
-          && incoming().createdAt == existing().createdAt
-          && incoming().updatedAt == request.time
-          && (
-            (
-              existing().status == 'completed'
-              && incoming().status == 'completed'
-              && incoming().diff(existing()).affectedKeys().hasOnly(['personalNotes', 'updatedAt'])
-            )
-            || (
-              existing().status == 'in_progress'
-              && incoming().diff(existing()).affectedKeys().hasOnly([
-                'status', 'decisions', 'reasoning', 'confidence', 'revised',
-                'consequences', 'interrogation', 'analysis', 'personalNotes',
-                'expEarned', 'conversationId', 'updatedAt', 'completedAt'
-              ])
-            )
-          );
-        allow delete: if isParentUserOwner(userId) && isValidId(experimentId) && existing().ownerId == request.auth.uid;
-      }
-
-      match /conversations/{conversationId} {
-        allow get: if isParentUserOwner(userId) && isValidId(conversationId) && existing().ownerId == request.auth.uid;
-        allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerId == request.auth.uid;
-        allow create: if isParentUserOwner(userId)
-          && isValidId(conversationId)
-          && isValidUserConversation(incoming())
-          && incoming().conversationId == conversationId
-          && incoming().createdAt == request.time
-          && incoming().updatedAt == request.time;
-        allow update: if isParentUserOwner(userId)
-          && isValidId(conversationId)
-          && isValidUserConversation(incoming())
-          && existing().ownerId == request.auth.uid
-          && incoming().ownerId == existing().ownerId
-          && incoming().conversationId == existing().conversationId
-          && incoming().experimentId == existing().experimentId
-          && incoming().sessionId == existing().sessionId
-          && incoming().createdAt == existing().createdAt
-          && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['messages', 'turnCount', 'updatedAt']);
-        allow delete: if isParentUserOwner(userId) && isValidId(conversationId) && existing().ownerId == request.auth.uid;
-      }
-
-      match /achievements/{achievementId} {
-        allow get: if isParentUserOwner(userId) && isValidId(achievementId) && existing().ownerId == request.auth.uid;
-        allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerId == request.auth.uid;
-        allow create: if isParentUserOwner(userId)
-          && isValidId(achievementId)
-          && isValidUserAchievement(incoming())
-          && incoming().achievementId == achievementId
-          && incoming().unlockedAt == request.time;
-        allow update, delete: if false;
-      }
-    }
-
-    match /experiments/{experimentId} {
-      allow get: if isValidId(experimentId);
-      allow list: if true;
-      allow create: if isVerifiedUser()
         && isValidId(experimentId)
-        && isValidExperimentTemplate(incoming())
-        && incoming().experimentId == experimentId
-        && incoming().createdAt == request.time;
-      allow update, delete: if false;
-    }
-
-    match /sessions/{sessionId} {
-      allow get: if isVerifiedUser() && isValidId(sessionId) && existing().userId == request.auth.uid;
-      allow list: if isVerifiedUser() && existing().userId == request.auth.uid;
-      allow create: if isVerifiedUser()
-        && isValidId(sessionId)
-        && isValidExperimentSession(incoming())
-        && incoming().sessionId == sessionId
+        && isValidUserExperiment(incoming())
+        && incoming().sessionId == experimentId
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser()
-        && isValidId(sessionId)
-        && isValidExperimentSession(incoming())
-        && existing().userId == request.auth.uid
-        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'completed' && incoming().completedAt == request.time)
+          || (incoming().status == 'in_progress' && !('completedAt' in incoming()))
+        );
+      allow update: if isParentUserOwner(userId)
+        && isValidId(experimentId)
+        && isValidUserExperiment(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
         && incoming().sessionId == existing().sessionId
         && incoming().experimentId == existing().experimentId
         && incoming().createdAt == existing().createdAt
@@ -485,11 +407,106 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status', 'decisions', 'reasoning', 'confidence', 'revised',
               'consequences', 'interrogation', 'analysis', 'personalNotes',
-              'expEarned', 'updatedAt', 'completedAt'
+              'expEarned', 'conversationId', 'updatedAt', 'completedAt'
             ])
+            && (
+              incoming().status == 'in_progress'
+              || (incoming().status == 'completed' && incoming().completedAt == request.time)
+            )
           )
         );
-      allow delete: if isVerifiedUser() && isValidId(sessionId) && existing().userId == request.auth.uid;
+      allow delete: if isParentUserOwner(userId) && isValidId(experimentId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /conversations/{conversationId} {
+      allow get: if isParentUserOwner(userId) && isValidId(conversationId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+      allow create: if isParentUserOwner(userId)
+        && isValidId(conversationId)
+        && isValidUserConversation(incoming())
+        && incoming().conversationId == conversationId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isParentUserOwner(userId)
+        && isValidId(conversationId)
+        && isValidUserConversation(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().conversationId == existing().conversationId
+        && incoming().experimentId == existing().experimentId
+        && incoming().sessionId == existing().sessionId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['messages', 'turnCount', 'updatedAt']);
+      allow delete: if isParentUserOwner(userId) && isValidId(conversationId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /achievements/{achievementId} {
+      allow get: if isParentUserOwner(userId) && isValidId(achievementId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+      allow create: if isParentUserOwner(userId)
+        && isValidId(achievementId)
+        && isValidUserAchievement(incoming())
+        && incoming().achievementId == achievementId
+        && incoming().unlockedAt == request.time;
+      allow update, delete: if false;
     }
   }
+
+  match /experiments/{experimentId} {
+    allow get: if isVerifiedUser() && isValidId(experimentId);
+    allow list: if isVerifiedUser();
+    allow create: if isVerifiedUser()
+      && isValidId(experimentId)
+      && isValidExperimentTemplate(incoming())
+      && incoming().experimentId == experimentId
+      && incoming().createdAt == request.time;
+    allow update, delete: if false;
+  }
+
+  match /sessions/{sessionId} {
+    allow get: if isVerifiedUser() && isValidId(sessionId) && existing().userId == request.auth.uid;
+    allow list: if isVerifiedUser() && existing().userId == request.auth.uid;
+    allow create: if isVerifiedUser()
+      && isValidId(sessionId)
+      && isValidExperimentSession(incoming())
+      && incoming().sessionId == sessionId
+      && incoming().createdAt == request.time
+      && incoming().updatedAt == request.time
+      && (
+        (incoming().status == 'completed' && incoming().completedAt == request.time)
+        || (incoming().status == 'in_progress' && !('completedAt' in incoming()))
+      );
+    allow update: if isVerifiedUser()
+      && isValidId(sessionId)
+      && isValidExperimentSession(incoming())
+      && existing().userId == request.auth.uid
+      && incoming().userId == existing().userId
+      && incoming().sessionId == existing().sessionId
+      && incoming().experimentId == existing().experimentId
+      && incoming().createdAt == existing().createdAt
+      && incoming().updatedAt == request.time
+      && (
+        (
+          existing().status == 'completed'
+          && incoming().status == 'completed'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['personalNotes', 'updatedAt'])
+        )
+        || (
+          existing().status == 'in_progress'
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'decisions', 'reasoning', 'confidence', 'revised',
+            'consequences', 'interrogation', 'analysis', 'personalNotes',
+            'expEarned', 'updatedAt', 'completedAt'
+          ])
+          && (
+            incoming().status == 'in_progress'
+            || (incoming().status == 'completed' && incoming().completedAt == request.time)
+          )
+        )
+      );
+    allow delete: if isVerifiedUser() && isValidId(sessionId) && existing().userId == request.auth.uid;
+  }
 }
+}
+

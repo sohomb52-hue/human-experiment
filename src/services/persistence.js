@@ -1,13 +1,16 @@
 import {
   collection,
-  deleteDoc,
   doc,
+  documentId,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
   updateDoc,
   where,
@@ -323,52 +326,83 @@ async function fetchUserProgressFromCloud(uid) {
   }
 }
 
-async function fetchUserExperimentsFromCloud(uid) {
+async function fetchUserExperimentsPage(uid, { pageSize = 12, cursor = null } = {}) {
   assertAuthenticatedUid(uid);
   const path = `users/${uid}/experiments`;
+  const boundedLimit = Math.max(1, Math.min(50, Math.round(Number(pageSize) || 12)));
   try {
-    const snap = await getDocs(collection(db, "users", uid, "experiments"));
-    return snap.docs
-      .map((docSnap) => mapUserExperimentDoc(uid, docSnap))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const constraints = [
+      orderBy("createdAt", "desc"),
+      orderBy(documentId(), "desc")
+    ];
+    if (cursor) {
+      constraints.push(startAfter(cursor));
+    }
+    constraints.push(limit(boundedLimit + 1));
+    const q = query(collection(db, "users", uid, "experiments"), ...constraints);
+    const snap = await getDocs(q);
+    const hasMore = snap.docs.length > boundedLimit;
+    const pageDocs = hasMore ? snap.docs.slice(0, boundedLimit) : snap.docs;
+    return {
+      items: pageDocs.map((docSnap) => mapUserExperimentDoc(uid, docSnap)),
+      cursor: pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null,
+      hasMore
+    };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
   }
 }
 
-async function fetchUserConversationsFromCloud(uid) {
+async function fetchUserExperimentsFromCloud(uid, maxDocs = 15) {
+  const page = await fetchUserExperimentsPage(uid, { pageSize: maxDocs });
+  return page.items;
+}
+
+async function fetchUserConversationsFromCloud(uid, maxDocs = 15) {
   assertAuthenticatedUid(uid);
   const path = `users/${uid}/conversations`;
+  const boundedLimit = Math.max(1, Math.min(50, Math.round(Number(maxDocs) || 15)));
   try {
-    const snap = await getDocs(collection(db, "users", uid, "conversations"));
-    return snap.docs
-      .map((docSnap) => mapUserConversationDoc(uid, docSnap))
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const q = query(
+      collection(db, "users", uid, "conversations"),
+      orderBy("updatedAt", "desc"),
+      orderBy(documentId(), "desc"),
+      limit(boundedLimit)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((docSnap) => mapUserConversationDoc(uid, docSnap));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
   }
 }
 
-async function fetchUserAchievementsFromCloud(uid) {
+async function fetchUserAchievementsFromCloud(uid, maxDocs = 30) {
   assertAuthenticatedUid(uid);
   const path = `users/${uid}/achievements`;
+  const boundedLimit = Math.max(1, Math.min(50, Math.round(Number(maxDocs) || 30)));
   try {
-    const snap = await getDocs(collection(db, "users", uid, "achievements"));
+    const q = query(collection(db, "users", uid, "achievements"), limit(boundedLimit));
+    const snap = await getDocs(q);
     return snap.docs.map((docSnap) => mapUserAchievementDoc(uid, docSnap));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
   }
 }
 
-async function fetchUserSessionsFromCloud(uid) {
+async function fetchUserSessionsFromCloud(uid, maxDocs = 15) {
   assertAuthenticatedUid(uid);
   const path = "sessions";
+  const boundedLimit = Math.max(1, Math.min(50, Math.round(Number(maxDocs) || 15)));
   try {
-    const q = query(collection(db, "sessions"), where("userId", "==", uid));
+    const q = query(
+      collection(db, "sessions"),
+      where("userId", "==", uid),
+      orderBy("createdAt", "desc"),
+      orderBy(documentId(), "desc"),
+      limit(boundedLimit)
+    );
     const snap = await getDocs(q);
-    return snap.docs
-      .map((docSnap) => mapUserExperimentDoc(uid, docSnap))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return snap.docs.map((docSnap) => mapUserExperimentDoc(uid, docSnap));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
   }
@@ -690,38 +724,52 @@ async function deleteSessionFromCloud(uid, sessionId, nextProfile = null, nextSe
   const path = `users/${uid}/experiments/${safeId}`;
   try {
     const expRef = doc(db, "users", uid, "experiments", safeId);
-    const expSnap = await getDoc(expRef);
-    if (expSnap.exists()) {
-      await deleteDoc(expRef);
-    }
     const convRef = doc(db, "users", uid, "conversations", convId);
-    const convSnap = await getDoc(convRef);
-    if (convSnap.exists()) {
-      await deleteDoc(convRef);
-    }
     const legacyRef = doc(db, "sessions", safeId);
-    const legacySnap = await getDoc(legacyRef);
-    if (legacySnap.exists() && legacySnap.data()?.userId === uid) {
-      await deleteDoc(legacyRef);
+    const progressRef = doc(db, "users", uid, "progress", "current");
+
+    const [expSnap, convSnap, legacySnap, progressSnap] = await Promise.all([
+      getDoc(expRef),
+      getDoc(convRef),
+      getDoc(legacyRef),
+      nextProfile && Array.isArray(nextSessions) ? getDoc(progressRef) : Promise.resolve(null)
+    ]);
+
+    const batch = writeBatch(db);
+    let hasWrites = false;
+
+    if (expSnap.exists()) {
+      batch.delete(expRef);
+      hasWrites = true;
     }
-    if (nextProfile && Array.isArray(nextSessions)) {
+    if (convSnap.exists()) {
+      batch.delete(convRef);
+      hasWrites = true;
+    }
+    if (legacySnap.exists() && legacySnap.data()?.userId === uid) {
+      batch.delete(legacyRef);
+      hasWrites = true;
+    }
+    if (progressSnap && progressSnap.exists() && nextProfile && Array.isArray(nextSessions)) {
       const nextProgress = computeProgressSnapshot({
         uid,
         profile: nextProfile,
         sessions: nextSessions,
         activeExperiment: null
       });
-      const progressRef = doc(db, "users", uid, "progress", "current");
-      const progressSnap = await getDoc(progressRef);
-      if (progressSnap.exists()) {
-        await updateDoc(progressRef, buildUserProgressPayload(uid, nextProgress, false));
-      }
+      batch.update(progressRef, buildUserProgressPayload(uid, nextProgress, false));
+      hasWrites = true;
+    }
+
+    if (hasWrites) {
+      await batch.commit();
     }
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
 
+// Subscribe ONLY to compact singleton profile & progress docs (avoids double-reading full collections on login).
 function subscribeToUserWorkspace(uid, handlers) {
   assertAuthenticatedUid(uid);
   const unsubscribers = [];
@@ -761,46 +809,6 @@ function subscribeToUserWorkspace(uid, handlers) {
     )
   );
 
-  unsubscribers.push(
-    onSnapshot(
-      collection(db, "users", uid, "experiments"),
-      (snap) => {
-        if (!handlers.isCurrent()) return;
-        const list = snap.docs
-          .map((docSnap) => mapUserExperimentDoc(uid, docSnap))
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        handlers.onExperiments?.(list);
-      },
-      (err) => logListenerError(err, OperationType.LIST, `users/${uid}/experiments`)
-    )
-  );
-
-  unsubscribers.push(
-    onSnapshot(
-      collection(db, "users", uid, "conversations"),
-      (snap) => {
-        if (!handlers.isCurrent()) return;
-        const list = snap.docs
-          .map((docSnap) => mapUserConversationDoc(uid, docSnap))
-          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-        handlers.onConversations?.(list);
-      },
-      (err) => logListenerError(err, OperationType.LIST, `users/${uid}/conversations`)
-    )
-  );
-
-  unsubscribers.push(
-    onSnapshot(
-      collection(db, "users", uid, "achievements"),
-      (snap) => {
-        if (!handlers.isCurrent()) return;
-        const list = snap.docs.map((docSnap) => mapUserAchievementDoc(uid, docSnap));
-        handlers.onAchievements?.(list);
-      },
-      (err) => logListenerError(err, OperationType.LIST, `users/${uid}/achievements`)
-    )
-  );
-
   return () => {
     for (const unsub of unsubscribers) {
       try {
@@ -815,6 +823,7 @@ const cloudAdapter = {
   fetchUserProfile: fetchUserProfileFromCloud,
   fetchUserProgress: fetchUserProgressFromCloud,
   fetchUserExperiments: fetchUserExperimentsFromCloud,
+  fetchUserExperimentsPage,
   fetchLegacySessions: fetchUserSessionsFromCloud,
   fetchUserConversations: fetchUserConversationsFromCloud,
   fetchUserAchievements: fetchUserAchievementsFromCloud,
@@ -838,6 +847,7 @@ export {
   fetchUserAchievementsFromCloud,
   fetchUserConversationsFromCloud,
   fetchUserExperimentsFromCloud,
+  fetchUserExperimentsPage,
   fetchUserProfileFromCloud,
   fetchUserProgressFromCloud,
   fetchUserSessionsFromCloud,

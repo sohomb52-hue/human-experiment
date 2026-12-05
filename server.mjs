@@ -3,15 +3,12 @@ import express from "express";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  getHealthPayload,
-  runAnalyzeExperiment,
-  runGenerateConsequence,
-  runGenerateExperiment,
-  runGenerateStage2,
-  runInterrogateTurn,
-  toHttpErrorPayload
-} from "./server/eveService.mjs";
+import healthHandler from "./api/health.js";
+import generateHandler from "./api/experiment/generate.js";
+import stage2Handler from "./api/experiment/stage2.js";
+import consequenceHandler from "./api/experiment/consequence.js";
+import interrogateHandler from "./api/experiment/interrogate.js";
+import analyzeHandler from "./api/experiment/analyze.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -21,12 +18,21 @@ const PORT = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 3000;
 const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "1mb" }));
+
+// Apply iframe-safe baseline security headers globally
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), geolocation=(), microphone=()");
+  next();
+});
+
+app.use(express.json({ limit: "64kb" }));
 
 app.use((err, req, res, next) => {
   if (req.path.startsWith("/api/") && err && typeof err === "object") {
+    res.setHeader("Cache-Control", "no-store");
     if ("type" in err && err.type === "entity.parse.failed") {
-      res.setHeader("Cache-Control", "no-store");
       res.status(400).json({
         error: "Invalid JSON request body.",
         code: "VALIDATION_ERROR"
@@ -34,10 +40,9 @@ app.use((err, req, res, next) => {
       return;
     }
     if ("type" in err && err.type === "entity.too.large") {
-      res.setHeader("Cache-Control", "no-store");
       res.status(413).json({
-        error: "Request payload exceeds 1MB limit.",
-        code: "VALIDATION_ERROR"
+        error: "Request payload exceeds 64KB limit.",
+        code: "PAYLOAD_TOO_LARGE"
       });
       return;
     }
@@ -45,78 +50,28 @@ app.use((err, req, res, next) => {
   next(err);
 });
 
-async function handleApiRoute(res, logLabel, fallbackErrorMessage, fn) {
-  if (!res.headersSent) {
-    res.setHeader("Cache-Control", "no-store");
-  }
-  try {
-    const result = await fn();
-    if (!res.headersSent && !res.writableEnded) {
-      res.json(result);
-    }
-  } catch (err) {
-    const mapped = toHttpErrorPayload(err, fallbackErrorMessage);
-    if (mapped.status >= 500 && mapped.body.code !== "AI_NOT_CONFIGURED") {
-      console.error(`[${logLabel}]`, err instanceof Error ? err.message : err);
-    }
-    if (res.headersSent || res.writableEnded) {
-      return;
-    }
-    if (mapped.retryAfter) {
-      res.setHeader("Retry-After", mapped.retryAfter);
-    }
-    res.status(mapped.status).json(mapped.body);
-  }
-}
-
-app.get("/api/health", (_req, res) => {
-  res.setHeader("Cache-Control", "no-store");
-  res.json(getHealthPayload());
+app.all("/api/health", (req, res) => {
+  void healthHandler(req, res);
 });
 
-app.post("/api/experiment/generate", (req, res) => {
-  void handleApiRoute(
-    res,
-    "api/experiment/generate",
-    "Failed to generate experiment.",
-    () => runGenerateExperiment(req.body)
-  );
+app.all("/api/experiment/generate", (req, res) => {
+  void generateHandler(req, res);
 });
 
-app.post("/api/experiment/stage2", (req, res) => {
-  void handleApiRoute(
-    res,
-    "api/experiment/stage2",
-    "Failed to generate new information stage.",
-    () => runGenerateStage2(req.body)
-  );
+app.all("/api/experiment/stage2", (req, res) => {
+  void stage2Handler(req, res);
 });
 
-app.post("/api/experiment/consequence", (req, res) => {
-  void handleApiRoute(
-    res,
-    "api/experiment/consequence",
-    "Failed to compute consequences.",
-    () => runGenerateConsequence(req.body)
-  );
+app.all("/api/experiment/consequence", (req, res) => {
+  void consequenceHandler(req, res);
 });
 
-app.post("/api/experiment/interrogate", (req, res) => {
-  void handleApiRoute(
-    res,
-    "api/experiment/interrogate",
-    "E.V.E. interrogation failed.",
-    () => runInterrogateTurn(req.body)
-  );
+app.all("/api/experiment/interrogate", (req, res) => {
+  void interrogateHandler(req, res);
 });
 
-app.post("/api/experiment/analyze", (req, res) => {
-  void handleApiRoute(
-    res,
-    "api/experiment/analyze",
-    "Failed to generate decision analysis.",
-    () => runAnalyzeExperiment(req.body)
-  );
+app.all("/api/experiment/analyze", (req, res) => {
+  void analyzeHandler(req, res);
 });
 
 app.all("/api/*", (_req, res) => {
@@ -169,7 +124,7 @@ async function startServer() {
 
   // Global error safety net so unhandled middleware throws return structured JSON on /api/*
   app.use((err, req, res, _next) => {
-    console.error("[express/unhandled]", err instanceof Error ? err.stack || err.message : err);
+    console.error("[express/unhandled]", err instanceof Error ? err.message : "Unexpected error");
     if (res.headersSent || res.writableEnded) {
       return;
     }
@@ -210,15 +165,14 @@ async function startServer() {
 }
 
 process.on("unhandledRejection", (reason) => {
-  console.error("[process/unhandledRejection]", reason instanceof Error ? reason.stack || reason.message : reason);
+  console.error("[process/unhandledRejection]", reason instanceof Error ? reason.message : reason);
 });
 
 process.on("uncaughtException", (err) => {
-  console.error("[process/uncaughtException]", err instanceof Error ? err.stack || err.message : err);
+  console.error("[process/uncaughtException]", err instanceof Error ? err.message : err);
 });
 
 startServer().catch((err) => {
   console.error("Failed to start server:", err);
   process.exit(1);
 });
-

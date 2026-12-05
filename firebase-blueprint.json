@@ -561,7 +561,7 @@
     },
     "/experiments/{experimentId}": {
       "schema": { "$ref": "#/entities/ExperimentTemplate" },
-      "description": "Shared public/generated experiment scenario templates separate from private user data."
+      "description": "Shared generated experiment scenario templates readable and creatable only by verified authenticated users, separate from private user data."
     },
     "/sessions/{sessionId}": {
       "schema": { "$ref": "#/entities/ExperimentSession" },

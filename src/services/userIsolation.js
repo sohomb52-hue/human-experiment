@@ -252,16 +252,31 @@ async function hydrateAuthenticatedAccount({
     return initialState;
   }
 
-  // RETURNING USER: Load strictly from this UID's own Firestore collections.
-  const [cloudProgress, cloudExperiments, legacySessions, cloudConversations, cloudAchievements] =
+  // RETURNING USER: Load strictly from this UID's own Firestore collections (paginated/bounded).
+  const loadExperimentsPromise = cloud.fetchUserExperimentsPage
+    ? cloud.fetchUserExperimentsPage(uid, { pageSize: 12 })
+    : cloud.fetchUserExperiments(uid).then((items) => ({
+        items: Array.isArray(items) ? items : [],
+        cursor: null,
+        hasMore: false
+      }));
+
+  const [cloudProgress, expPage, cloudConversations, cloudAchievements] =
     await Promise.all([
       cloud.fetchUserProgress(uid),
-      cloud.fetchUserExperiments(uid),
-      cloud.fetchLegacySessions ? cloud.fetchLegacySessions(uid) : Promise.resolve([]),
+      loadExperimentsPromise,
       cloud.fetchUserConversations(uid),
       cloud.fetchUserAchievements(uid)
     ]);
 
+  if (!isCurrent()) return null;
+
+  const cloudExperiments = Array.isArray(expPage?.items) ? expPage.items : [];
+  // Only inspect legacy top-level sessions if primary subcollection is empty (avoids redundant reads for active accounts).
+  const legacySessions =
+    cloudExperiments.length === 0 && cloud.fetchLegacySessions
+      ? await cloud.fetchLegacySessions(uid)
+      : [];
   if (!isCurrent()) return null;
 
   const mergedSessions = mergeUserSessionsDeduplicated(uid, cloudExperiments, legacySessions);
@@ -316,6 +331,8 @@ async function hydrateAuthenticatedAccount({
     profile: baseProfile,
     progress: resolvedProgress,
     sessions: mergedSessions,
+    experimentsCursor: expPage?.cursor ?? null,
+    hasMoreExperiments: Boolean(expPage?.hasMore),
     conversations: Array.isArray(cloudConversations) ? cloudConversations : [],
     achievementRecords: Array.isArray(cloudAchievements) ? cloudAchievements : [],
     activeExperiment: resolvedProgress.activeExperiment || null

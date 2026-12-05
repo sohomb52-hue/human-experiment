@@ -226,3 +226,60 @@ test("generateExperimentScenario retries malformed or incomplete 200 OK payloads
   assert.equal(result.experimentId, "exp-test-1");
   assert.equal(result.title, "Valid After Retry");
 });
+
+test("generateExperimentScenario attaches Bearer token + idempotency key, refreshes once on AUTH_EXPIRED, and fails fast when unauthenticated", async () => {
+  const queue = new RetryQueue({ concurrency: 1, defaultBaseDelayMs: 10, defaultMaxDelayMs: 50 });
+  let fetchCalled = false;
+  await assert.rejects(
+    () =>
+      generateExperimentScenario(
+        { category: "MORALITY", intensity: "standard", subjectId: "SUBJ-A", historySummary: [] },
+        {
+          queue,
+          getAuthHeaders: async () => ({ authenticated: false, headers: {} }),
+          fetchFn: async () => {
+            fetchCalled = true;
+            return new Response("{}");
+          }
+        }
+      ),
+    (err) => err instanceof ApiError && err.status === 401 && err.code === "AUTH_REQUIRED"
+  );
+  assert.equal(fetchCalled, false);
+
+  const seenAuthHeaders = [];
+  const expected = makeScenario("Token Refreshed Trial");
+  const res = await generateExperimentScenario(
+    { category: "TRUST", intensity: "standard", subjectId: "SUBJ-B", historySummary: [] },
+    {
+      queue,
+      getAuthHeaders: async (forceRefresh) => ({
+        authenticated: true,
+        headers: {
+          Authorization: forceRefresh ? "Bearer fresh-token" : "Bearer stale-token",
+          "X-Firebase-AppCheck": "appcheck-123"
+        }
+      }),
+      fetchFn: async (_url, init) => {
+        seenAuthHeaders.push(init.headers);
+        if (init.headers.Authorization === "Bearer stale-token") {
+          return new Response(JSON.stringify({ error: "Expired", code: "AUTH_EXPIRED" }), {
+            status: 401,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
+        return new Response(JSON.stringify(expected), {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+    }
+  );
+  assert.equal(res.title, "Token Refreshed Trial");
+  assert.equal(seenAuthHeaders.length, 2);
+  assert.equal(seenAuthHeaders[0].Authorization, "Bearer stale-token");
+  assert.equal(seenAuthHeaders[1].Authorization, "Bearer fresh-token");
+  assert.equal(seenAuthHeaders[0]["X-Firebase-AppCheck"], "appcheck-123");
+  assert.ok(seenAuthHeaders[0]["X-Idempotency-Key"]);
+});
+

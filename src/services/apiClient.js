@@ -5,8 +5,24 @@ const NON_RETRYABLE_CODES = /* @__PURE__ */ new Set([
   "MODEL_UNAVAILABLE",
   "VALIDATION_ERROR",
   "METHOD_NOT_ALLOWED",
-  "ABORTED"
+  "ABORTED",
+  "AUTH_REQUIRED",
+  "AUTH_EXPIRED",
+  "INVALID_AUTH_TOKEN",
+  "EMAIL_NOT_VERIFIED",
+  "APP_CHECK_REQUIRED",
+  "INVALID_APP_CHECK_TOKEN",
+  "FORBIDDEN_ORIGIN",
+  "PAYLOAD_TOO_LARGE",
+  "DAILY_QUOTA_EXCEEDED"
 ]);
+
+let registeredAuthHeaderProvider = null;
+
+function registerAuthHeaderProvider(providerFn) {
+  registeredAuthHeaderProvider = typeof providerFn === "function" ? providerFn : null;
+}
+
 class ApiError extends Error {
   status;
   code;
@@ -21,12 +37,17 @@ class ApiError extends Error {
     this.retryAfterMs = options?.retryAfterMs;
   }
 }
+
 function isRetryableHttpStatus(status, code) {
   if (code && NON_RETRYABLE_CODES.has(code)) {
     return false;
   }
+  if (status === 401 || status === 403 || status === 413) {
+    return false;
+  }
   return RETRYABLE_HTTP_STATUSES.has(status);
 }
+
 function isRetryableApiError(err) {
   if (err instanceof ApiError) {
     return err.retryable;
@@ -50,6 +71,7 @@ function isRetryableApiError(err) {
   }
   return false;
 }
+
 function parseRetryAfterMs(headerValue) {
   if (!headerValue) return void 0;
   const trimmed = headerValue.trim();
@@ -63,6 +85,7 @@ function parseRetryAfterMs(headerValue) {
   }
   return void 0;
 }
+
 function computeBackoffDelayMs(attempt, options) {
   const baseDelayMs = Math.max(10, options?.baseDelayMs ?? 600);
   const maxDelayMs = Math.max(baseDelayMs, options?.maxDelayMs ?? 8e3);
@@ -77,6 +100,7 @@ function computeBackoffDelayMs(attempt, options) {
   }
   return bounded;
 }
+
 function defaultWaitForOnline(maxWaitMs, signal) {
   if (typeof window === "undefined" || typeof navigator === "undefined" || navigator.onLine !== false) {
     return Promise.resolve();
@@ -98,12 +122,21 @@ function defaultWaitForOnline(maxWaitMs, signal) {
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 }
+
 function createAbortError() {
   return new ApiError("Scenario request was cancelled.", {
     code: "ABORTED",
     retryable: false
   });
 }
+
+function createIdempotencyKey(prefix = "req") {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
 class RetryQueue {
   concurrency;
   defaultMaxRetries;
@@ -134,6 +167,7 @@ class RetryQueue {
       const entry = {
         id,
         label: options?.label ?? id,
+        idempotencyKey: options?.idempotencyKey || createIdempotencyKey("eve"),
         task,
         attempt: 0,
         maxRetries: Math.max(0, options?.maxRetries ?? this.defaultMaxRetries),
@@ -249,7 +283,11 @@ class RetryQueue {
           throw createAbortError();
         }
       }
-      const result = await entry.task({ attempt: entry.attempt, signal: entry.signal });
+      const result = await entry.task({
+        attempt: entry.attempt,
+        signal: entry.signal,
+        idempotencyKey: entry.idempotencyKey
+      });
       this.removeEntry(entry);
       entry.cleanupAbort?.();
       entry.resolve(result);
@@ -288,86 +326,130 @@ class RetryQueue {
     }
   }
 }
+
 const scenarioRetryQueue = new RetryQueue({
   concurrency: 1,
   defaultMaxRetries: 2,
   defaultBaseDelayMs: 400,
   defaultMaxDelayMs: 4e3
 });
+
 function getScenarioQueueSnapshot() {
   return scenarioRetryQueue.getSnapshot();
 }
-async function postJson(url, body, options) {
-  const fetchImpl = options?.fetchFn ?? fetch;
-  const controller = new AbortController();
-  const externalSignal = options?.signal;
-  let timedOut = false;
-  if (externalSignal?.aborted) {
-    throw createAbortError();
+
+async function resolveHeaders(options, forceRefresh = false) {
+  const headers = { "Content-Type": "application/json" };
+  if (options?.idempotencyKey) {
+    headers["X-Idempotency-Key"] = options.idempotencyKey;
   }
-  const onExternalAbort = () => controller.abort();
-  externalSignal?.addEventListener("abort", onExternalAbort, { once: true });
-  const timeout = globalThis.setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, options?.timeoutMs ?? 25e3);
-  try {
-    const res = await fetchImpl(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal
-    });
-    const rawText = await res.text();
-    let parsedData = null;
-    if (rawText.trim()) {
-      try {
-        parsedData = JSON.parse(rawText);
-      } catch {
-        parsedData = null;
-      }
-    }
-    if (!res.ok) {
-      const retryAfterMs = parseRetryAfterMs(res.headers.get("Retry-After"));
-      const fallbackError = res.status === 404 ? `API endpoint ${url} returned 404 Not Found. Verify backend /api routes are deployed.` : `Request to ${url} failed (${res.status})`;
-      throw new ApiError(parsedData?.error || fallbackError, {
-        status: res.status,
-        code: parsedData?.code,
-        retryable: isRetryableHttpStatus(res.status, parsedData?.code),
-        retryAfterMs
-      });
-    }
-    if (!parsedData || typeof parsedData !== "object") {
-      throw new ApiError("Received invalid response payload from E.V.E. server.", {
-        status: 502,
-        code: "INVALID_RESPONSE",
-        retryable: true
-      });
-    }
-    return parsedData;
-  } catch (err) {
-    if (err instanceof ApiError) {
-      throw err;
-    }
-    if (externalSignal?.aborted) {
-      throw createAbortError();
-    }
-    if (timedOut || err instanceof DOMException && err.name === "AbortError") {
+  const provider = options?.getAuthHeaders || registeredAuthHeaderProvider;
+  if (provider) {
+    const authRes = await provider(forceRefresh);
+    if (!authRes?.authenticated || !authRes?.headers?.Authorization) {
       throw new ApiError(
-        "Request timed out while waiting for E.V.E. Please retry or use offline calibration.",
+        "Sign in with a verified Google account to run live E.V.E. AI protocols, or load an offline calibration scenario.",
         {
-          status: 408,
-          code: "REQUEST_TIMEOUT",
-          retryable: true
+          status: 401,
+          code: "AUTH_REQUIRED",
+          retryable: false
         }
       );
     }
+    Object.assign(headers, authRes.headers);
+  }
+  return headers;
+}
+
+async function postJson(url, body, options) {
+  const fetchImpl = options?.fetchFn ?? fetch;
+  const externalSignal = options?.signal;
+
+  const executeAttempt = async (forceRefresh) => {
+    const controller = new AbortController();
+    let timedOut = false;
+    if (externalSignal?.aborted) {
+      throw createAbortError();
+    }
+    const onExternalAbort = () => controller.abort();
+    externalSignal?.addEventListener("abort", onExternalAbort, { once: true });
+    const timeout = globalThis.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, options?.timeoutMs ?? 25e3);
+
+    try {
+      const headers = await resolveHeaders(options, forceRefresh);
+      const res = await fetchImpl(url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+        signal: controller.signal
+      });
+      const rawText = await res.text();
+      let parsedData = null;
+      if (rawText.trim()) {
+        try {
+          parsedData = JSON.parse(rawText);
+        } catch {
+          parsedData = null;
+        }
+      }
+      if (!res.ok) {
+        const retryAfterMs = parseRetryAfterMs(res.headers.get("Retry-After"));
+        const fallbackError = res.status === 404
+          ? `API endpoint ${url} returned 404 Not Found. Verify backend /api routes are deployed.`
+          : `Request to ${url} failed (${res.status})`;
+        throw new ApiError(parsedData?.error || fallbackError, {
+          status: res.status,
+          code: parsedData?.code,
+          retryable: isRetryableHttpStatus(res.status, parsedData?.code),
+          retryAfterMs
+        });
+      }
+      if (!parsedData || typeof parsedData !== "object") {
+        throw new ApiError("Received invalid response payload from E.V.E. server.", {
+          status: 502,
+          code: "INVALID_RESPONSE",
+          retryable: true
+        });
+      }
+      return parsedData;
+    } catch (err) {
+      if (err instanceof ApiError) {
+        throw err;
+      }
+      if (externalSignal?.aborted) {
+        throw createAbortError();
+      }
+      if (timedOut || (err instanceof DOMException && err.name === "AbortError")) {
+        throw new ApiError(
+          "Request timed out while waiting for E.V.E. Please retry or use offline calibration.",
+          {
+            status: 408,
+            code: "REQUEST_TIMEOUT",
+            retryable: true
+          }
+        );
+      }
+      throw err;
+    } finally {
+      globalThis.clearTimeout(timeout);
+      externalSignal?.removeEventListener("abort", onExternalAbort);
+    }
+  };
+
+  try {
+    return await executeAttempt(false);
+  } catch (err) {
+    const hasAuthProvider = Boolean(options?.getAuthHeaders || registeredAuthHeaderProvider);
+    if (hasAuthProvider && err instanceof ApiError && err.code === "AUTH_EXPIRED") {
+      return await executeAttempt(true);
+    }
     throw err;
-  } finally {
-    globalThis.clearTimeout(timeout);
-    externalSignal?.removeEventListener("abort", onExternalAbort);
   }
 }
+
 async function checkApiHealth() {
   const controller = new AbortController();
   const timeout = globalThis.setTimeout(() => controller.abort(), 8e3);
@@ -394,14 +476,17 @@ async function checkApiHealth() {
     globalThis.clearTimeout(timeout);
   }
 }
+
 async function generateExperimentScenario(params, options) {
   const queue = options?.queue ?? scenarioRetryQueue;
   return queue.enqueue(
-    async ({ signal }) => {
+    async ({ signal, idempotencyKey }) => {
       const data = await postJson("/api/experiment/generate", params, {
         signal,
+        idempotencyKey,
         timeoutMs: options?.timeoutMs,
-        fetchFn: options?.fetchFn
+        fetchFn: options?.fetchFn,
+        getAuthHeaders: options?.getAuthHeaders
       });
       if (!data || typeof data.experimentId !== "string" || !data.experimentId || !Array.isArray(data.choices) || data.choices.length < 2) {
         throw new ApiError("E.V.E. returned an incomplete scenario structure.", {
@@ -422,32 +507,38 @@ async function generateExperimentScenario(params, options) {
     }
   );
 }
+
 async function generateStage2Twist(params) {
   return scenarioRetryQueue.enqueue(
-    ({ signal }) => postJson("/api/experiment/stage2", params, { signal }),
+    ({ signal, idempotencyKey }) => postJson("/api/experiment/stage2", params, { signal, idempotencyKey }),
     { label: "stage2", maxRetries: 2, baseDelayMs: 500, maxDelayMs: 4e3 }
   );
 }
+
 async function generateConsequences(params) {
   return scenarioRetryQueue.enqueue(
-    ({ signal }) => postJson("/api/experiment/consequence", params, { signal }),
+    ({ signal, idempotencyKey }) => postJson("/api/experiment/consequence", params, { signal, idempotencyKey }),
     { label: "consequence", maxRetries: 2, baseDelayMs: 500, maxDelayMs: 4e3 }
   );
 }
+
 async function sendInterrogationTurn(params) {
   return scenarioRetryQueue.enqueue(
-    ({ signal }) => postJson("/api/experiment/interrogate", params, {
-      signal
+    ({ signal, idempotencyKey }) => postJson("/api/experiment/interrogate", params, {
+      signal,
+      idempotencyKey
     }),
     { label: "interrogate", maxRetries: 2, baseDelayMs: 500, maxDelayMs: 4e3 }
   );
 }
+
 async function generateFinalAnalysis(params) {
   return scenarioRetryQueue.enqueue(
-    ({ signal }) => postJson("/api/experiment/analyze", params, { signal }),
+    ({ signal, idempotencyKey }) => postJson("/api/experiment/analyze", params, { signal, idempotencyKey }),
     { label: "analyze", maxRetries: 2, baseDelayMs: 500, maxDelayMs: 4e3 }
   );
 }
+
 export {
   ApiError,
   RetryQueue,
@@ -461,6 +552,7 @@ export {
   isRetryableApiError,
   isRetryableHttpStatus,
   parseRetryAfterMs,
+  registerAuthHeaderProvider,
   scenarioRetryQueue,
   sendInterrogationTurn
 };

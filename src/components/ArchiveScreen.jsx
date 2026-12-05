@@ -16,6 +16,9 @@ const FILTER_TABS = [
 
 function ArchiveScreen({
   sessions,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore = null,
   onUpdateNotes,
   onDeleteSession,
   onStartFirst
@@ -374,32 +377,47 @@ function ArchiveScreen({
           </div>
         </ComicPanel>
       ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filtered.map((sess) => (
-            <button
-              key={sess.sessionId}
-              type="button"
-              onClick={() => openSession(sess)}
-              className="text-left comic-panel comic-halftone rounded-md p-5 space-y-3 hover:border-[#54C8FF] hover:bg-[#101822] transition-all"
-            >
-              <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#89939D]">
-                <span>
-                  {sess.category} · {new Date(sess.createdAt).toLocaleDateString()}
-                </span>
-                <ComicStamp tone="lime">+{sess.expEarned} EXP</ComicStamp>
-              </div>
-              <h3 className="font-display text-lg font-bold text-[#F2F4F5] uppercase">
-                {sess.experimentTitle}
-              </h3>
-              <p className="text-xs text-[#C6CED6] line-clamp-2 leading-relaxed">
-                {sess.analysis.decisionSummary}
-              </p>
-              <div className="text-xs font-mono text-[#54C8FF] pt-1 border-t border-[#1E2731]">
-                Final Choice: {sess.decisions[sess.decisions.length - 1]?.choiceLabel}
-              </div>
-            </button>
-          ))}
-        </section>
+        <div className="space-y-6">
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filtered.map((sess) => (
+              <button
+                key={sess.sessionId}
+                type="button"
+                onClick={() => openSession(sess)}
+                className="text-left comic-panel comic-halftone rounded-md p-5 space-y-3 hover:border-[#54C8FF] hover:bg-[#101822] transition-all"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#89939D]">
+                  <span>
+                    {sess.category} · {new Date(sess.createdAt).toLocaleDateString()}
+                  </span>
+                  <ComicStamp tone="lime">+{sess.expEarned} EXP</ComicStamp>
+                </div>
+                <h3 className="font-display text-lg font-bold text-[#F2F4F5] uppercase">
+                  {sess.experimentTitle}
+                </h3>
+                <p className="text-xs text-[#C6CED6] line-clamp-2 leading-relaxed">
+                  {sess.analysis.decisionSummary}
+                </p>
+                <div className="text-xs font-mono text-[#54C8FF] pt-1 border-t border-[#1E2731]">
+                  Final Choice: {sess.decisions[sess.decisions.length - 1]?.choiceLabel}
+                </div>
+              </button>
+            ))}
+          </section>
+
+          {hasMore && onLoadMore && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={onLoadMore}
+                className="comic-btn-ink px-5 py-2.5 text-xs font-mono uppercase bg-[#0D1219] text-[#54C8FF] border-[#54C8FF]/60 rounded-sm hover:bg-[#101C28] disabled:opacity-60"
+              >
+                {loadingMore ? "Decrypting Older Dossiers..." : "Load Older Trials"}
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </main>
   );

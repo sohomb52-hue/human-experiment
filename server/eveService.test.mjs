@@ -67,7 +67,7 @@ test("getHealthPayload reports aiConfigured accurately, strips surrounding quote
     else process.env.GEMINI_API_KEY = prev;
   }
 });
-test("Vercel serverless .js handlers enforce HTTP methods and return 503 AI_NOT_CONFIGURED when key missing", async () => {
+test("Vercel serverless .js handlers enforce HTTP methods and require Firebase Auth on /api/experiment/*", async () => {
   const prev = process.env.GEMINI_API_KEY;
   const prevGoogle = process.env.GOOGLE_API_KEY;
   try {
@@ -92,10 +92,10 @@ test("Vercel serverless .js handlers enforce HTTP methods and return 503 AI_NOT_
       const getRes = createMockRes();
       await handler({ method: "GET" }, getRes.res);
       assert.equal(getRes.getResult().status, 405);
-      const postRes = createMockRes();
-      await handler({ method: "POST", body: {} }, postRes.res);
-      assert.equal(postRes.getResult().status, 503);
-      assert.equal(postRes.getResult().body.code, "AI_NOT_CONFIGURED");
+      const unauthPost = createMockRes();
+      await handler({ method: "POST", body: {} }, unauthPost.res);
+      assert.equal(unauthPost.getResult().status, 401);
+      assert.equal(unauthPost.getResult().body.code, "AUTH_REQUIRED");
     }
   } finally {
     if (prev === void 0) delete process.env.GEMINI_API_KEY;

@@ -392,3 +392,45 @@ test("clearLegacySharedStorage safely scrubs legacy shared localStorage keys", (
     assert.equal(storage.getItem(key), null);
   }
 });
+
+test("paginated account hydration loads bounded page and skips redundant legacy session query when experiments exist", async () => {
+  const sim = createInMemoryFirestoreSimulator();
+  const storage = createMemoryStorage();
+  const uid = "uid_paginated";
+  const baseProfile = { ...createDefaultProfile(uid), ownerId: uid, exp: 300, completedCount: 3 };
+  sim.users.set(uid, baseProfile);
+  sim.recordCompletedExperiment(uid, makeSampleSession(uid, 1), baseProfile);
+  sim.recordCompletedExperiment(uid, makeSampleSession(uid, 2), baseProfile);
+  sim.recordCompletedExperiment(uid, makeSampleSession(uid, 3), baseProfile);
+
+  let legacyCalls = 0;
+  let pageRequestedSize = 0;
+  const paginatedCloud = {
+    ...sim.cloud,
+    async fetchLegacySessions() {
+      legacyCalls += 1;
+      return [];
+    },
+    async fetchUserExperimentsPage(targetUid, { pageSize }) {
+      pageRequestedSize = pageSize;
+      const all = Array.from(sim.experiments.get(targetUid).values());
+      return {
+        items: all.slice(0, 2),
+        cursor: "cursor-2",
+        hasMore: true
+      };
+    }
+  };
+
+  const hydrated = await hydrateAuthenticatedAccount({
+    uid,
+    cloud: paginatedCloud,
+    storage
+  });
+  assert.equal(pageRequestedSize, 12);
+  assert.equal(hydrated.sessions.length, 2);
+  assert.equal(hydrated.hasMoreExperiments, true);
+  assert.equal(hydrated.experimentsCursor, "cursor-2");
+  assert.equal(legacyCalls, 0);
+});
+
