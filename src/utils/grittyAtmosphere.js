@@ -31,17 +31,116 @@ export function resolveAtmosphereProfile({
     grainAlpha: isWarning ? 0.075 : isThinking ? 0.06 : 0.045,
     dustSpeedMultiplier: isWarning ? 1.65 : isThinking ? 1.35 : isAnalyzing ? 1.15 : 0.85,
     tearIntensity: isWarning ? 0.65 : isThinking ? 0.28 : isSpeaking ? 0.12 : 0.04,
-    beamOpacity: isWarning ? 0.24 : isSpeaking ? 0.22 : 0.16,
-    coreOpacity: screen === "landing" ? 0.28 : isDeepWorkspace ? 0.24 : 0.18,
+    beamOpacity: isWarning ? 0.28 : isSpeaking ? 0.25 : 0.2,
+    coreOpacity: screen === "landing" ? 0.56 : isDeepWorkspace ? 0.44 : 0.48,
     stageTension: Number(stageTension.toFixed(2))
   };
+}
+
+/**
+ * Computes realistic continuous 2D optical core telemetry (bezel rotation, iris dilation,
+ * radar sector angle, specular glint, and pulse waves) driven by E.V.E. state & audio level.
+ */
+export function computeEveCoreMotion({
+  eveState = "IDLE",
+  elapsedSec = 0,
+  audioAmplitude = 0,
+  reducedMotion = false
+} = {}) {
+  const profile = EVE_STATE_PROFILES[eveState] || EVE_STATE_PROFILES.IDLE;
+  const t = reducedMotion ? 0 : Math.max(0, Number(elapsedSec) || 0);
+  const amp = reducedMotion ? 0 : Math.max(0, Math.min(1, Number(audioAmplitude) || 0));
+
+  const speechEnvelope =
+    !reducedMotion && eveState === "SPEAKING" && amp < 0.02
+      ? 0.22 + 0.2 * Math.abs(Math.sin(t * 8.4) * Math.cos(t * 3.9))
+      : 0;
+  const effectiveAmp = Math.max(amp, speechEnvelope);
+
+  const baseSpinDegPerSec =
+    eveState === "WARNING"
+      ? 26
+      : eveState === "THINKING"
+      ? 18
+      : eveState === "ANALYZING"
+      ? 14
+      : eveState === "SPEAKING"
+      ? 11
+      : 6.5;
+
+  const apertureBreath = reducedMotion
+    ? 0
+    : Math.sin(t * (eveState === "WARNING" ? 4.8 : 1.45)) * (eveState === "WARNING" ? 3.8 : 2.2);
+
+  const irisRadius = Math.max(
+    9,
+    Math.min(
+      27,
+      (eveState === "WARNING" ? 16 : eveState === "ANALYZING" ? 13.5 : 15) +
+        apertureBreath +
+        effectiveAmp * 9.5
+    )
+  );
+
+  const jitterX =
+    !reducedMotion && profile.glitch > 0.05
+      ? Math.sin(t * 34) * profile.glitch * 2.8
+      : 0;
+  const jitterY =
+    !reducedMotion && profile.glitch > 0.05
+      ? Math.cos(t * 27) * profile.glitch * 2.1
+      : 0;
+
+  return {
+    outerDeg: (t * baseSpinDegPerSec) % 360,
+    shutterDeg: (-(t * baseSpinDegPerSec * 1.38)) % 360,
+    radarDeg: (t * (baseSpinDegPerSec * 3.1 + 18)) % 360,
+    glintDeg: (t * 9.5) % 360,
+    irisRadius: Number(irisRadius.toFixed(2)),
+    effectiveAmp: Number(effectiveAmp.toFixed(3)),
+    pulseWavePhase: (t * (0.35 + profile.pulseIntensity * 0.45)) % 1,
+    jitterX: Number(jitterX.toFixed(2)),
+    jitterY: Number(jitterY.toFixed(2))
+  };
+}
+
+/**
+ * Generates an SVG polygon point string for one articulated mechanical shutter blade
+ * forming a realistic 2D circular camera diaphragm around (cx, cy).
+ */
+export function computeIrisBladePoints({
+  bladeIndex = 0,
+  totalBlades = 9,
+  cx = 120,
+  cy = 120,
+  innerRadius = 15,
+  outerRadius = 45,
+  twistOffsetRad = 0
+} = {}) {
+  const count = Math.max(5, Math.min(16, Math.floor(totalBlades)));
+  const rIn = Math.max(5, Math.min(outerRadius - 4, Number(innerRadius) || 15));
+  const rOut = Math.max(rIn + 4, Number(outerRadius) || 45);
+  const step = (Math.PI * 2) / count;
+  const a0 = bladeIndex * step + twistOffsetRad;
+  const a1 = a0 + step * 1.28;
+  const a2 = a0 + step * 0.92;
+  const a3 = a0 - step * 0.14;
+
+  const pts = [
+    [cx + Math.cos(a0) * rIn, cy + Math.sin(a0) * rIn],
+    [cx + Math.cos(a1) * (rIn + (rOut - rIn) * 0.46), cy + Math.sin(a1) * (rIn + (rOut - rIn) * 0.46)],
+    [cx + Math.cos(a2) * rOut, cy + Math.sin(a2) * rOut],
+    [cx + Math.cos(a3) * (rOut * 0.92), cy + Math.sin(a3) * (rOut * 0.92)]
+  ];
+
+  return pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 }
 
 /**
  * Generates deterministic airborne concrete dust particles so the background
  * renders consistently without random jitter on React re-renders.
  */
-export function createDustField(count = 36) {
+export function createDustField(count = 48) {
   const safeCount = Math.max(0, Math.min(120, Math.floor(count)));
   return Array.from({ length: safeCount }, (_, i) => {
     const seedA = ((i * 73 + 19) % 100) / 100;
@@ -51,12 +150,12 @@ export function createDustField(count = 36) {
       id: i,
       x: seedA,
       y: seedB,
-      radius: 0.9 + (i % 4) * 0.55,
-      speedY: 0.008 + (i % 5) * 0.0035,
-      swayAmp: 0.004 + (i % 3) * 0.003,
+      radius: 0.9 + (i % 4) * 0.65,
+      speedY: 0.008 + (i % 5) * 0.0038,
+      swayAmp: 0.004 + (i % 3) * 0.0035,
       swayFreq: 0.45 + seedC * 0.75,
       phase: i * 0.83,
-      baseAlpha: 0.12 + (i % 4) * 0.07,
+      baseAlpha: 0.14 + (i % 4) * 0.075,
       warmTone: i % 5 === 0
     };
   });

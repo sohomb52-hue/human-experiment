@@ -45,7 +45,7 @@ function FacilityCanvas({
     return () => window.removeEventListener("pointermove", onPointerMove);
   }, [reducedMotion]);
 
-  const dustField = useMemo(() => createDustField(34), []);
+  const dustField = useMemo(() => createDustField(48), []);
 
   useEffect(() => {
     const canvas = fxCanvasRef.current;
@@ -77,6 +77,81 @@ function FacilityCanvas({
       window.addEventListener("resize", syncCanvasSize, { passive: true });
     }
 
+    const drawSurveillanceRings = (drawCtx, w, h, elapsedSec, isStatic) => {
+      const cx = w * 0.5;
+      const cy = h * 0.44;
+      const baseR = Math.min(w, h);
+      const rInner = Math.max(120, baseR * 0.27);
+      const rOuter = Math.max(156, baseR * 0.35);
+
+      const spinRate =
+        atmosphere.eveState === "WARNING"
+          ? 0.28
+          : atmosphere.eveState === "THINKING"
+          ? 0.19
+          : atmosphere.eveState === "SPEAKING"
+          ? 0.14
+          : 0.08;
+      const a1 = isStatic ? 0 : elapsedSec * spinRate;
+      const a2 = isStatic ? 0 : -elapsedSec * spinRate * 0.72;
+
+      drawCtx.save();
+      drawCtx.strokeStyle = atmosphere.accentHex;
+      drawCtx.lineWidth = 1;
+
+      // Segmented inner surveillance arc
+      drawCtx.globalAlpha = 0.16;
+      drawCtx.setLineDash([28, 18, 6, 18]);
+      drawCtx.beginPath();
+      drawCtx.arc(cx, cy, rInner, a1, a1 + Math.PI * 1.45);
+      drawCtx.stroke();
+
+      // Counter-rotating outer calibration perimeter ring
+      drawCtx.strokeStyle = "#8B9EB0";
+      drawCtx.globalAlpha = 0.14;
+      drawCtx.setLineDash([12, 24]);
+      drawCtx.beginPath();
+      drawCtx.arc(cx, cy, rOuter, a2, a2 + Math.PI * 1.75);
+      drawCtx.stroke();
+
+      drawCtx.setLineDash([]);
+
+      // Subtle hairline reticle tick marks around outer bearing
+      drawCtx.globalAlpha = 0.2;
+      for (let i = 0; i < 8; i += 1) {
+        const ang = a1 * 0.5 + (i * Math.PI) / 4;
+        const t0 = rOuter - 5;
+        const t1 = rOuter + 5;
+        drawCtx.beginPath();
+        drawCtx.moveTo(cx + Math.cos(ang) * t0, cy + Math.sin(ang) * t0);
+        drawCtx.lineTo(cx + Math.cos(ang) * t1, cy + Math.sin(ang) * t1);
+        drawCtx.stroke();
+      }
+
+      // Expanding state-driven radar/telemetry pulse rings
+      if (!isStatic) {
+        const pulseRate =
+          atmosphere.eveState === "WARNING"
+            ? 0.52
+            : atmosphere.eveState === "THINKING" || atmosphere.eveState === "SPEAKING"
+            ? 0.36
+            : 0.21;
+        for (let pIdx = 0; pIdx < 2; pIdx += 1) {
+          const phase = (elapsedSec * pulseRate + pIdx * 0.5) % 1;
+          const pr = rInner * 0.65 + phase * (rOuter * 0.72);
+          const fade = Math.max(0, (1 - phase) * (1 - phase));
+          drawCtx.strokeStyle = atmosphere.accentHex;
+          drawCtx.globalAlpha = fade * (atmosphere.eveState === "WARNING" ? 0.26 : 0.16);
+          drawCtx.lineWidth = 1.1;
+          drawCtx.beginPath();
+          drawCtx.arc(cx, cy, pr, 0, Math.PI * 2);
+          drawCtx.stroke();
+        }
+      }
+
+      drawCtx.restore();
+    };
+
     let lastAppliedKey = "";
     const applyLayerTransforms = (cx, cy, zoom, shakeX, shakeY) => {
       const key = `${cx.toFixed(1)}|${cy.toFixed(1)}|${zoom.toFixed(3)}|${shakeX.toFixed(1)}|${shakeY.toFixed(1)}`;
@@ -103,6 +178,7 @@ function FacilityCanvas({
       applyLayerTransforms(-pose.position[0] * 12, (pose.position[1] - 1.35) * 10, targetZoom, 0, 0);
       if (ctx && canvas) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawSurveillanceRings(ctx, canvas.width, canvas.height, 0, true);
         if (grainPattern) {
           ctx.save();
           ctx.globalAlpha = atmosphere.grainAlpha;
@@ -124,7 +200,7 @@ function FacilityCanvas({
 
     const tick = (now) => {
       rafId = window.requestAnimationFrame(tick);
-      if (now - lastDraw < 66) return;
+      if (now - lastDraw < 33) return;
       lastDraw = now;
 
       const elapsed = (now - t0) / 1000;
@@ -176,7 +252,10 @@ function FacilityCanvas({
           ctx.restore();
         }
 
-        // 2. Airborne concrete dust motes illuminated in shaft
+        // 2. Realistic 2D Concentric Telemetry & Surveillance Sonar Arcs behind observation window
+        drawSurveillanceRings(ctx, w, h, elapsed, false);
+
+        // 3. Airborne concrete dust motes illuminated in desk & booth shafts
         for (let i = 0; i < dustField.length; i += 1) {
           const p = dustField[i];
           const { px, py, alpha } = computeDustPosition(
@@ -187,13 +266,24 @@ function FacilityCanvas({
             atmosphere.dustSpeedMultiplier
           );
           ctx.globalAlpha = alpha;
-          ctx.fillStyle = p.warmTone ? "#D8C8B4" : "#9FB4C7";
+          ctx.fillStyle = p.warmTone ? "#E0D0BC" : "#9FB4C7";
           ctx.beginPath();
           ctx.arc(px, py, p.radius, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // 3. Occasional subtle horizontal CCTV signal tear during WARNING or THINKING
+        // 4. Rolling analog CRT/CCTV vertical luminance refresh band
+        const bandHeight = Math.max(48, h * 0.11);
+        const bandY = ((elapsed * 0.085) % 1.2) * h - bandHeight;
+        const bandGrad = ctx.createLinearGradient(0, bandY, 0, bandY + bandHeight);
+        bandGrad.addColorStop(0, "rgba(180, 208, 224, 0)");
+        bandGrad.addColorStop(0.5, atmosphere.eveState === "WARNING" ? "rgba(217, 56, 56, 0.045)" : "rgba(180, 208, 224, 0.032)");
+        bandGrad.addColorStop(1, "rgba(180, 208, 224, 0)");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = bandGrad;
+        ctx.fillRect(0, bandY, w, bandHeight);
+
+        // 5. Occasional subtle horizontal CCTV signal tear during WARNING or THINKING
         if (atmosphere.tearIntensity > 0.15) {
           const tearCount = atmosphere.eveState === "WARNING" ? 3 : 1;
           for (let tIdx = 0; tIdx < tearCount; tIdx += 1) {
@@ -231,23 +321,31 @@ function FacilityCanvas({
           <GrittyChamberBackdrop atmosphere={atmosphere} reducedMotion={reducedMotion} />
         </div>
 
-        {/* Layer 2: Subtle Recessed E.V.E. Optical Lens Behind Observation Glass */}
+        {/* Layer 2: Realistic 2D E.V.E. Optical Lens Framed Behind Observation Glass */}
         <div
           ref={coreLayerRef}
           className="absolute inset-0 flex items-center justify-center will-change-transform pointer-events-none"
           style={{ opacity: atmosphere.coreOpacity }}
         >
-          <div className="-translate-y-8 w-[min(62vw,420px)] h-[min(62vw,420px)] mix-blend-screen">
-            <EveOpticalCore
-              eveState={atmosphere.eveState}
-              mode="fullscreen"
-              reducedMotion={reducedMotion}
-              tabHidden={tabHidden}
+          <div className="relative -translate-y-7 w-[min(64vw,470px)] h-[min(64vw,470px)]">
+            <div
+              className="absolute inset-[10%] rounded-full blur-2xl pointer-events-none transition-colors duration-700"
+              style={{
+                background: `radial-gradient(circle, ${atmosphere.accentHex}2A 0%, transparent 70%)`
+              }}
             />
+            <div className="relative w-full h-full mix-blend-screen">
+              <EveOpticalCore
+                eveState={atmosphere.eveState}
+                mode="fullscreen"
+                reducedMotion={reducedMotion}
+                tabHidden={tabHidden}
+              />
+            </div>
           </div>
         </div>
 
-        {/* Layer 3: Gritty 35mm Grain, Airborne Dust Motes & CCTV Tracking Canvas */}
+        {/* Layer 3: Gritty 35mm Grain, Telemetry Reticles, Airborne Dust & CCTV Tracking Canvas */}
         <canvas ref={fxCanvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
       </div>
 

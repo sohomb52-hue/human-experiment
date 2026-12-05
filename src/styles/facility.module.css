@@ -72,6 +72,18 @@
   animation: labScanSweep 11s linear infinite;
 }
 
+.lampShaft {
+  animation: halogenLampPulse 7.5s ease-in-out infinite;
+}
+
+.glassReflectionSweep {
+  animation: glassGlintDrift 14s ease-in-out infinite;
+}
+
+.ceilingFluorescent {
+  animation: fluorescentBallast 9s steps(1, end) infinite;
+}
+
 @keyframes labScanSweep {
   0% {
     transform: translateY(-10vh);
@@ -89,9 +101,61 @@
   }
 }
 
+@keyframes halogenLampPulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  38% {
+    opacity: 0.9;
+    transform: scale(1.03);
+  }
+  41% {
+    opacity: 0.56;
+    transform: scale(0.99);
+  }
+  44% {
+    opacity: 0.88;
+    transform: scale(1.02);
+  }
+  72% {
+    opacity: 0.78;
+    transform: scale(1.01);
+  }
+}
+
+@keyframes glassGlintDrift {
+  0%, 100% {
+    transform: translate3d(-10%, 0, 0) skewX(-14deg);
+    opacity: 0.08;
+  }
+  50% {
+    transform: translate3d(14%, 0, 0) skewX(-14deg);
+    opacity: 0.22;
+  }
+}
+
+@keyframes fluorescentBallast {
+  0%, 92%, 95%, 100% {
+    opacity: 0.16;
+  }
+  93% {
+    opacity: 0.05;
+  }
+  94% {
+    opacity: 0.24;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .scanSweep {
+  .scanSweep,
+  .lampShaft,
+  .glassReflectionSweep,
+  .ceilingFluorescent {
     animation: none;
+  }
+
+  .scanSweep {
     display: none;
   }
 }
